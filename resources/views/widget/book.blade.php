@@ -1380,14 +1380,15 @@
                 showErr(n, '');
                 if (n === 4) {
                     var okR = true, firstR = null;
-                    [['b-return', 'b-return-field'], ['b-return-pickup', 'b-return-pickup-field'], ['b-return-dropoff', 'b-return-dropoff-field'],
-                     ['b-ret-pax', 'b-ret-pax-field'], ['b-ret-suit', 'b-ret-suit-field'], ['b-ret-hand', 'b-ret-hand-field']].forEach(function (p) {
+                    var missR = [];
+                    [['b-return', 'b-return-field', 'return date & time (day, hour and minutes, then Done)'], ['b-return-pickup', 'b-return-pickup-field', 'return pickup address'], ['b-return-dropoff', 'b-return-dropoff-field', 'return drop-off address'],
+                     ['b-ret-pax', 'b-ret-pax-field', 'passengers'], ['b-ret-suit', 'b-ret-suit-field', 'suitcases'], ['b-ret-hand', 'b-ret-hand-field', 'cabin bags']].forEach(function (p) {
                         var el = document.getElementById(p[0]), wrap = document.getElementById(p[1]);
                         var bad = !nonEmpty(el);
                         if (wrap) wrap.classList.toggle('bad', bad);
-                        if (bad) { okR = false; if (!firstR) firstR = el; }
+                        if (bad) { okR = false; missR.push(p[2]); if (!firstR) firstR = el; }
                     });
-                    if (!okR) { showErr(4, 'Please fill in your return date, time, addresses, passengers and luggage.'); if (firstR) firstR.focus(); return false; }
+                    if (!okR) { showErr(4, 'Please fill in: ' + missR.join(', ') + '.'); if (firstR) firstR.focus(); return false; }
                     if (airportIn(retPickupVal())) {
                         var rfIn = document.getElementById('b-ret-flight-no'), rlIn = document.getElementById('b-ret-flight-landing');
                         var rwIn = document.getElementById('b-return'); if (rlIn && rwIn && rwIn.value) rlIn.value = rwIn.value;
@@ -1405,17 +1406,18 @@
                 if (n === 1) {
                     var jt = journeyEl ? journeyEl.value : 'one_way';
                     var ok = true, first = null;
-                    var required = [['b-pickup','pickup'],['b-when','date & time'],['b-pax','passengers'],['b-suit','suitcases'],['b-hand','hand luggage']];
-                    if (jt !== 'hourly') required.push(['b-dropoff','drop-off']);
+                    var miss = [];
+                    var required = [['b-pickup','pickup address'],['b-when','pickup date & time (day, hour and minutes, then Done)'],['b-pax','passengers'],['b-suit','suitcases (choose 0 if none)'],['b-hand','cabin bags (choose 0 if none)']];
+                    if (jt !== 'hourly') required.splice(1, 0, ['b-dropoff','drop-off address']);
                     if (jt === 'hourly') required.push(['b-hours','hours']);
                     required.forEach(function (p) {
                         var el = document.getElementById(p[0]);
                         var bad = !nonEmpty(el);
                         if (el) el.closest('.cet-field').classList.toggle('bad', bad);
                         if (bad && !first) first = el;
-                        if (bad) ok = false;
+                        if (bad) { ok = false; miss.push(p[1]); }
                     });
-                    if (!ok) { showErr(1, 'Please fill in the highlighted journey details.'); if (first) first.focus(); }
+                    if (!ok) { showErr(1, 'Please fill in: ' + miss.join(', ') + '.'); if (first) first.focus(); }
                     if (ok && isAirportPickup()) {
                         var fIn = document.getElementById('b-flight'), lIn = document.getElementById('b-flight-landing');
                         var wIn = document.getElementById('b-when'); if (lIn && wIn && wIn.value) lIn.value = wIn.value;
@@ -2480,7 +2482,10 @@
         next.addEventListener('click', function () { viewM++; if (viewM > 11) { viewM = 0; viewY++; } render(); setTimeout(fit, 0); });
         mSel.addEventListener('change', function () { viewM = parseInt(mSel.value, 10); render(); });
         ySel.addEventListener('change', function () { viewY = parseInt(ySel.value, 10); render(); });
-        function timeChanged() {
+        function timeChanged(e) {
+            // An hour picked with the minutes still on "--" left the date blank, and the
+            // customer was stopped with no idea why (28 Nov 2026). Fill :00 for them.
+            if (e && e.target === hSel && hSel.value !== '' && mnSel.value === '') mnSel.value = '00';
             sel ? commit() : label(); syncDone();
             if (sel) hint.textContent = timeSet() ? 'Press Done.' : 'Choose the hour and the minutes, then press Done.';
         }
