@@ -15,11 +15,12 @@ class PhoneCallController extends Controller
     public function index(Request $request): View
     {
         abort_unless($request->user()->isAdmin(), 403);
-        $calls = PhoneCall::latest()->paginate(30);
+        // Test conversations (Test Sophie) never appear as real calls.
+        $calls = PhoneCall::where('call_sid', 'not like', 'test-%')->latest()->paginate(30);
 
         return view('admin.phone-calls.index', [
             'calls' => $calls,
-            'open' => PhoneCall::where('needs_action', true)->whereNull('reviewed_at')->count(),
+            'open' => PhoneCall::where('call_sid', 'not like', 'test-%')->where('needs_action', true)->whereNull('reviewed_at')->count(),
         ]);
     }
 
@@ -60,6 +61,82 @@ class PhoneCallController extends Controller
             'postCall' => route('webhooks.elevenlabs', ['secret' => $secret]),
             'hasSecret' => $secret !== '',
         ]);
+    }
+
+    /**
+     * Test Sophie (directors, 29 Nov 2026): type what a caller would say and see exactly
+     * what she would say and do on the phone. Same brain, rules and tools; nothing real
+     * happens (no calls placed, nothing sent, no alerts, never listed as a real call).
+     */
+    public function test(Request $request, \App\Services\Voice\PhoneAgent $agent): View
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $call = $this->testCall($request);
+
+        return view('admin.phone-calls.test', ['call' => $call, 'scenario' => session('sophie_test_scenario', 'normal')]);
+    }
+
+    public function testSay(Request $request, \App\Services\Voice\PhoneAgent $agent): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate(['message' => ['required', 'string', 'max:500']]);
+        $call = $this->testCall($request);
+        $call->say('caller', $data['message']);
+        $reply = $agent->reply($call);
+        $call->say('agent', $reply['say']);
+        $note = match ($reply['action']) {
+            'transfer' => '[TEST: here she would put the caller through to a director. No real call placed.]',
+            'dial_driver' => '[TEST: here she would ring the driver and connect the caller. No real call placed.]',
+            'hangup' => '[TEST: she would end the call here.]',
+            default => null,
+        };
+        if ($note) {
+            $call->say('system', $note);
+        }
+        $call->needs_action = false; // never an alert or a "needs you" call
+        $call->save();
+
+        return redirect()->route('phone-calls.test');
+    }
+
+    public function testReset(Request $request): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate([
+            'scenario' => ['nullable', 'in:normal,masked-customer,masked-driver'],
+            'caller' => ['nullable', 'string', 'max:32'],
+        ]);
+        if ($id = session('sophie_test_call')) {
+            PhoneCall::where('id', $id)->where('call_sid', 'like', 'test-%')->delete();
+        }
+        session()->forget('sophie_test_call');
+        session(['sophie_test_scenario' => $data['scenario'] ?? 'normal', 'sophie_test_caller' => $data['caller'] ?? null]);
+
+        return redirect()->route('phone-calls.test');
+    }
+
+    private function testCall(Request $request): PhoneCall
+    {
+        $call = ($id = session('sophie_test_call')) ? PhoneCall::where('id', $id)->where('call_sid', 'like', 'test-%')->first() : null;
+        if ($call) {
+            return $call;
+        }
+        $scenario = session('sophie_test_scenario', 'normal');
+        $agentName = config('cet.ai_voice.agent_name', 'Sophie');
+        $hello = match ($scenario) {
+            'masked-customer' => "Central Executive Transfers, this is {$agentName}, the virtual assistant. I can help you reach your driver. What name is the booking under?",
+            'masked-driver' => "Central Executive Transfers, this is {$agentName}, the virtual assistant. Which booking are you calling about?",
+            default => app(\App\Services\Voice\PhoneAgent::class)->greeting(),
+        };
+        $call = PhoneCall::create(['call_sid' => 'test-'.uniqid(), 'from_number' => session('sophie_test_caller') ?: '+447000000000', 'status' => 'test']);
+        if ($scenario !== 'normal') {
+            $call->say('system', '[via:'.$scenario.']');
+        }
+        $call->say('agent', $hello);
+        $call->save();
+        session(['sophie_test_call' => $call->id]);
+
+        return $call;
     }
 
     public function reviewed(Request $request, PhoneCall $call): RedirectResponse

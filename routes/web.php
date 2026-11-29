@@ -447,6 +447,9 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         // AI phone agent: calls answered, booking requests to confirm.
         Route::get('phone-calls', [\App\Http\Controllers\Admin\PhoneCallController::class, 'index'])->name('phone-calls.index');
         Route::get('phone-calls/setup', [\App\Http\Controllers\Admin\PhoneCallController::class, 'setup'])->name('phone-calls.setup');
+        Route::get('phone-calls/test', [\App\Http\Controllers\Admin\PhoneCallController::class, 'test'])->name('phone-calls.test');
+        Route::post('phone-calls/test', [\App\Http\Controllers\Admin\PhoneCallController::class, 'testSay'])->middleware('throttle:60,1')->name('phone-calls.test.say');
+        Route::post('phone-calls/test/reset', [\App\Http\Controllers\Admin\PhoneCallController::class, 'testReset'])->name('phone-calls.test.reset');
         Route::get('phone-calls/{call}', [\App\Http\Controllers\Admin\PhoneCallController::class, 'show'])->name('phone-calls.show');
         Route::post('phone-calls/{call}/reviewed', [\App\Http\Controllers\Admin\PhoneCallController::class, 'reviewed'])->name('phone-calls.reviewed');
         Route::post('intake/preview', [\App\Http\Controllers\Admin\BookingIntakeController::class, 'preview'])
