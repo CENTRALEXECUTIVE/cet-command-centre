@@ -358,6 +358,9 @@ return [
         'agent_name' => env('CET_AI_VOICE_NAME', 'Sophie'),
         'transfer' => env('CET_AI_VOICE_TRANSFER', ''),
         'max_turns' => 40,
+        // A masked-line call that can't connect goes to the agent (finds the booking,
+        // connects the caller to the driver) instead of straight to the office line.
+        'masked_handover' => env('CET_AI_MASKED_HANDOVER', true),
     ],
 
     // Flight delay (minutes) that triggers an automatic pickup adjustment, and

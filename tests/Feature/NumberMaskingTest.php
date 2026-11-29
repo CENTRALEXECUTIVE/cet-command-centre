@@ -27,6 +27,7 @@ class NumberMaskingTest extends TestCase
             'services.twilio_masking.driver_line' => '+441140000002',
             'services.twilio.sid' => 'AC_test',
             'services.twilio.token' => 'secret',
+            'cet.ai_voice.masked_handover' => false, // these test the office-line fallback
         ]);
     }
 

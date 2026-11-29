@@ -623,6 +623,8 @@ Route::post('webhooks/ai-voice/turn', [\App\Http\Controllers\Webhooks\AiVoiceCon
     ->middleware('throttle:300,1')->name('webhooks.ai-voice.turn');
 Route::post('webhooks/ai-voice/dial-done', [\App\Http\Controllers\Webhooks\AiVoiceController::class, 'dialDone'])
     ->middleware('throttle:120,1')->name('webhooks.ai-voice.dial-done');
+Route::post('webhooks/ai-voice/dial-driver-done', [\App\Http\Controllers\Webhooks\AiVoiceController::class, 'dialDriverDone'])
+    ->middleware('throttle:120,1')->name('webhooks.ai-voice.dial-driver-done');
 Route::post('webhooks/ai-voice/status', [\App\Http\Controllers\Webhooks\AiVoiceController::class, 'status'])
     ->middleware('throttle:120,1')->name('webhooks.ai-voice.status');
 Route::post('webhooks/voice', [WebhookController::class, 'voice'])

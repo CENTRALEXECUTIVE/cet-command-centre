@@ -28,8 +28,18 @@ class AiVoiceController extends Controller
         if (! config('cet.ai_voice.enabled')) {
             return $this->xml($this->dial($call, 'Thank you for calling Central Executive Transfers. Putting you through now.'));
         }
-        $hello = $this->agent->greeting();
+        // A masked-line call we couldn't connect, handed over by WebhookController::voice
+        // (29 Nov 2026). Mark where it came from so the agent knows who it's talking to.
+        $via = in_array($request->query('via'), ['masked-customer', 'masked-driver'], true) ? $request->query('via') : null;
+        $hello = match ($via) {
+            'masked-customer' => 'Central Executive Transfers, this is '.config('cet.ai_voice.agent_name', 'Sophie').', the virtual assistant. I can help you reach your driver. What name is the booking under?',
+            'masked-driver' => 'Central Executive Transfers, this is '.config('cet.ai_voice.agent_name', 'Sophie').', the virtual assistant. Which booking are you calling about?',
+            default => $this->agent->greeting(),
+        };
         if (! $call->transcript) {
+            if ($via) {
+                $call->say('system', '[via:'.$via.']');
+            }
             $call->say('agent', $hello);
             $call->save();
         }
@@ -73,6 +83,7 @@ class AiVoiceController extends Controller
 
         return $this->xml(match ($reply['action']) {
             'transfer' => $this->dial($call, $reply['say']),
+            'dial_driver' => $this->dialDriver($call, $reply['say']),
             'hangup' => $this->say($reply['say']).'<Hangup/>',
             default => $this->gather($reply['say']),
         });
@@ -94,6 +105,60 @@ class AiVoiceController extends Controller
         $call->save();
 
         return $this->xml($this->gather($line));
+    }
+
+    /**
+     * After trying the driver: answered = done. Not answered = text + push the driver
+     * urgently, alert the directors, and keep helping the caller (never a dead end).
+     */
+    public function dialDriverDone(Request $request, AdminAlerts $alerts): Response
+    {
+        $this->authorise($request);
+        $call = PhoneCall::where('call_sid', (string) $request->input('CallSid'))->first();
+        if (! $call) {
+            return $this->xml('<Hangup/>');
+        }
+        $booking = $call->booking;
+        if (in_array($request->input('DialCallStatus'), ['completed', 'answered'], true)) {
+            $call->say('system', 'Driver answered: caller connected.');
+            $call->status = 'completed';
+            $call->save();
+
+            return $this->xml('<Hangup/>');
+        }
+
+        $call->say('system', 'Driver did not answer ('.$request->input('DialCallStatus').'): driver texted and pushed, directors alerted.');
+        $call->needs_action = true;
+        if ($booking) {
+            $this->urgeDriver($booking);
+            $ref = $booking->external_reference ?: $booking->reference;
+            $alerts->notifyDirectors('ai_call', '🚨 Passenger can\'t reach the driver: '.$ref,
+                'The passenger on '.$ref.' rang and the driver didn\'t answer. The driver has been texted. Call the passenger back on '.($call->from_number ?: 'the number in AI phone calls').'.',
+                'critical', $booking, null);
+        }
+        $line = 'Your driver isn\'t picking up just now. I\'ve sent them an urgent message to call you, and alerted the team. Would you like me to put you through to the team now?';
+        $call->say('agent', $line);
+        $call->save();
+
+        return $this->xml($this->gather($line));
+    }
+
+    /** Text (from the driver line, so a reply reaches the passenger) and push the driver. */
+    private function urgeDriver(\App\Models\Booking $booking): void
+    {
+        $masking = app(\App\Services\Telephony\MaskingService::class);
+        $ref = $booking->external_reference ?: $booking->reference;
+        $to = \App\Support\Phone::e164((string) $booking->driverRealPhone());
+        if ($to) {
+            $masking->textDriver($to, 'URGENT from Central Executive Transfers: your passenger for '.$ref.' is trying to reach you. Call them now on '.$masking->driverLine().'.');
+        }
+        if ($booking->driver) {
+            try {
+                app(\App\Services\Push\WebPushService::class)->sendToUser($booking->driver, 'Your passenger is trying to reach you', 'Call them now: '.$ref, ['url' => url('/driver')]);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('driver push failed', ['error' => $e->getMessage()]);
+            }
+        }
     }
 
     public function status(Request $request, AdminAlerts $alerts): Response
@@ -153,6 +218,25 @@ class AiVoiceController extends Controller
         return $this->say($text).'<Dial timeout="25" answerOnBridge="true" action="'.$this->url('webhooks.ai-voice.dial-done').'" method="POST"'
             .($caller ? ' callerId="'.$caller.'"' : '').'>'
             .implode('', array_map(fn ($n) => '<Number>'.htmlspecialchars($n, ENT_XML1).'</Number>', $numbers)).'</Dial>';
+    }
+
+    /** Put the caller through to the driver; the driver sees the CET driver line, never the caller's number. */
+    private function dialDriver(PhoneCall $call, string $text): string
+    {
+        $booking = $call->booking;
+        $to = $booking ? app(\App\Services\Voice\DriverConnect::class)->driverNumber($booking) : null;
+        if (! $to) {
+            return $this->dial($call, 'Let me put you through to the team.');
+        }
+        $cid = htmlspecialchars((string) (app(\App\Services\Telephony\MaskingService::class)->driverLine() ?: $call->from_number), ENT_XML1);
+        try {
+            \App\Models\ProxyEvent::create(['booking_id' => $booking->id, 'event_type' => 'switchboard_call',
+                'payload' => ['call_sid' => $call->call_sid, 'caller' => 'Customer', 'connected' => true, 'reason' => 'via_ai_agent'], 'occurred_at' => now()]);
+        } catch (\Throwable $e) {
+        }
+
+        return $this->say($text).'<Dial timeout="30" answerOnBridge="true" action="'.$this->url('webhooks.ai-voice.dial-driver-done').'" method="POST" callerId="'.$cid.'">'
+            .'<Number>'.htmlspecialchars($to, ENT_XML1).'</Number></Dial>';
     }
 
     private function say(string $text): string

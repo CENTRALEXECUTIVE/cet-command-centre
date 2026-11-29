@@ -254,7 +254,7 @@ class MaskingService
     }
 
     /** TwiML to bridge the call to the counterpart, or a polite failure. */
-    public function dialTwiml(array|string|null $resolved, ?string $from = null): string
+    public function dialTwiml(array|string|null $resolved, ?string $from = null, ?string $to = null): string
     {
         // Accept either resolve()'s array or a bare number (legacy callers).
         $dial = is_array($resolved) ? ($resolved['dial'] ?? null) : $resolved;
@@ -276,6 +276,16 @@ class MaskingService
         // phone that wasn't on the booking and only ever heard "could not connect").
         // Put the caller through to the office line, showing THEIR number so the
         // office can see who it is and call back.
+        // The AI agent (when on) answers instantly, finds the booking and connects the
+        // caller to the driver: better than an office phone nobody may pick up.
+        if (config('cet.ai_voice.enabled') && config('cet.ai_voice.masked_handover', true) && filled(config('cet.webhook_secret'))) {
+            $line = $this->normalise((string) $this->driverLine()) === $this->normalise((string) $to) ? 'masked-driver' : 'masked-customer';
+
+            return '<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">'
+                .htmlspecialchars(route('webhooks.ai-voice', ['secret' => config('cet.webhook_secret'), 'via' => $line]), ENT_XML1)
+                .'</Redirect></Response>';
+        }
+
         $office = $this->normalise((string) config('cet.office_call_number'));
         if ($office) {
             $cid = $this->normalise((string) $from) ?: (string) $callerId;
@@ -374,6 +384,12 @@ class MaskingService
             $booking,
             '#masked-messages',
         );
+    }
+
+    /** An internal text TO a driver from the CET driver line (never to a customer). */
+    public function textDriver(string $to, string $body): bool
+    {
+        return $this->sendSms($this->driverLine(), $to, $body);
     }
 
     private function sendSms(?string $from, string $to, string $body): bool

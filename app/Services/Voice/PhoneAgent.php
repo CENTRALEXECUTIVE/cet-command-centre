@@ -26,6 +26,7 @@ class PhoneAgent
         private readonly AnthropicService $ai,
         private readonly QuoteService $quotes,
         private readonly TripPricer $pricer,
+        private readonly DriverConnect $drivers,
     ) {}
 
     public function greeting(): string
@@ -190,8 +191,14 @@ TAKING A BOOKING
 - Then call save_booking_request. Tell the caller: the office will confirm the booking and send the confirmation shortly. NEVER say the booking is confirmed yourself.
 - Times are UK local time.
 
+A PASSENGER WHO CANNOT FIND OR REACH THEIR DRIVER (most urgent: deal with it first)
+- If the caller is waiting for a car today, cannot find the driver, or wants to speak to their driver: call find_my_booking straight away with what you know (the caller ID is checked automatically). If it does not match, ask for the lead passenger's surname and either the flight number or where they are being collected from, then try again.
+- Once found, tell them the driver's first name and the status in one short sentence, then say you are putting them through and call connect_to_driver.
+- Never read out a phone number, a registration or anyone else's booking. If you cannot match the booking after two tries, transfer to a director.
+{$this->lineNote($call)}
+
 HAND OVER OR TAKE A MESSAGE
-- Transfer the call to a director when the caller asks for a person, has a complaint, is asking about an existing booking, a lost item, a driver, money or a refund, or whenever you are not sure. {$transfer}
+- Transfer the call to a director when the caller asks for a person, has a complaint, is asking about an existing booking (other than reaching their driver today), a lost item, a driver, money or a refund, or whenever you are not sure. {$transfer}
 - If you cannot transfer, use take_message (name, best number, the message) and say the team will call back shortly.
 - When the call is finished, say a short goodbye and end the call.
 
@@ -200,6 +207,20 @@ NEVER
 - Promise a specific driver or car registration. Share anyone else's booking or details.
 TXT
             .($notes ? "\n\nCALL NOTES\n".implode("\n", $notes) : '');
+    }
+
+    /** The call came in on a masked line from a number we didn't recognise. */
+    private function lineNote(PhoneCall $call): string
+    {
+        $via = collect($call->transcript ?? [])->firstWhere('role', 'system')['text'] ?? '';
+        if (str_contains($via, '[via:masked-customer]')) {
+            return '- THIS CALL came in on the passenger line from a number that is not on any booking: almost certainly a passenger (or someone travelling with them) trying to reach their driver. Help them reach the driver.';
+        }
+        if (str_contains($via, '[via:masked-driver]')) {
+            return '- THIS CALL came in on the DRIVER line from a number we do not know: probably a driver or a partner company trying to reach a passenger. Do NOT connect them to the passenger. Find the booking if you can, then transfer to a director, or take an urgent message.';
+        }
+
+        return '';
     }
 
     private function clockLine(PhoneCall $call, string $platform, Carbon $now): string
@@ -248,6 +269,15 @@ TXT
                     'booked_by' => ['type' => 'string'],
                     'notes' => ['type' => 'string', 'description' => 'Anything else: meet & greet, special requests'],
                 ], 'required' => ['lead_name', 'contact_no', 'pickup_at', 'pickup_address', 'destination_address', 'vehicle']]],
+            ['name' => 'find_my_booking', 'description' => 'Find TODAY\'s booking for a passenger who is waiting for, or trying to reach, their driver. Matches on the caller ID, the booking reference, or a name plus the flight number or pickup place.',
+                'input_schema' => ['type' => 'object', 'properties' => [
+                    'name' => ['type' => 'string', 'description' => 'Lead passenger or booker name, surname is best'],
+                    'flight_number' => ['type' => 'string'],
+                    'pickup_place' => ['type' => 'string', 'description' => 'e.g. Manchester Airport, a hotel or street name'],
+                    'reference' => ['type' => 'string', 'description' => 'Booking reference if they have it'],
+                ]]],
+            ['name' => 'connect_to_driver', 'description' => 'Put the caller through to the driver of the booking found by find_my_booking. Say you are connecting them first.',
+                'input_schema' => ['type' => 'object', 'properties' => ['booking_key' => ['type' => 'integer']], 'required' => ['booking_key']]],
             ['name' => 'take_message', 'description' => 'Take a message for the team to call back.',
                 'input_schema' => ['type' => 'object', 'properties' => [
                     'name' => ['type' => 'string'], 'callback_number' => ['type' => 'string'], 'message' => ['type' => 'string'],
@@ -274,6 +304,28 @@ TXT
                     $call->needs_action = true;
 
                     return [['saved' => true, 'tell_caller' => 'The office will confirm the booking and send the confirmation shortly.'], 'continue'];
+                case 'find_my_booking':
+                    $found = $this->drivers->find($in, $call->from_number);
+                    if (! empty($found['found'])) {
+                        $call->booking_id = $found['booking_key'];
+                        $call->say('system', 'Booking found: #'.$found['booking_key']);
+                    }
+
+                    return [$found, 'continue'];
+                case 'connect_to_driver':
+                    $b = $this->drivers->booking((int) ($in['booking_key'] ?? 0));
+                    // Only ever the booking this call matched: never one the model made up.
+                    if (! $b || (int) $call->booking_id !== $b->id) {
+                        return [['connected' => false, 'do_instead' => 'Use find_my_booking first.'], 'continue'];
+                    }
+                    if (! $this->drivers->driverNumber($b)) {
+                        $call->needs_action = true;
+
+                        return [['connected' => false, 'reason' => 'No driver number on this job yet.', 'do_instead' => 'transfer_to_person'], 'continue'];
+                    }
+                    $call->say('system', 'Connecting to the driver of #'.$b->id);
+
+                    return [['connecting' => true, 'say' => 'Tell the caller you are putting them through to their driver now.'], 'dial_driver'];
                 case 'take_message':
                     $call->message = trim(($in['name'] ?? '').' '.($in['callback_number'] ?? '').': '.($in['message'] ?? ''));
                     $call->needs_action = true;
