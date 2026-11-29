@@ -118,4 +118,17 @@ class AiFindMyDriverTest extends TestCase
         $this->assertTrue(WatchdogEvent::where('event_type', 'ai_call')->where('severity', 'critical')->exists());
         $this->assertTrue((bool) PhoneCall::where('call_sid', 'CA5')->first()->needs_action);
     }
+
+    public function test_surname_and_rough_pickup_time_is_enough_without_a_flight_number(): void
+    {
+        $b = $this->denise();
+        $call = PhoneCall::create(['call_sid' => 'CA6', 'from_number' => '+447000000001', 'status' => 'active']);
+        $when = $b->pickup_at->copy()->timezone(config('app.timezone'))->addMinutes(15)->format('H:i');
+        [$r] = app(PhoneAgent::class)->runTool($call, 'find_my_booking', ['name' => 'Glover', 'pickup_time' => $when]);
+        $this->assertTrue($r['found']);
+
+        $far = $b->pickup_at->copy()->timezone(config('app.timezone'))->addHours(3)->format('H:i');
+        [$r] = app(PhoneAgent::class)->runTool($call, 'find_my_booking', ['name' => 'Glover', 'pickup_time' => $far]);
+        $this->assertFalse($r['found'], 'hours out is not a match');
+    }
 }

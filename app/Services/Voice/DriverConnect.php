@@ -30,7 +30,7 @@ class DriverConnect
     }
 
     /**
-     * @param  array{name?:string, flight_number?:string, reference?:string, pickup_place?:string}  $in
+     * @param  array{name?:string, flight_number?:string, reference?:string, pickup_place?:string, pickup_time?:string}  $in
      * @return array<string, mixed>
      */
     public function find(array $in, ?string $callerId): array
@@ -42,8 +42,14 @@ class DriverConnect
         $flight = strtoupper(preg_replace('/\s+/', '', (string) ($in['flight_number'] ?? '')));
         $ref = strtoupper(preg_replace('/\s+/', '', (string) ($in['reference'] ?? '')));
         $place = $norm($in['pickup_place'] ?? '');
+        // "About twenty past eight": callers often don't know the flight number, but
+        // always know roughly when they're being picked up. Within 45 minutes counts.
+        $time = null;
+        if (preg_match('/^(\d{1,2}):(\d{2})$/', trim((string) ($in['pickup_time'] ?? '')), $m)) {
+            $time = now()->timezone(config('app.timezone'))->setTime((int) $m[1], (int) $m[2]);
+        }
 
-        $matches = $this->liveBookings()->filter(function (Booking $b) use ($digits, $norm, $caller, $name, $flight, $ref, $place) {
+        $matches = $this->liveBookings()->filter(function (Booking $b) use ($digits, $norm, $caller, $name, $flight, $ref, $place, $time) {
             $numbers = array_filter([$b->customerContactNumber(), $b->customer?->phone, $b->calendarField('Contact No')]);
             $byNumber = strlen($caller) === 9 && in_array($caller, array_map($digits, $numbers), true);
             $byRef = $ref !== '' && in_array($ref, array_map('strtoupper', array_filter([$b->reference, $b->external_reference])), true);
@@ -54,11 +60,13 @@ class DriverConnect
             $byFlight = $flight !== '' && strtoupper(preg_replace('/\s+/', '', (string) $b->flight_number)) === $flight;
             $byPlace = $place !== '' && strlen($place) >= 3 && str_contains($norm($b->pickup_address), $place);
 
-            return $byNumber || $byRef || ($byName && ($byFlight || $byPlace));
+            $byTime = $time && $b->pickup_at && abs($b->pickup_at->diffInMinutes($time, false)) <= 45;
+
+            return $byNumber || $byRef || ($byName && ($byFlight || $byPlace || $byTime));
         })->values();
 
         if ($matches->isEmpty()) {
-            return ['found' => false, 'say' => 'No live booking matches yet. Ask for the lead passenger\'s surname and either the flight number or where they are being collected from. If it still does not match, transfer to a director.'];
+            return ['found' => false, 'say' => 'No live booking matches yet. Ask for the lead passenger\'s surname and either where they are being collected from or roughly what time. The flight number also works if they have it. If it still does not match, transfer to a director.'];
         }
         if ($matches->count() > 1) {
             return ['found' => false, 'several' => $matches->count(), 'say' => 'More than one booking matches. Ask for the flight number or the pickup place to narrow it down.'];

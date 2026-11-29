@@ -192,7 +192,7 @@ TAKING A BOOKING
 - Times are UK local time.
 
 A PASSENGER WHO CANNOT FIND OR REACH THEIR DRIVER (most urgent: deal with it first)
-- If the caller is waiting for a car today, cannot find the driver, or wants to speak to their driver: call find_my_booking straight away with what you know (the caller ID is checked automatically). If it does not match, ask for the lead passenger's surname and either the flight number or where they are being collected from, then try again.
+- If the caller is waiting for a car today, cannot find the driver, or wants to speak to their driver: call find_my_booking straight away with what you know (the caller ID is checked automatically). If it does not match, ask for the lead passenger's surname and where they are being collected from, or roughly what time. Many callers do not know their flight number: never insist on it, it is only one option.
 - Once found, tell them the driver's first name and the status in one short sentence, then say you are putting them through and call connect_to_driver.
 - Never read out a phone number, a registration or anyone else's booking. If you cannot match the booking after two tries, transfer to a director.
 {$this->lineNote($call)}
@@ -275,6 +275,7 @@ TXT
                     'flight_number' => ['type' => 'string'],
                     'pickup_place' => ['type' => 'string', 'description' => 'e.g. Manchester Airport, a hotel or street name'],
                     'reference' => ['type' => 'string', 'description' => 'Booking reference if they have it'],
+                    'pickup_time' => ['type' => 'string', 'description' => 'Roughly when they are being picked up today, 24h HH:MM'],
                 ]]],
             ['name' => 'connect_to_driver', 'description' => 'Put the caller through to the driver of the booking found by find_my_booking. Say you are connecting them first.',
                 'input_schema' => ['type' => 'object', 'properties' => ['booking_key' => ['type' => 'integer']], 'required' => ['booking_key']]],
