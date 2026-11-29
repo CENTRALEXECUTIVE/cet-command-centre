@@ -254,7 +254,7 @@ class MaskingService
     }
 
     /** TwiML to bridge the call to the counterpart, or a polite failure. */
-    public function dialTwiml(array|string|null $resolved): string
+    public function dialTwiml(array|string|null $resolved, ?string $from = null): string
     {
         // Accept either resolve()'s array or a bare number (legacy callers).
         $dial = is_array($resolved) ? ($resolved['dial'] ?? null) : $resolved;
@@ -271,6 +271,26 @@ class MaskingService
         }
 
         $say = htmlspecialchars($this->officeMessage(is_array($resolved) ? ($resolved['reason'] ?? null) : null), ENT_XML1);
+
+        // Never a dead end (29 Nov 2026: an arriving passenger rang six times from a
+        // phone that wasn't on the booking and only ever heard "could not connect").
+        // Put the caller through to the office line, showing THEIR number so the
+        // office can see who it is and call back.
+        $office = $this->normalise((string) config('cet.office_call_number'));
+        if ($office) {
+            $cid = $this->normalise((string) $from) ?: (string) $callerId;
+            $lead = match (is_array($resolved) ? ($resolved['reason'] ?? null) : null) {
+                'too_early' => 'Your driver isn\'t reachable on this line yet. It opens closer to your pickup time.',
+                'closed' => 'This journey\'s line has now closed.',
+                'not_live' => 'Your driver is with another pickup on this shared journey right now.',
+                default => '',
+            };
+            $say = htmlspecialchars(trim('Thanks for calling Central Executive Transfers. '.$lead.' Putting you through to the office now.'), ENT_XML1);
+
+            return '<?xml version="1.0" encoding="UTF-8"?>'
+                .'<Response><Say>'.$say.'</Say><Dial callerId="'.htmlspecialchars($cid, ENT_XML1).'">'
+                .htmlspecialchars($office, ENT_XML1).'</Dial></Response>';
+        }
 
         return '<?xml version="1.0" encoding="UTF-8"?>'
             ."<Response><Say>{$say}</Say></Response>";

@@ -37,7 +37,7 @@ class MaskedActivity
         if ($booking && $why && $kind !== 'message') {
             $ref = $booking->external_reference ?: $booking->reference;
             app(AdminAlerts::class)->notifyDirectors($flag, '📵 Call NOT connected: '.$ref,
-                'A call on '.$ref.' couldn\'t connect: '.$why.'. The caller was told to ring the office. Call them back.',
+                'A call on '.$ref.' couldn\'t reach the driver/customer: '.$why.'. It was put through to the office line instead. If it was missed, call them back.',
                 'warning', $booking, '#masked-messages');
 
             return;
@@ -50,7 +50,7 @@ class MaskedActivity
         } else {
             [$title, $body] = $kind === 'message'
                 ? ['💬 Text on a masked line', 'Someone texted a masked number but it isn’t linked to a live job right now.']
-                : ['📞 Call on a masked line (not connected)', 'Someone rang a masked number'.($tail !== '' ? ' from a number ending '.$tail : '').' that isn’t on any live job, so it didn’t connect. Check the booking has the right customer and driver numbers.'];
+                : ['📞 Call on a masked line (not connected)', 'Someone rang a masked number'.($tail !== '' ? ' from a number ending '.$tail : '').' that isn’t on any live job (often a passenger ringing from their own phone), so it was put through to the office line. If it was missed, call them back.'];
         }
         app(AdminAlerts::class)->notifyDirectors($flag, $title, $body, 'info', $booking, $booking ? '#masked-messages' : null);
     }

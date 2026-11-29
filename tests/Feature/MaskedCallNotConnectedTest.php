@@ -50,7 +50,9 @@ class MaskedCallNotConnectedTest extends TestCase
 
         $this->assertSame('no_driver_number', $r['reason']);
         $this->assertTrue($r['booking']->is($b));
-        $this->assertStringContainsString('call the office', app(MaskingService::class)->dialTwiml($r));
+        $twiml = app(MaskingService::class)->dialTwiml($r, '+447700900111');
+        $this->assertStringContainsString('Putting you through to the office', $twiml);
+        $this->assertStringContainsString('callerId="+447700900111"', $twiml, 'the office sees who is calling');
     }
 
     public function test_the_office_is_told_which_booking_and_why(): void
@@ -71,5 +73,12 @@ class MaskedCallNotConnectedTest extends TestCase
         $this->job('07700900222');
         $r = app(MaskingService::class)->resolve('07700900111');
         $this->assertSame('+447700900222', $r['dial']);
+    }
+
+    public function test_an_unknown_caller_is_put_through_to_the_office_not_a_dead_end(): void
+    {
+        $this->job('07700900222');
+        $twiml = app(MaskingService::class)->dialTwiml(app(MaskingService::class)->resolve('+251911000000'), '+251911000000');
+        $this->assertStringContainsString('<Dial callerId="+251911000000">'.config('cet.office_call_number').'</Dial>', $twiml);
     }
 }

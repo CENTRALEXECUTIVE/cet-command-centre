@@ -277,7 +277,10 @@ class NumberMaskingTest extends TestCase
         // Recognised as a known party, but too early → office message, no bridge.
         $this->assertSame('too_early', $resolved['reason'] ?? null);
         $twiml = $service->dialTwiml($resolved);
-        $this->assertStringNotContainsString('<Dial', $twiml);
+        // Not bridged to the customer: put through to the OFFICE line instead (29 Nov 2026).
+        $this->assertStringNotContainsString('+447700900111', $twiml);
+        $this->assertStringContainsString('<Dial', $twiml);
+        $this->assertStringContainsString((string) config('cet.office_call_number'), $twiml);
         $this->assertStringContainsString('opens closer to your pickup time', $twiml);
     }
 

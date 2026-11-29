@@ -61,7 +61,7 @@ class WebhookController extends Controller
             \Illuminate\Support\Facades\Log::warning('masked-call notify failed', ['error' => $e->getMessage()]);
         }
 
-        return response($this->masking->dialTwiml($resolved), 200)
+        return response($this->masking->dialTwiml($resolved, $from), 200)
             ->header('Content-Type', 'text/xml');
     }
 
