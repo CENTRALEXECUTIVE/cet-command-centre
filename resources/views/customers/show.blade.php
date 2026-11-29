@@ -31,6 +31,13 @@
 
     @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
 
+    @if($customer->phone)
+        <form method="POST" action="{{ route('customers.office-call', $customer) }}" style="margin:0 0 12px">@csrf
+            <button class="btn btn-light" style="padding:6px 12px;font-size:13px">📞 Call from office line</button>
+            <span class="muted" style="font-size:12px;margin-left:6px">Your phone rings first; they see the office landline.</span>
+        </form>
+    @endif
+
     @include('customers._facts', ['customer' => $customer])
 
     {{-- Headline stats + quick actions --}}

@@ -276,7 +276,7 @@ class TwilioMessageLog
         // Every call the switchboard tied to this booking as it happened, even if the
         // caller rang from a number we don't hold. Details (length, status) from
         // Twilio by call id when it answers; otherwise what we recorded.
-        foreach (\App\Models\ProxyEvent::where('booking_id', $booking->id)->where('event_type', 'switchboard_call')->orderBy('occurred_at')->get() as $ev) {
+        foreach (\App\Models\ProxyEvent::where('booking_id', $booking->id)->whereIn('event_type', ['switchboard_call', 'office_call'])->orderBy('occurred_at')->get() as $ev) {
             $p = (array) $ev->payload;
             $sid = $p['call_sid'] ?? null;
             if ($sid && isset($seen[$sid])) {
@@ -286,10 +286,10 @@ class TwilioMessageLog
             $caller = $p['caller'] ?? 'Unknown';
             $rows[] = [
                 'caller' => $caller,
-                'callee' => $caller === 'Customer' ? 'Driver' : ($caller === 'Driver' ? 'Customer' : '—'),
+                'callee' => $p['callee'] ?? ($caller === 'Customer' ? 'Driver' : ($caller === 'Driver' ? 'Customer' : '—')),
                 'at' => ! empty($c['start_time']) ? Carbon::parse($c['start_time']) : $ev->occurred_at,
                 'duration' => (int) ($c['duration'] ?? 0),
-                'status' => $c['status'] ?? (empty($p['connected']) ? 'not connected ('.str_replace('_', ' ', $p['reason'] ?? 'outside the window').')' : 'connected'),
+                'status' => $c['status'] ?? ($ev->event_type === 'office_call' ? 'placed from the office line'.(isset($p['by']) ? ' by '.$p['by'] : '') : (empty($p['connected']) ? 'not connected ('.str_replace('_', ' ', $p['reason'] ?? 'outside the window').')' : 'connected')),
             ];
             if ($sid) {
                 $seen[$sid] = true;

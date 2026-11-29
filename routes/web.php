@@ -299,6 +299,9 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         // The top search box: everything, as you type.
         Route::get('quick-search', [\App\Http\Controllers\Admin\QuickSearchController::class, 'search'])->middleware('throttle:120,1')->name('quick-search');
         Route::get('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'show'])->name('customers.show');
+        // Call from office line: rings your mobile, the customer sees the landline (29 Nov 2026).
+        Route::post('customers/{customer}/office-call', [\App\Http\Controllers\Admin\OfficeCallController::class, 'customer'])->middleware('throttle:20,1')->name('customers.office-call');
+        Route::post('bookings/{booking}/office-call', [\App\Http\Controllers\Admin\OfficeCallController::class, 'booking'])->middleware('throttle:20,1')->name('bookings.office-call');
         Route::put('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('customers.update');
         Route::delete('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])->name('customers.destroy');
         Route::post('customers/{customer}/addresses', [\App\Http\Controllers\CustomerController::class, 'storeAddress'])->name('customers.addresses.store');

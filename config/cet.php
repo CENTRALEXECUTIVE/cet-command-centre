@@ -247,6 +247,9 @@ return [
 
     // Who to ring — the business line (forwards to the other director on no-answer).
     'office_call_number' => env('CET_OFFICE_CALL_NUMBER', '+447405172435'),
+    // The number customers SEE when the office rings them from the Command Centre
+    // ("Call from office line"). Must be a Twilio number or a Twilio Verified Caller ID.
+    'office_caller_id' => env('CET_OFFICE_CALLER_ID', '+441143998242'),
     // Caller ID / "from" — a voice-capable Twilio number. Left blank, it uses the
     // driver switchboard line (see OfficeAlertCall::from()), so no env is needed.
     'alert_call_from' => env('CET_ALERT_CALL_FROM', ''),

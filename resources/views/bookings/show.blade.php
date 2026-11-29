@@ -1439,7 +1439,13 @@
             <h2>Service &amp; Payment</h2>
             <table>
                 <tr><th>Customer</th><td>@if($booking->customer && auth()->user()->isAdmin())<a href="{{ route('customers.show', $booking->customer) }}">{{ $booking->displayCustomerName() }}</a>@include('customers._facts', ['customer' => $booking->customer, 'margin' => '6px 0 0'])@else{{ $booking->displayCustomerName() }}@endif</td></tr>
-                @if($booking->displayContact())<tr><th>Contact</th><td>{{ $booking->displayContact() }}</td></tr>@endif
+                @if($booking->displayContact())<tr><th>Contact</th><td>{{ $booking->displayContact() }}
+                    @if(auth()->user()->isAdmin())
+                        <form method="POST" action="{{ route('bookings.office-call', $booking) }}" style="display:inline;margin-left:8px">@csrf
+                            <button class="btn btn-light" style="padding:3px 10px;font-size:12px" title="Your phone rings first; the customer sees the office landline">📞 Call from office line</button>
+                        </form>
+                    @endif
+                </td></tr>@endif
                 <tr><th>Vehicle</th><td>{{ $booking->vehicleLabel($booking->displayVehicleType()) }}@if($booking->vehiclesStillToAllocate() > 0) <span style="color:#b8860b;font-size:13px">· {{ $booking->vehiclesStillToAllocate() }} more {{ \Illuminate\Support\Str::plural('car', $booking->vehiclesStillToAllocate()) }} to add under 🚗 Extra cars</span>@endif</td></tr>
                 <tr><th>Driver</th><td>{{ ($booking->driver || !empty($booking->meta['driver_details']['name'])) ? $booking->driverLabel() : 'Awaiting allocation' }}</td></tr>
                 @if($booking->enquirySourceLabel())<tr><th>Source</th><td>{{ $booking->enquirySourceLabel() }}</td></tr>@endif
@@ -2398,6 +2404,12 @@
                     <div style="font-weight:700;font-size:15px" class="mono">
                         @if($custNum)<a href="tel:{{ \App\Support\Phone::e164($custNum) ?: $custNum }}" style="color:inherit;text-decoration:none">{{ \App\Support\Phone::display($custNum) }}</a>@if(\App\Support\Phone::region($custNum) && \App\Support\Phone::region($custNum) !== 'GB')<span class="muted" style="font-size:11px;font-weight:600"> · {{ \App\Support\Phone::region($custNum) }}</span>@endif @else — @endif
                     </div>
+                    @if($custNum && auth()->user()->isAdmin())
+                        <form method="POST" action="{{ route('bookings.office-call', $booking) }}" style="margin-top:8px">@csrf
+                            <button class="btn btn-light" style="padding:6px 12px;font-size:13px">📞 Call from office line</button>
+                        </form>
+                        <div class="muted" style="font-size:11px;margin-top:3px">Your phone rings first; the customer sees the office landline.</div>
+                    @endif
                     @if($booking->customerContactNumber() && $booking->customer?->phone && \App\Support\Phone::wa($booking->customerContactNumber()) !== \App\Support\Phone::wa($booking->customer?->phone))
                         <div class="muted" style="font-size:11px;margin-top:2px">office-set contact · this is the number the switchboard connects</div>
                     @endif
