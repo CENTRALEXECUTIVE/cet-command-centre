@@ -30,6 +30,27 @@ class WebhookController extends Controller
         $from = $request->input('From') ?? $request->input('from');
         $resolved = $from ? $this->masking->resolve($from) : null;
 
+        // Record the call against its booking (who rang, the Twilio call id; never a
+        // number) so the booking page always lists it, whatever format the stored
+        // numbers are in (29 Nov 2026: calls happened but the page showed none).
+        try {
+            if (is_array($resolved) && ($resolved['booking'] ?? null)) {
+                \App\Models\ProxyEvent::create([
+                    'booking_id' => $resolved['booking']->id,
+                    'event_type' => 'switchboard_call',
+                    'payload' => array_filter([
+                        'call_sid' => $request->input('CallSid'),
+                        'caller' => match ($resolved['to'] ?? null) { 'driver' => 'Customer', 'customer' => 'Driver', default => null },
+                        'connected' => empty($resolved['office']),
+                        'reason' => $resolved['reason'] ?? null,
+                    ], fn ($v) => $v !== null),
+                    'occurred_at' => now(),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('switchboard call record failed', ['error' => $e->getMessage()]);
+        }
+
         // Directors: "notify me if there's a call or message" (24 Nov 2026). Body-free,
         // deduped, best-effort: never blocks the call.
         try {

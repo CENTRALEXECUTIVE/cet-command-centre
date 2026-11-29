@@ -156,9 +156,12 @@ class TwilioMessageLog
         try {
             foreach ($pairs as $p) {
                 foreach ($this->fetch([
-                    'To' => $p['to'], 'From' => $p['from'], 'PageSize' => 100,
+                    'To' => $p['to'], 'PageSize' => 500,
                     'DateSent>' => $start->copy()->subDay()->format('Y-m-d'),
                 ]) as $m) {
+                    if ($this->last9((string) ($m['from'] ?? '')) !== $this->last9($p['from'])) {
+                        continue;
+                    }
                     $sent = ! empty($m['date_sent']) ? Carbon::parse($m['date_sent']) : null;
                     if ($sent && ($sent->lt($start) || $sent->gt($end))) {
                         continue;
@@ -228,16 +231,21 @@ class TwilioMessageLog
                 if ($l['to'] === '' || ($l['from'] !== null && $l['from'] === '')) {
                     continue;
                 }
-                $query = array_filter([
+                // Ask by the masked line only, then match the caller on the last 9
+                // digits: an exact "From" filter missed calls whenever a stored number
+                // was in another format (+44 (0)7…, 447…, spaces) (29 Nov 2026).
+                $query = [
                     'To' => $l['to'],
-                    'From' => $l['from'],
-                    'PageSize' => 100,
+                    'PageSize' => 500,
                     'StartTime>' => $start->copy()->subDay()->format('Y-m-d'),
-                ], fn ($v) => $v !== null && $v !== '');
+                ];
 
                 foreach ($this->fetchCalls($query) as $c) {
                     $sid = $c['sid'] ?? null;
                     if ($sid && isset($seen[$sid])) {
+                        continue;
+                    }
+                    if ($l['from'] !== null && $this->last9((string) ($c['from'] ?? '')) !== $this->last9($l['from'])) {
                         continue;
                     }
                     // Proxy lines are per-booking so To alone identifies them, but a
@@ -263,8 +271,29 @@ class TwilioMessageLog
             }
         } catch (\Throwable $e) {
             Log::warning('TwilioCallLog fetch failed', ['booking' => $booking->id, 'error' => $e->getMessage()]);
+        }
 
-            return [];
+        // Every call the switchboard tied to this booking as it happened, even if the
+        // caller rang from a number we don't hold. Details (length, status) from
+        // Twilio by call id when it answers; otherwise what we recorded.
+        foreach (\App\Models\ProxyEvent::where('booking_id', $booking->id)->where('event_type', 'switchboard_call')->orderBy('occurred_at')->get() as $ev) {
+            $p = (array) $ev->payload;
+            $sid = $p['call_sid'] ?? null;
+            if ($sid && isset($seen[$sid])) {
+                continue;
+            }
+            $c = $sid ? $this->fetchCall($sid) : null;
+            $caller = $p['caller'] ?? 'Unknown';
+            $rows[] = [
+                'caller' => $caller,
+                'callee' => $caller === 'Customer' ? 'Driver' : ($caller === 'Driver' ? 'Customer' : '—'),
+                'at' => ! empty($c['start_time']) ? Carbon::parse($c['start_time']) : $ev->occurred_at,
+                'duration' => (int) ($c['duration'] ?? 0),
+                'status' => $c['status'] ?? (empty($p['connected']) ? 'not connected ('.str_replace('_', ' ', $p['reason'] ?? 'outside the window').')' : 'connected'),
+            ];
+            if ($sid) {
+                $seen[$sid] = true;
+            }
         }
 
         usort($rows, fn ($a, $b) => ($a['at']?->timestamp ?? 0) <=> ($b['at']?->timestamp ?? 0));
@@ -310,6 +339,26 @@ class TwilioMessageLog
             ->get(self::API.'/Accounts/'.$sid.'/Calls.json', $query);
 
         return $res->ok() ? ($res->json('calls') ?? []) : [];
+    }
+
+    /** @return array<string, mixed>|null */
+    private function fetchCall(string $sid): ?array
+    {
+        try {
+            $acct = (string) config('services.twilio.sid');
+            $res = Http::withBasicAuth($acct, (string) config('services.twilio.token'))
+                ->timeout(8)
+                ->get(self::API.'/Accounts/'.$acct.'/Calls/'.rawurlencode($sid).'.json');
+
+            return $res->ok() ? $res->json() : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    private function last9(string $n): string
+    {
+        return substr(preg_replace('/\D/', '', $n), -9);
     }
 
     private function norm(string $n): string
