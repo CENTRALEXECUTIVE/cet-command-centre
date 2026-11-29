@@ -54,7 +54,9 @@ class WebhookController extends Controller
         // Directors: "notify me if there's a call or message" (24 Nov 2026). Body-free,
         // deduped, best-effort: never blocks the call.
         try {
-            \App\Services\Telephony\MaskedActivity::notify(is_array($resolved) ? ($resolved['booking'] ?? null) : null, 'call');
+            \App\Services\Telephony\MaskedActivity::notify(
+                is_array($resolved) ? ($resolved['booking'] ?? null) : null, 'call',
+                is_array($resolved) ? ($resolved['reason'] ?? null) : null, $from);
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('masked-call notify failed', ['error' => $e->getMessage()]);
         }

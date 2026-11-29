@@ -160,6 +160,15 @@ class MaskingService
             $isCustomer = $customerDial && $driver && in_array($from, $customerNumbers, true);
             $isDriver = $driver && $driver === $from && $customerDial;
             if (! $isCustomer && ! $isDriver) {
+                // A party on this job, but the OTHER side has no number on it (e.g. a
+                // cover job with no driver phone): it can't connect. Say so, tied to
+                // the booking, instead of "unknown caller" (29 Nov 2026).
+                if (in_array($from, $customerNumbers, true) && ! $driver) {
+                    $outOfWindow ??= ['office' => true, 'reason' => 'no_driver_number', 'booking' => $booking];
+                } elseif ($driver && $driver === $from && ! $customerDial) {
+                    $outOfWindow ??= ['office' => true, 'reason' => 'no_customer_number', 'booking' => $booking];
+                }
+
                 continue; // caller isn't a party on this job
             }
 
@@ -277,6 +286,7 @@ class MaskingService
         return match ($reason) {
             'too_early' => 'Thanks for calling Central Executive Transfers. Your driver isn\'t reachable on this line just yet — it opens closer to your pickup time. For anything urgent please call the office.',
             'closed' => 'Thanks for calling Central Executive Transfers. This journey\'s line has now closed. For anything further please call the office.',
+            'no_driver_number', 'no_customer_number' => 'Thanks for calling Central Executive Transfers. We can\'t connect this call right now. Please call the office and we\'ll put you through.',
             'not_live' => 'Thanks for calling Central Executive Transfers. Your driver is with another pickup on this shared journey right now. For anything urgent please call the office.',
             default => 'Sorry, we could not connect your call. Please contact Central Executive Transfers directly.',
         };

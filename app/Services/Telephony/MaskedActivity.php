@@ -13,14 +13,33 @@ use App\Services\Watchdog\AdminAlerts;
  */
 class MaskedActivity
 {
-    public static function notify(?Booking $booking, string $kind): void
+    public static function notify(?Booking $booking, string $kind, ?string $reason = null, ?string $from = null): void
     {
+        // A recognised call that could NOT connect: tell the office which booking and
+        // why, so they ring the caller back (29 Nov 2026: six unconnected calls showed
+        // only "Call on a masked line").
+        $why = [
+            'no_driver_number' => 'the driver on this job has no phone number saved',
+            'no_customer_number' => 'the customer has no phone number on this job',
+            'too_early' => 'the line isn\'t open yet for this pickup',
+            'closed' => 'this job\'s line has closed',
+            'not_live' => 'another pickup on this shared job is live',
+        ][$reason ?? ''] ?? null;
         $flag = $kind === 'message' ? 'masked_message' : 'masked_call';
         $recent = WatchdogEvent::where('event_type', $flag)
             ->where('booking_id', $booking?->id)
             ->where('occurred_at', '>=', now()->subSeconds(20))
             ->exists();
         if ($recent) {
+            return;
+        }
+        $tail = $from ? substr(preg_replace('/\D/', '', $from), -3) : '';
+        if ($booking && $why && $kind !== 'message') {
+            $ref = $booking->external_reference ?: $booking->reference;
+            app(AdminAlerts::class)->notifyDirectors($flag, '📵 Call NOT connected: '.$ref,
+                'A call on '.$ref.' couldn\'t connect: '.$why.'. The caller was told to ring the office. Call them back.',
+                'warning', $booking, '#masked-messages');
+
             return;
         }
         if ($booking) {
@@ -31,7 +50,7 @@ class MaskedActivity
         } else {
             [$title, $body] = $kind === 'message'
                 ? ['💬 Text on a masked line', 'Someone texted a masked number but it isn’t linked to a live job right now.']
-                : ['📞 Call on a masked line', 'Someone rang a masked number but it isn’t linked to a live job right now.'];
+                : ['📞 Call on a masked line (not connected)', 'Someone rang a masked number'.($tail !== '' ? ' from a number ending '.$tail : '').' that isn’t on any live job, so it didn’t connect. Check the booking has the right customer and driver numbers.'];
         }
         app(AdminAlerts::class)->notifyDirectors($flag, $title, $body, 'info', $booking, $booking ? '#masked-messages' : null);
     }
