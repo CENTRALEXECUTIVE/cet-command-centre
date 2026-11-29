@@ -178,6 +178,12 @@ class ClaudeReportController extends Controller
         $fmt = fn ($t) => $t ? Carbon::parse($t)->timezone($tz)->format('D j M Y H:i') : null;
         $since = fn (int $d) => now()->subDays($d);
 
+        // One booking's masked line in detail (?ref=…), 29 Nov 2026: "first time this
+        // happened, why". Last 3 digits of numbers only; no message content.
+        if (filled($request->query('ref'))) {
+            return response()->json($this->maskingForBooking(strtoupper(trim((string) $request->query('ref'))), $fmt));
+        }
+
         $events = \App\Models\ProxyEvent::query();
         $alerts = \App\Models\WatchdogEvent::whereIn('event_type', ['masked_message', 'masked_call']);
 
@@ -204,6 +210,62 @@ class ClaudeReportController extends Controller
                     ->selectRaw('event_type, count(*) as n')->groupBy('event_type')->pluck('n', 'event_type'),
             ],
         ]);
+    }
+
+    private function maskingForBooking(string $ref, \Closure $fmt): array
+    {
+        $b = \App\Models\Booking::withTrashed()->with('customer', 'driver')
+            ->where('reference', $ref)->orWhere('external_reference', $ref)->first();
+        abort_unless($b, 404);
+
+        $tail = fn ($n) => filled($n) ? '…'.substr(preg_replace('/\D/', '', (string) $n), -3) : null;
+        // Keep the shape of a Twilio callback without numbers or content.
+        $shape = function ($payload) use ($tail) {
+            $out = [];
+            foreach ((array) $payload as $k => $v) {
+                if (is_array($v)) {
+                    $out[$k] = '[array]';
+                } elseif (preg_match('/^\+?\d{7,}$/', (string) $v)) {
+                    $out[$k] = $tail($v);
+                } else {
+                    $out[$k] = \Illuminate\Support\Str::limit((string) $v, 60);
+                }
+            }
+
+            return $out;
+        };
+        $from = $b->pickup_at->copy()->subHours(6);
+        $to = $b->pickup_at->copy()->addHours(8);
+
+        return [
+            'reference' => $b->reference,
+            'external_reference' => $b->external_reference,
+            'status' => $b->status?->value,
+            'pickup_at' => $fmt($b->pickup_at),
+            'driver' => ['id' => $b->driver_id, 'name' => $b->driver?->name, 'is_admin' => (bool) $b->driver?->isAdmin(), 'real_phone' => $tail($b->driverRealPhone())],
+            'customer_contact' => $tail($b->customerContactNumber()),
+            'customer_record_phone' => $tail($b->customer?->phone),
+            'driver_sees' => $tail($b->driverContactNumber()),
+            'customer_gets' => $tail($b->customerMaskedNumber()),
+            'masking_window_open_now' => $b->maskingWindowOpen(),
+            'status_history' => $b->statusHistory()->orderBy('created_at')->get()->map(fn ($h) => [
+                'at' => $fmt($h->created_at), 'from' => $h->from_status, 'to' => $h->to_status, 'note' => \Illuminate\Support\Str::limit((string) $h->note, 80),
+            ]),
+            'sessions' => $b->proxySessions()->orderBy('id')->get()->map(fn ($s) => [
+                'status' => $s->status, 'driver_id' => $s->driver_id,
+                'opened_at' => $fmt($s->opened_at), 'closes_at' => $fmt($s->closes_at), 'closed_at' => $fmt($s->closed_at),
+                'driver_line' => $tail($s->masked_number), 'customer_line' => $tail($s->customer_masked_number),
+                'has_twilio_session' => filled($s->twilio_session_sid),
+            ]),
+            'events_for_booking' => \App\Models\ProxyEvent::where('booking_id', $b->id)->orderBy('occurred_at')->get()
+                ->map(fn ($e) => ['at' => $fmt($e->occurred_at), 'type' => $e->event_type, 'payload' => $shape($e->payload)]),
+            'unmatched_events_around_pickup' => \App\Models\ProxyEvent::whereNull('booking_id')->whereBetween('occurred_at', [$from, $to])
+                ->orderBy('occurred_at')->limit(60)->get()
+                ->map(fn ($e) => ['at' => $fmt($e->occurred_at), 'type' => $e->event_type, 'payload' => $shape($e->payload)]),
+            'call_alerts_around_pickup' => \App\Models\WatchdogEvent::whereIn('event_type', ['masked_call', 'masked_message'])
+                ->whereBetween('occurred_at', [$from, $to])->orderBy('occurred_at')->get()
+                ->map(fn ($w) => ['at' => $fmt($w->occurred_at), 'type' => $w->event_type, 'booking_id' => $w->booking_id, 'title' => $w->title]),
+        ];
     }
 
     public function sources(Request $request): JsonResponse
