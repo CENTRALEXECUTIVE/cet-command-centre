@@ -7,6 +7,20 @@
     <p class="page-sub">ElevenLabs gives the agent its voice and ears. The Command Centre stays the brain: prices, booking requests, messages and the call log. Copy each part below into your ElevenLabs agent. These links contain your webhook secret, so don't share this page.</p>
     @unless($hasSecret)<div class="alert alert-danger">CET_WEBHOOK_SECRET isn't set in .env, so the links below won't work yet.</div>@endunless
 
+    {{-- Quickest way to hear Sophie (30 Nov 2026): point a spare Twilio number straight at her. --}}
+    <div class="card" style="margin-bottom:16px;border:2px solid #FBBA2A">
+        <h2>Quick start: hear Sophie on a spare Twilio number (no ElevenLabs needed)</h2>
+        <p>This uses Twilio's own voice, with every feature including <strong>find my driver</strong>. Use a number nothing else uses (the spare <strong>07700 159929</strong>), never the two cover numbers.</p>
+        <ol style="margin:0 0 10px 18px;line-height:1.7">
+            <li>Twilio → <strong>Phone Numbers → Manage → Active numbers</strong> → tap the spare number.</li>
+            <li>Under <strong>Voice configuration</strong>, set <strong>A call comes in</strong> to <strong>Webhook</strong>, method <strong>HTTP POST</strong>, and paste this address:</li>
+        </ol>
+        <textarea readonly rows="2" style="width:100%;font-size:13px" onclick="this.select()">{{ $twilioIncoming }}</textarea>
+        <p class="hint" style="margin-top:8px">Optional, for the call log to close properly: set <strong>Call status changes</strong> to:</p>
+        <textarea readonly rows="2" style="width:100%;font-size:13px" onclick="this.select()">{{ $twilioStatus }}</textarea>
+        <p style="margin-top:8px">3. <strong>Save</strong>, then ring the number from your phone. Calls show in <a href="{{ route('phone-calls.index') }}">AI phone calls</a>. To switch her off again, clear that address in Twilio.</p>
+    </div>
+
     <div class="card" style="margin-bottom:16px">
         <h2>1. Create the agent</h2>
         <p>In ElevenLabs open <strong>Agents</strong>, then <strong>New agent</strong>, then <strong>Blank</strong>. Name it "CET phone". Set the language to English and choose a British voice. A calm, warm female voice suits "Sophie".</p>

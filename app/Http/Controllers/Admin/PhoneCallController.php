@@ -60,6 +60,8 @@ class PhoneCallController extends Controller
             'transfer' => $agent->transferNumbers(),
             'postCall' => route('webhooks.elevenlabs', ['secret' => $secret]),
             'hasSecret' => $secret !== '',
+            'twilioIncoming' => route('webhooks.ai-voice', ['secret' => $secret]),
+            'twilioStatus' => route('webhooks.ai-voice.status', ['secret' => $secret]),
         ]);
     }
 
