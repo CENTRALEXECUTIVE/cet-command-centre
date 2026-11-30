@@ -29,8 +29,10 @@ class OutreachReplyDetector
     /** @return array{replies:int, bounces:int} */
     public function scan(int $days = 30): array
     {
-        $out = ['replies' => 0, 'bounces' => 0];
+        $out = ['replies' => 0, 'bounces' => 0, 'undone' => 0];
         $own = Str::lower(Str::after((string) config('services.microsoft_graph.mailbox'), '@')) ?: 'centralexecutivetransfers.co.uk';
+        $out['undone'] = $this->undoAutoReplies();
+        $older = [];
 
         // Only prospects we have actually emailed and who haven't replied or closed.
         $open = Prospect::whereIn('status', ['emailed', 'follow_up_1', 'follow_up_2'])->get();
@@ -60,6 +62,12 @@ class OutreachReplyDetector
                 continue;
             }
 
+            // Out-of-office and "thanks for contacting us" auto-responses are not replies
+            // (30 Nov 2026: Vulcan Seals, Marcegaglia and Clarity were marked from these).
+            if (self::isAutoReply((string) $m['subject'], (string) $m['body'])) {
+                continue;
+            }
+
             $p = $this->match($open, $from, $domain);
             if (! $p) {
                 continue;
@@ -77,13 +85,60 @@ class OutreachReplyDetector
             $p->next_action_at = Carbon::today()->toDateString(); // answer them today
             $p->save();
             $p->log('status', $was.' → Replied · reply spotted in the inbox from '.$from.' ("'.Str::limit((string) $m['subject'], 80).'")');
-            $this->alerts->notifyDirectors('outreach_reply', '💬 Outreach reply: '.$p->company,
-                ($m['from_name'] ?: $from).' replied: "'.Str::limit((string) $m['subject'], 80).'". Automatic follow-ups stopped. Reply from Outreach.', 'info');
+            // A fresh reply gets its own alert; older ones found on a look-back get one summary.
+            if ($at->gt(now()->subDay())) {
+                $this->alerts->notifyDirectors('outreach_reply', '💬 Outreach reply: '.$p->company,
+                    ($m['from_name'] ?: $from).' replied: "'.Str::limit((string) $m['subject'], 80).'". Automatic follow-ups stopped. Reply from Outreach.', 'info');
+            } else {
+                $older[] = $p->company;
+            }
             $open = $open->reject(fn ($o) => $o->id === $p->id)->values();
             $out['replies']++;
         }
 
+        if ($older) {
+            $this->alerts->notifyDirectors('outreach_reply', '💬 '.count($older).' earlier outreach '.Str::plural('reply', count($older)).' found',
+                'Marked as Replied (follow-ups stopped): '.implode(', ', array_slice($older, 0, 12)).(count($older) > 12 ? '…' : '').'.', 'info');
+        }
+
         return $out;
+    }
+
+    /** Out-of-office / automatic acknowledgements, recognised by subject or wording. */
+    public static function isAutoReply(string $subject, string $body): bool
+    {
+        $s = Str::lower(trim($subject));
+        if (preg_match('/^(automatic reply|auto[- ]?reply|autoreply|auto:|auto response|out of (the )?office|ooo\b|away from|on leave|annual leave|thank you for (your email|contacting)|we have received your|received:)/', $s)) {
+            return true;
+        }
+        $b = Str::lower(Str::limit($body, 600, ''));
+
+        return (bool) preg_match('/(out of (the )?office|on annual leave|i am (currently )?(away|on leave)|automatic reply|auto-?response|this is an automated|do not reply to this|this inbox is (for|not monitored)|limited access to (my )?emails?)/', $b);
+    }
+
+    /** Put back prospects that an earlier version marked Replied from an auto-reply. */
+    private function undoAutoReplies(): int
+    {
+        $n = 0;
+        $labels = array_flip(Prospect::STATUSES);
+        foreach (Prospect::where('status', 'replied')->get() as $p) {
+            $last = $p->activities()->where('type', 'status')->latest('id')->first();
+            if (! $last || ! str_contains((string) $last->body, 'reply spotted in the inbox')) {
+                continue;
+            }
+            preg_match('/\("(.*)"\)\s*$/', (string) $last->body, $mm);
+            if (! self::isAutoReply($mm[1] ?? '', '')) {
+                continue;
+            }
+            $back = $labels[trim(Str::before((string) $last->body, '→'))] ?? 'emailed';
+            $p->status = $back;
+            $p->replied_at = null;
+            $p->save();
+            $p->log('status', 'Replied → '.$p->statusLabel().' · undone: that was an automatic out-of-office reply, not a real one');
+            $n++;
+        }
+
+        return $n;
     }
 
     private function match($open, string $from, string $domain): ?Prospect

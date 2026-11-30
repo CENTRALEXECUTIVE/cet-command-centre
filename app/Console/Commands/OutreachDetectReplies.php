@@ -14,7 +14,7 @@ class OutreachDetectReplies extends Command
     public function handle(OutreachReplyDetector $detector): int
     {
         $r = $detector->scan((int) $this->option('days'));
-        $this->info("Replies found: {$r['replies']}. Bounces logged: {$r['bounces']}.");
+        $this->info("Replies found: {$r['replies']}. Bounces logged: {$r['bounces']}. Auto-replies undone: {$r['undone']}.");
 
         return self::SUCCESS;
     }

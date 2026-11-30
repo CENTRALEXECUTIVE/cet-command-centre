@@ -85,4 +85,49 @@ class OutreachReplyDetectorTest extends TestCase
         $this->assertTrue($p->activities()->where('body', 'like', '%bounced%')->exists());
         $this->assertSame('emailed', $p->fresh()->status, 'a bounce is not a reply');
     }
+
+    public function test_an_out_of_office_reply_is_not_a_reply(): void
+    {
+        $p = $this->prospect('Vulcan Seals', 'jane.mcguinness@vulcanseals.com');
+        $this->inbox([['id' => '1', 'subject' => 'Automatic reply: Business travel account for Vulcan Seals', 'body' => 'Thank you for your email. I am on annual leave',
+            'from' => 'jane.mcguinness@vulcanseals.com', 'from_name' => 'Jane', 'received' => now()->toIso8601String()]]);
+        app(OutreachReplyDetector::class)->scan();
+        $this->assertSame('emailed', $p->fresh()->status);
+    }
+
+    public function test_one_wrongly_marked_from_an_auto_reply_is_put_back(): void
+    {
+        $p = $this->prospect('Marcegaglia', 'robert.cutts@marcegaglia.com', 'follow_up_1');
+        $p->update(['status' => 'replied', 'replied_at' => now()]);
+        $p->log('status', 'Follow-up 1 sent → Replied · reply spotted in the inbox from robert.cutts@marcegaglia.com ("Automatic reply: Executive travel for your Shepcote Lane site")');
+        $this->inbox([]);
+
+        $r = app(OutreachReplyDetector::class)->scan();
+
+        $this->assertSame(1, $r['undone']);
+        $this->assertSame('follow_up_1', $p->fresh()->status);
+        $this->assertNull($p->fresh()->replied_at);
+    }
+
+    public function test_a_real_reply_marked_earlier_is_left_alone(): void
+    {
+        $p = $this->prospect('UKIFS', 'info@ukifs.uk');
+        $p->update(['status' => 'replied', 'replied_at' => now()]);
+        $p->log('status', 'Emailed → Replied · reply spotted in the inbox from katy@ukifs.uk ("RE: Transport for the STEP programme")');
+        $this->inbox([]);
+        app(OutreachReplyDetector::class)->scan();
+        $this->assertSame('replied', $p->fresh()->status);
+    }
+
+    public function test_older_replies_found_on_a_look_back_get_one_summary_alert(): void
+    {
+        $this->prospect('A Ltd', 'x@a.co.uk');
+        $this->prospect('B Ltd', 'x@b.co.uk');
+        $this->inbox([
+            ['id' => '1', 'subject' => 'RE: hello', 'body' => 'yes please', 'from' => 'y@a.co.uk', 'from_name' => null, 'received' => now()->subDays(5)->toIso8601String()],
+            ['id' => '2', 'subject' => 'RE: hello', 'body' => 'interested', 'from' => 'y@b.co.uk', 'from_name' => null, 'received' => now()->subDays(4)->toIso8601String()],
+        ]);
+        app(OutreachReplyDetector::class)->scan();
+        $this->assertSame(1, \App\Models\WatchdogEvent::where('event_type', 'outreach_reply')->count());
+    }
 }
