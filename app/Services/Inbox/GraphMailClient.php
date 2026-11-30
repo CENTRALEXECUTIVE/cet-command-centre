@@ -46,7 +46,7 @@ class GraphMailClient
                     '$filter' => "receivedDateTime ge {$since}",
                     '$orderby' => 'receivedDateTime desc',
                     '$top' => $limit,
-                    '$select' => 'id,subject,body,from',
+                    '$select' => 'id,subject,body,from,receivedDateTime',
                 ]
             );
 
@@ -64,6 +64,7 @@ class GraphMailClient
                 'body' => $this->bodyToText($m['body'] ?? []),
                 'from' => $m['from']['emailAddress']['address'] ?? null,
                 'from_name' => $m['from']['emailAddress']['name'] ?? null,
+                'received' => $m['receivedDateTime'] ?? null,
             ])->all();
         } catch (\Throwable $e) {
             Log::warning('Graph fetchRecent failed', ['error' => $e->getMessage()]);
