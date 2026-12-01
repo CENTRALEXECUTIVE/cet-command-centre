@@ -437,6 +437,10 @@ export function applyUpdates(state, ops = []) {
       const now = C.accountBalances([a], state.transactions)[a.id];
       a.opening = C.round2(C.num(a.opening) + C.num(op.balance) - now);
       notes.push(`${a.name} balance set to £${C.num(op.balance).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`);
+    } else if (op.op === 'setTax') {
+      // Only these tax settings can be changed by an update.
+      for (const k of ['skipSources', 'privatePct', 'rate', 'potId']) if (k in op) state.settings.tax[k] = op[k];
+      notes.push('tax settings updated');
     } else if (op.op === 'setGoal') {
       const g = byName(state.goals.sinking, op.goal);
       if (!g) continue;

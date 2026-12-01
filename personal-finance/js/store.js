@@ -100,6 +100,7 @@ export function migrate(s) {
   out.settings.payday = { ...base.settings.payday, ...(s.settings?.payday || {}) };
   out.settings.tax = { income: [], costs: [], ...(s.settings?.tax || {}) };
   out.settings.tax.capital ||= {}; out.settings.tax.paid ||= {};
+  if (!Array.isArray(out.settings.tax.skipSources)) out.settings.tax.skipSources = [];
   for (const k of ['limits', 'driving']) if (!out.settings[k] || typeof out.settings[k] !== 'object') out.settings[k] = {};
   if (!Array.isArray(out.wedding.items)) out.wedding.items = [];
   // First run of the CET tracker: carry over a balance already entered as an asset.

@@ -57,7 +57,11 @@ export function taxReport(state, startYear, now = C.today()) {
   const cfg = state.settings?.tax || {};
   const ty = tyRange(startYear);
   const inYear = state.transactions.filter((t) => t.date >= ty.start && t.date <= ty.end);
-  const inc = inYear.filter((t) => isWorkIncome(t, cfg));
+  // Sources you've said aren't part of your income are left out (and listed, so nothing is hidden).
+  const skip = new Set(cfg.skipSources || []);
+  const allInc = inYear.filter((t) => isWorkIncome(t, cfg));
+  const inc = allInc.filter((t) => !skip.has(sourceOf(t)));
+  const skipped = group(allInc.filter((t) => skip.has(sourceOf(t))), sourceOf);
   const cost = inYear.filter((t) => isWorkCost(t, cfg));
   const privatePct = C.num(cfg.privatePct ?? 0.1);
   const income = group(inc, sourceOf);
@@ -85,7 +89,7 @@ export function taxReport(state, startYear, now = C.today()) {
   const vehicleTotal = C.round2(C.sum(rawCosts.filter((c) => isVehicleLine(c.name)), (c) => c.total));
   const cetCosts = C.round2(C.sum(inYear.filter(isCetCost), (t) => t.amount));
   const disallowed = inYear.filter((t) => t.type === 'expense' && (new Set(cfg.costs || []).has(t.category) || t.business) && isDisallowed(t));
-  return { ...ty, finished, elapsed, income, incomeTotal, costs, capital, costsTotal, profit, projectedProfit, tax, paid, paidList, balancing, poa, schedule, privatePct, vehicleTotal, cetCosts, disallowed, months: monthsOf(inc, cost, ty) };
+  return { ...ty, finished, elapsed, income, incomeTotal, costs, capital, costsTotal, profit, projectedProfit, tax, paid, paidList, balancing, poa, schedule, privatePct, vehicleTotal, cetCosts, disallowed, skipped, months: monthsOf(inc, cost, ty) };
 }
 function monthsOf(inc, cost, ty) {
   const out = [];

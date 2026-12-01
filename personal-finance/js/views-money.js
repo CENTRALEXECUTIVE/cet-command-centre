@@ -48,7 +48,9 @@ export function tax() {
   </section>
 
   <section class="grid-2">
-    <div class="card"><div class="card-head"><h2>Income by source</h2><span class="muted">${gbp0(r.incomeTotal)}</span></div>${r.income.length ? bars(r.income) : '<p class="muted">No work income logged in this tax year.</p>'}</div>
+    <div class="card"><div class="card-head"><h2>Income by source</h2><span class="muted">${gbp0(r.incomeTotal)}</span></div>${r.income.length ? bars(r.income) : '<p class="muted">No work income logged in this tax year.</p>'}
+      <p class="lbl">Counted as income</p><div class="chips small">${[...r.income, ...r.skipped].map((x) => `<button class="chip ${r.skipped.includes(x) ? '' : 'on'}" data-tax-toggle="skipSources|${esc(x.name)}">${esc(x.name)}</button>`).join('')}</div>
+      ${r.skipped.length ? `<p class="muted small-print">Left out: ${r.skipped.map((x) => `${esc(x.name)} ${gbp0(x.total)}`).join(', ')}. Tap to count it again.</p>` : ''}</div>
     <div class="card"><div class="card-head"><h2>Allowable costs</h2><span class="muted">${gbp0(r.costsTotal)}</span></div>
       ${r.costs.length ? `<div class="table-wrap"><table class="table"><tbody>${r.costs.map((c) => `<tr><td>${esc(c.name)}</td><td class="r">${gbp0(c.claim)}${c.claim !== c.total ? `<small class="muted">of ${gbp0(c.total)}</small>` : ''}</td></tr>`).join('')}${r.capital ? `<tr><td>Capital allowances (car)</td><td class="r">${gbp0(r.capital)}</td></tr>` : ''}</tbody></table></div>` : '<p class="muted">No business costs logged.</p>'}
       <div class="form-grid"><label class="lbl">Personal use of the car${field('settings.tax||privatePct', r.privatePct, { type: 'pct' })}</label><label class="lbl">Capital allowances ${esc(r.label)}${field(`settings.tax.capital||${r.label}`, r.capital || '', { type: 'money', placeholder: 'from your accountant' })}</label></div></div>

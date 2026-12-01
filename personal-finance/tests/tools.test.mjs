@@ -117,3 +117,12 @@ test('year review and weekly auto backups', () => {
   for (let i = 1; i <= 5; i++) l = T.rollBackups(l, s, `2026-12-${String(1 + i * 7).padStart(2, '0')}T10:00:00Z`) || l;
   assert.equal(l.length, 4);
 });
+
+test('income sources can be left out of the tax report', () => {
+  const s = state([tx({ date: '2025-08-01', type: 'income', amount: 1000, category: '💰 Salary', note: 'Alpha' })]);
+  assert.equal(T.taxReport(s, 2025, '2026-12-01').incomeTotal, 46000);
+  s.settings.tax.skipSources = ['Other driving work'];
+  const r = T.taxReport(s, 2025, '2026-12-01');
+  assert.equal(r.incomeTotal, 45000);
+  assert.deepEqual(r.skipped, [{ name: 'Other driving work', total: 1000 }]);
+});
