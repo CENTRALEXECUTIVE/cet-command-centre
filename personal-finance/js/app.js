@@ -8,13 +8,15 @@ import { home, trans, stats, accounts, netWorth } from './views-core.js';
 import { plan, goals, invest, debts, freedom, recurring } from './views-plan.js';
 import { importView, prefs, prepareBank, prepareMM, guessGroup } from './views-import.js';
 import { insights } from './views-insights.js';
+import { tax, driving, wedding, owed, review } from './views-money.js';
+import * as T from './tools.js';
 import * as I from './insights.js';
 import { bare, subsOf } from './ui.js';
 
 const ROUTES = {
   home: ['Home', 'home', home], trans: ['Trans.', 'list', trans], stats: ['Stats', 'pie', stats], accounts: ['Accounts', 'wallet', accounts], insights: ['Insights', 'spark', insights],
   plan: ['Budget plan', 'grid', plan], goals: ['Goals', 'target', goals], invest: ['Investments', 'up', invest], debts: ['Debts', 'down', debts],
-  freedom: ['Freedom', 'flag', freedom], recurring: ['Repeating', 'repeat', recurring], import: ['Import & bank', 'bank', importView], prefs: ['Settings', 'gear', prefs],
+  freedom: ['Freedom', 'flag', freedom], tax: ['Tax centre', 'receipt', tax], driving: ['Driving', 'car', driving], wedding: ['Wedding', 'heart', wedding], owed: ['CET owes me', 'hand', owed], review: ['Year in review', 'cal', review], recurring: ['Repeating', 'repeat', recurring], import: ['Import & bank', 'bank', importView], prefs: ['Settings', 'gear', prefs],
 };
 // 24px line icons, drawn with currentColor so they follow the theme.
 const ICON_PATHS = {
@@ -31,10 +33,15 @@ const ICON_PATHS = {
   bank: 'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  receipt: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4',
+  car: 'M5 17h14M5 17a2 2 0 1 0 4 0M15 17a2 2 0 1 0 4 0M3 17v-5l2-5h14l2 5v5M3 12h18',
+  heart: 'M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z',
+  hand: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6',
+  cal: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
   spark: 'M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
 };
 const ico = (k) => `<svg class="ni-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="${k === 'more' ? 3.5 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[k]}"/></svg>`;
-const NAV_GROUPS = [['Track', ['home', 'insights', 'trans', 'stats', 'accounts']], ['Plan', ['plan', 'goals', 'invest', 'debts', 'freedom']], ['Tools', ['recurring', 'import', 'prefs']]];
+const NAV_GROUPS = [['Track', ['home', 'insights', 'trans', 'stats', 'accounts', 'review']], ['Work & tax', ['tax', 'driving', 'owed']], ['Plan', ['plan', 'goals', 'wedding', 'invest', 'debts', 'freedom']], ['Tools', ['recurring', 'import', 'prefs']]];
 const MOBILE = ['home', 'trans', 'stats', 'accounts'];
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -43,6 +50,7 @@ let route = 'home';
 
 // ---------- state ----------
 function commit(opts = {}) {
+  if (ctx.state.owed?.length || ctx.state.networth?.assets?.some((a) => /owe/i.test(a.name))) T.syncOwedAsset(ctx.state);
   ctx.state.settings.updatedAt = new Date().toISOString();
   Store.save(ctx.state);
   queueSync();
@@ -269,6 +277,13 @@ app.addEventListener('click', (e) => {
     const i = list.indexOf(cat); if (i >= 0) list.splice(i, 1); else list.push(cat);
     commit(); return;
   }
+  if (d.oweTx) { const t = ctx.state.transactions.find((x) => x.id === d.oweTx); if (t) { ctx.state.owed.push({ id: Store.uid(), date: t.date, what: t.note || t.subcategory || 'CET cost', amount: t.amount, repaid: false, txId: t.id }); commit(); } return; }
+  if (d.restoreAuto != null) {
+    const i = +d.restoreAuto;
+    if (ctx.ui.confirmAuto !== i) { ctx.ui.confirmAuto = i; render(); return; }
+    ctx.ui.confirmAuto = null; const b = ctx.autoBackups?.[i]; if (!b) return;
+    ctx.state = Store.migrate(b.state); commit(); applyTheme(); toast(`Restored the backup from ${niceDate(b.at.slice(0, 10))}`); return;
+  }
   if (d.action) return action(d.action, b);
 });
 
@@ -306,6 +321,23 @@ async function action(a, btn) {
     case 'ask-clear': ctx.ui.ask = null; render(); return;
     case 'ask-ai': return askClaude();
     case 'undismiss': s.settings.dismissed = []; commit(); return;
+    case 'tax-topup': {
+      const pot = T.potAccount(s); const amt = C.round2(C.num(btn?.dataset.amount));
+      const from = s.accounts.find((x) => x.group === 'bank' && x.id !== pot?.id);
+      if (!pot || !from || !(amt > 0)) return toast('Choose your tax pot account first.');
+      s.transactions.push({ id: Store.uid(), date: C.today(), time: new Date().toTimeString().slice(0, 5), type: 'transfer', amount: amt, accountId: from.id, toAccountId: pot.id, category: '', subcategory: '', note: 'Tax set-aside', description: '', source: 'manual', business: false });
+      commit(); toast(`Moved ${gbp(amt)} to ${pot.name}. Do the same in your banking app.`); return;
+    }
+    case 'tax-copy': {
+      const cur = T.currentTaxStart(), y = Number(ctx.ui.taxYear || (C.today() < `${cur + 1}-02-01` ? cur - 1 : cur));
+      const text = T.accountantSummary(T.taxReport(s, y));
+      try { await navigator.clipboard.writeText(text); toast('Summary copied. Paste it into a message to your accountant.'); }
+      catch { openText('Summary for your accountant', text); }
+      return;
+    }
+    case 'wedding-template': s.wedding.items = T.WEDDING_TEMPLATE.map(([name, budget]) => ({ id: Store.uid(), name, budget: Math.round(budget * (T.weddingPlan(s).target / 30000)), paid: 0 })); commit(); return;
+    case 'owe-all': for (const t of T.owedSummary(s).claimable) s.owed.push({ id: Store.uid(), date: t.date, what: t.note || t.subcategory || 'CET cost', amount: t.amount, repaid: false, txId: t.id }); commit(); toast('Added to what CET owes you'); return;
+    case 'limits-from-budget': { const l = T.limitsFromBudget(s); Object.assign(s.settings.limits, l); commit(); toast(`Limits set for ${Object.keys(l).length} categories`); return; }
     case 'budget-apply': {
       const n = Number(ctx.ui.budgetMonths || 12), basis = ctx.ui.budgetBasis || 'typical';
       const sg = I.suggestBudget(s.transactions, C.today(), n);
@@ -418,6 +450,7 @@ function openTx(t, preset = {}) {
           ${v.type === 'transfer' || !v.subNew ? `<input type="hidden" name="subcategory" value="${esc(v.subcategory || '')}">` : `<label class="lbl">New subcategory<input id="tx-sub" class="in" name="subcategory" value="${esc(v.subcategory || '')}" placeholder="e.g. Fuel, Eating out"></label>`}
           <label class="lbl">Description<input id="tx-desc" class="in" name="description" value="${esc(v.description)}" placeholder="Optional detail"></label>
           ${v.type === 'transfer' ? '' : `<label class="lbl inline biz"><input id="tx-biz" type="checkbox" class="check" name="business" ${v.business ? 'checked' : ''}> Business (work / CET)</label>`}
+          ${(() => { const pot = T.potAccount(s); const amt = T.setAsideFor(v.amount, s); return !editing && pot && T.isWorkIncome(v, s.settings.tax) && pot.id !== v.accountId ? `<label class="lbl inline biz"><input id="tx-setaside" type="checkbox" class="check" name="setaside" ${(v.setaside ?? s.settings.tax.autoSetAside) ? 'checked' : ''}> Put ${Math.round(T.setAsideRate(s) * 100)}%${amt ? ` (${gbp(amt)})` : ''} in ${esc(pot.name)} for tax</label>` : ''; })()}
           ${editing ? '' : `<label class="lbl">Repeat<select id="tx-repeat" class="in" name="repeat"><option value="">Doesn't repeat</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select></label>`}
         </div>
         ${v.type === 'expense' && !editing ? (v.splits ? `<div class="split-box"><p class="lbl">Split ${gbp(C.num(v.amount))} across categories</p>${v.splits.map((sp, i) => `<div class="split-row"><select id="sp-cat-${i}" class="in" name="sp-cat-${i}" aria-label="Part ${i + 1} category">${cats.map((c) => `<option ${c === sp.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><input id="sp-amt-${i}" class="in" name="sp-amt-${i}" type="number" step="0.01" inputmode="decimal" value="${esc(sp.amount)}" placeholder="0.00" aria-label="Part ${i + 1} amount"><button type="button" class="icon-btn danger" data-sp-del="${i}" aria-label="Remove part">✕</button></div>`).join('')}
@@ -435,10 +468,12 @@ function openTx(t, preset = {}) {
     const f = $('#tx-form', modal); if (!f) return;
     const fd = new FormData(f);
     if (f.querySelector('[name=business]')) v.business = false;
+    if (f.querySelector('[name=setaside]')) v.setaside = false;
     for (const [k, val] of fd) {
       const m = k.match(/^sp-(cat|amt)-(\d+)$/);
       if (m) { if (v.splits?.[+m[2]]) v.splits[+m[2]][m[1] === 'cat' ? 'category' : 'amount'] = val; }
       else if (k === 'business') v.business = true;
+      else if (k === 'setaside') v.setaside = true;
       else v[k] = val;
     }
   };
@@ -486,10 +521,17 @@ function openTx(t, preset = {}) {
       const r = { id: Store.uid(), name: rec.note || rec.category, type: rec.type === 'transfer' ? 'expense' : rec.type, amount, category: rec.category, subcategory: rec.subcategory, accountId: rec.accountId, freq: v.repeat, next: C.nextDate(rec.date, v.repeat), auto: false };
       ctx.state.recurring.push(r); rec.recurringId = r.id;
     }
+    const pot = T.potAccount(ctx.state);
+    let aside = 0;
+    if (!editing && document.getElementById('tx-setaside')) ctx.state.settings.tax.autoSetAside = !!v.setaside; // remembered for next time
+    if (!editing && v.setaside && rec.type === 'income' && pot && pot.id !== rec.accountId && T.isWorkIncome(rec, ctx.state.settings.tax)) {
+      aside = T.setAsideFor(amount, ctx.state);
+      if (aside > 0) ctx.state.transactions.push({ id: Store.uid(), date: rec.date, time: rec.time, type: 'transfer', amount: aside, accountId: rec.accountId, toAccountId: pot.id, category: '', subcategory: '', note: 'Tax set-aside', description: `${Math.round(T.setAsideRate(ctx.state) * 100)}% of ${rec.note || rec.category} ${gbp(amount)}`, source: 'manual', business: false });
+    }
     if (rec.subcategory) { const cat = ctx.state.categories.find((c) => c.name === rec.category && c.kind === rec.type); if (cat && !(cat.subs ||= []).includes(rec.subcategory)) cat.subs.push(rec.subcategory); }
     ctx.state.settings.lastLog = C.today();
     commit();
-    toast(`${editing ? 'Updated' : 'Saved'}: ${rec.note || rec.category || 'Transfer'} ${gbp(amount)}`);
+    toast(`${editing ? 'Updated' : 'Saved'}: ${rec.note || rec.category || 'Transfer'} ${gbp(amount)}${aside ? ` · ${gbp(aside)} to the tax pot` : ''}`);
     if (e.submitter?.dataset.again) { const keep = { type: v.type, date: v.date, accountId: v.accountId }; closeModal(); openTx(null, keep); }
     else closeModal();
   };
@@ -699,6 +741,13 @@ async function backup(copy) {
   if (copy) {
     try { await navigator.clipboard.writeText(text); toast('Backup copied. Paste it into a private note.'); } catch { toast("Copying isn't allowed here. Use Download backup instead."); }
   } else {
+    // Inside the Claude app, saving goes through its own save / share sheet (so you can send it to yourself).
+    const dl = await window.claude?.use?.('downloads').catch(() => null);
+    if (dl) {
+      try { await dl.save({ filename: `money-hq-backup-${C.today()}.json`, data: text }); toast('Backup saved'); commit(); }
+      catch (e) { toast(e?.code === 'declined' ? 'Backup not saved' : "Saving isn't available here. Use Copy backup text."); }
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     a.download = `money-hq-backup-${C.today()}.json`;
@@ -729,8 +778,25 @@ function lockScreen(record) {
   };
 }
 
+function openText(title, text) {
+  const m = $('#modal');
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="sheet-head"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div><p class="muted">Select all and copy.</p><textarea class="in" rows="16" readonly>${esc(text)}</textarea></div>`;
+  m.hidden = false; document.body.classList.add('modal-open');
+  m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) closeModal(); };
+  m.onsubmit = null;
+}
+// One automatic backup a week, the last 4 kept on this device.
+async function autoBackup() {
+  if (ctx.state.settings.sample || Store.isLocked()) return; // never keep an unencrypted copy of a locked app
+  const list = (await Store.kvGet('autobackups')) || [];
+  const next = T.rollBackups(list, ctx.state);
+  ctx.autoBackups = next || list;
+  if (next) await Store.kvPut('autobackups', next);
+}
+
 function start() {
   applyTheme();
+  autoBackup().then(() => { if (route === 'prefs') render(); });
   autoPostRecurring();
   window.addEventListener('hashchange', go);
   go();

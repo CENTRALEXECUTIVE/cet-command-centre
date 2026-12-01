@@ -3,6 +3,7 @@ import * as C from './calc.js';
 import { lines, meter, columns } from './charts.js';
 import * as I from './insights.js';
 import * as H from './halal.js';
+import { limitsCard } from './views-money.js';
 import { ctx, esc, gbp, gbp0, gbpK, pct, niceDate, monthYear, duration, field, select, delBtn, addBtn, catsOf, accountName } from './ui.js';
 
 const S = () => ctx.state;
@@ -52,7 +53,8 @@ export function plan() {
 
   <section class="card"><div class="card-head"><h2>This month: plan vs actual</h2><span class="muted">Day ${dom} of ${dim} · ${pct(dom / dim)} of the month gone</span></div>
     <p class="muted">Link budget lines to a category (the small dropdown) to compare them with what you actually spent.</p>
-    <ul class="vs">${vs.map((r) => { const f = r.p ? r.a / r.p : r.a ? 1.01 : 0; const cls = f > 1 ? 'over' : f > dom / dim + 0.1 ? 'warn' : 'ok'; return `<li><span class="vs-name">${esc(r.c)}</span>${meter(Math.min(1, f), cls)}<span class="vs-num"><b class="${f > 1 ? 'neg' : ''}">${gbp0(r.a)}</b> of ${r.p ? gbp0(r.p) : 'no plan'}</span></li>`; }).join('') || '<li class="muted">No spending this month yet.</li>'}</ul></section>`;
+    <ul class="vs">${vs.map((r) => { const f = r.p ? r.a / r.p : r.a ? 1.01 : 0; const cls = f > 1 ? 'over' : f > dom / dim + 0.1 ? 'warn' : 'ok'; return `<li><span class="vs-name">${esc(r.c)}</span>${meter(Math.min(1, f), cls)}<span class="vs-num"><b class="${f > 1 ? 'neg' : ''}">${gbp0(r.a)}</b> of ${r.p ? gbp0(r.p) : 'no plan'}</span></li>`; }).join('') || '<li class="muted">No spending this month yet.</li>'}</ul></section>
+  ${limitsCard()}`;
 }
 
 function suggestCard() {

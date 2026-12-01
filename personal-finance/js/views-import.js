@@ -3,6 +3,7 @@ import * as C from './calc.js';
 import * as IM from './importers.js';
 import { ctx, esc, gbp, niceDate, field, select, delBtn, addBtn, catsOf } from './ui.js';
 import { ACCOUNT_GROUPS } from './store.js';
+import { backupsCard } from './views-money.js';
 
 const S = () => ctx.state;
 
@@ -58,7 +59,7 @@ function bankReview(imp) {
       <td class="r ${l.type === 'income' ? 'pos' : 'neg'}">${l.type === 'income' ? '+' : '−'}${gbp(l.amount)}</td>
       <td><select id="imp-cat-${i}" class="in mini" data-imp-cat="${i}" aria-label="Category">${cats(l.type).map((c) => `<option ${c === l.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></td>
       <td><input id="imp-sub-${i}" class="in mini" data-imp-sub="${i}" value="${esc(l.subcategory)}" aria-label="Subcategory"></td>
-      <td>${l.dup === 'exact' ? '<span class="pill">already imported</span>' : l.own ? '<span class="pill">own transfer</span>' : l.covered ? '<span class="pill">in your log</span>' : l.dup === 'manual' ? '<span class="pill warn">you logged this</span>' : l.how === 'none' ? '<span class="pill">check</span>' : ''}</td></tr>`).join('')}
+      <td>${l.dup === 'exact' ? '<span class="pill">already imported</span>' : l.own ? '<span class="pill">own transfer</span>' : l.covered ? '<span class="pill">in your log</span>' : l.selfLog ? '<span class="pill">you log these</span>' : l.dup === 'manual' ? '<span class="pill warn">you logged this</span>' : l.how === 'none' ? '<span class="pill">check</span>' : ''}</td></tr>`).join('')}
     </tbody></table></div>
     ${imp.pdf?.closing != null ? `<label class="lbl inline"><input id="imp-setbal" type="checkbox" class="check" data-imp-setbal ${imp.setBal !== false ? 'checked' : ''}> Set this account's balance to ${imp.pdf.closing < 0 ? `−${gbp(-imp.pdf.closing)} (owed)` : gbp(imp.pdf.closing)} (statement balance on ${niceDate(imp.pdf.closingDate)})</label>` : ''}
     <div class="form-row"><label class="lbl">Only import bank lines from ${field('ui.imp||after', imp.after || '', { type: 'date', label: 'Only import lines after' })}</label>
@@ -81,6 +82,7 @@ export function prepareBank(imp) {
   // before it would double count (e.g. daily Uber entries vs weekly bank payouts).
   if (imp.after === undefined) imp.after = s.transactions.filter((t) => t.source !== 'statement' && (t.accountId === acct || t.toAccountId === acct)).reduce((m, t) => (t.date > m ? t.date : m), '');
   const marked = IM.findDuplicates(lines, s.transactions, acct);
+  const selfRe = new RegExp(`\\b(${(s.settings.selfLogged ?? 'uber|bolt').replace(/[^a-z0-9| ]/gi, '') || 'x^'})\\b`, 'i');
   const prev = new Map((imp.lines || []).map((l) => [l.key, l]));
   imp.lines = marked.map((l) => {
     const key = IM.importKey(acct, l);
@@ -89,7 +91,9 @@ export function prepareBank(imp) {
     const category = catsOf(l.type).includes(c.category) ? c.category : catsOf(l.type).includes('Other') ? 'Other' : catsOf(l.type)[0];
     const own = imp.pdf ? !!l.cardPayment || IM.isOwnTransfer(l.notes || l.description, imp.pdf.holder) : false;
     const covered = !!imp.after && l.date < imp.after;
-    return old ? { ...l, ...old, dup: l.dup, covered } : { ...l, key, category, subcategory: c.subcategory || '', how: c.how, pick: !l.dup && !own && !covered, own, covered, autoCat: category };
+    // Payouts you always type in yourself (Uber, Bolt) are left unticked so they never count twice.
+    const selfLog = l.type === 'income' && selfRe.test(`${l.notes || ''} ${l.description || ''}`);
+    return old ? { ...l, ...old, dup: l.dup, covered, selfLog } : { ...l, key, category, subcategory: c.subcategory || '', how: c.how, pick: !l.dup && !own && !covered && !selfLog, own, covered, selfLog, autoCat: category };
   });
 }
 
@@ -169,8 +173,9 @@ export function prefs() {
   ${syncCard()}
   <section class="card"><div class="card-head"><h2>Backup</h2><span class="muted">${s.settings.lastBackup ? `Last backup ${niceDate(s.settings.lastBackup)}` : 'No backup yet'}</span></div>
     <p>Your data lives only in this browser on this device. A backup file lets you move to a new phone or recover after clearing the browser. Save it somewhere private (your own Google Drive or iCloud).</p>
-    <div class="row-btns"><button class="btn primary" data-action="backup">Download backup</button><button class="btn ghost" data-action="backup-copy">Copy backup text</button>
+    <div class="row-btns"><button class="btn primary" data-action="backup">Save or send backup</button><button class="btn ghost" data-action="backup-copy">Copy backup text</button>
       <label class="btn ghost file-btn">Restore from backup<input id="restore-file" type="file" accept=".json,application/json" data-restore></label></div></section>
+  ${backupsCard()}
   <section class="grid-2">${['expense', 'income'].map((kind) => `<div class="card"><div class="card-head"><h2>${kind === 'expense' ? 'Expense' : 'Income'} categories</h2></div>
     ${cats(kind).map((c) => `<div class="cat-block"><div class="line-edit"><input id="cat-${c.id}" class="in" value="${esc(c.name)}" data-rename-cat="${c.id}" aria-label="Category name"><span class="muted nowrap">${used.get(c.name) || 0} uses</span>${used.get(c.name) ? '' : delBtn('categories', c.id, 'category')}</div>
       <div class="sub-list">${(c.subs || []).map((sb, i) => { const n = s.transactions.filter((t) => t.category === c.name && t.subcategory === sb).length; return `<span class="sub-edit"><input id="sub-${c.id}-${i}" class="in mini" value="${esc(sb)}" data-rename-sub="${c.id}|${i}" aria-label="Subcategory name"><small class="muted">${n}</small>${n ? '' : `<button class="icon-btn danger" data-del-sub="${c.id}|${i}" aria-label="Remove subcategory">✕</button>`}</span>`; }).join('')}

@@ -94,11 +94,19 @@ export function flush() { if (pending) { clearTimeout(timer); return save(pendin
 export function migrate(s) {
   const base = blankState();
   const out = { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) } };
-  for (const k of ['accounts', 'categories', 'transactions', 'recurring', 'rules', 'holdings', 'tombstones', 'halalShortlist']) if (!Array.isArray(out[k])) out[k] = base[k];
-  for (const k of ['budget', 'goals', 'networth', 'debts', 'freedom', 'zakat']) out[k] = { ...base[k], ...(s[k] || {}) };
+  for (const k of ['accounts', 'categories', 'transactions', 'recurring', 'rules', 'holdings', 'tombstones', 'halalShortlist', 'owed']) if (!Array.isArray(out[k])) out[k] = base[k];
+  for (const k of ['budget', 'goals', 'networth', 'debts', 'freedom', 'zakat', 'wedding']) out[k] = { ...base[k], ...(s[k] || {}) };
   if ((s.schema || 1) < 3) out.settings.theme = 'light'; // v3 is light-first; dark stays available in Settings
   out.settings.payday = { ...base.settings.payday, ...(s.settings?.payday || {}) };
   out.settings.tax = { income: [], costs: [], ...(s.settings?.tax || {}) };
+  out.settings.tax.capital ||= {}; out.settings.tax.paid ||= {};
+  for (const k of ['limits', 'driving']) if (!out.settings[k] || typeof out.settings[k] !== 'object') out.settings[k] = {};
+  if (!Array.isArray(out.wedding.items)) out.wedding.items = [];
+  // First run of the CET tracker: carry over a balance already entered as an asset.
+  if (!Array.isArray(s.owed)) {
+    const a = (out.networth.assets || []).find((x) => /central exec|cet/i.test(x.name) && /owe/i.test(x.name));
+    if (a && Number(a.value) > 0) out.owed = [{ id: uid(), date: today(), what: 'Balance owed (carried over)', amount: Number(a.value), repaid: false }];
+  }
   if (!Array.isArray(out.settings.dismissed)) out.settings.dismissed = [];
   for (const c of out.categories) {
     if (!Array.isArray(c.subs)) c.subs = [...new Set(out.transactions.filter((t) => t.category === c.name && (t.type === c.kind || !t.type) && t.subcategory).map((t) => t.subcategory))];
@@ -157,7 +165,7 @@ function budgetTemplate(withAmounts) {
 export function blankState() {
   return {
     schema: SCHEMA,
-    settings: { name: '', sample: false, lastBackup: null, theme: 'light', weekStart: 1, created: today(), payday: { mode: 'weekly', weekday: 2, day: 28 }, tax: { income: [], costs: [] }, dismissed: [] },
+    settings: { name: '', sample: false, lastBackup: null, theme: 'light', weekStart: 1, created: today(), payday: { mode: 'weekly', weekday: 2, day: 28 }, tax: { income: [], costs: [], capital: {}, paid: {} }, dismissed: [], limits: {}, driving: {} },
     accounts: [
       { id: 'cash', name: 'Cash', group: 'cash', opening: 0 },
       { id: 'bank', name: 'Accounts', group: 'bank', opening: 0 },
@@ -180,6 +188,8 @@ export function blankState() {
     networth: { assets: [], liabilities: [], history: [] },
     debts: { items: [], budget: 0, method: 'avalanche' },
     freedom: { monthlyNeed: 3000, current: 0, monthly: 0, rate: 0.07, withdrawalRate: 0.04 },
+    wedding: { items: [] },
+    owed: [],
   };
 }
 

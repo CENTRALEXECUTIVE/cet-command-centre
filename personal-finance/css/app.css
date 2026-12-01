@@ -418,3 +418,15 @@ details summary { cursor: pointer; font-weight: 600; color: var(--muted); margin
 .chip.ghost-chip { border-style: dashed; color: var(--muted); }
 
 .amount-hint { white-space: nowrap; }
+
+/* ---------- tax, driving, wedding, CET, review ---------- */
+.due-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.due-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.due-list li:last-child { border-bottom: 0; }
+.due-list li > span { display: flex; flex-direction: column; min-width: 0; }
+.checklist { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 8px; line-height: 1.5; }
+.card.center { display: flex; align-items: center; justify-content: center; }
+.page-head > select.in { width: auto; align-self: flex-start; }
+.sidebar { gap: 10px; padding: 18px 12px; }
+.sidebar .nav-item { padding: 6px 10px; }
+.sidebar .nav-group { display: flex; flex-direction: column; gap: 1px; }

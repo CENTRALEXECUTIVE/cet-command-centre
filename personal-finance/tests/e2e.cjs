@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const BASE = process.argv[2] || 'http://localhost:8765';
 const SHOTS = process.argv[3];
-const ROUTES = ['home', 'insights', 'trans', 'stats', 'accounts', 'plan', 'goals', 'invest', 'debts', 'freedom', 'recurring', 'import', 'prefs'];
+const ROUTES = ['home', 'insights', 'trans', 'stats', 'accounts', 'plan', 'goals', 'invest', 'debts', 'freedom', 'recurring', 'import', 'prefs', 'tax', 'driving', 'wedding', 'owed', 'review'];
 const fails = [], passes = [];
 const check = (name, ok, extra = '') => (ok ? passes : fails).push(name + (ok ? '' : ' ' + extra));
 const wait = (p, ms = 250) => p.waitForTimeout(ms);
@@ -150,21 +150,21 @@ const wait = (p, ms = 250) => p.waitForTimeout(ms);
     await p.click('[data-action=imp-bank-commit]'); await wait(p, 500);
     await go('home');
     check(`${name} import clears example data`, (await p.locator('.banner').count()) === 0);
-    await go('trans'); await p.click('[data-ttab=daily]'); await wait(p); check(`${name} imported entries listed`, (await p.locator('.tx-row').count()) === 3);
+    await go('trans'); await p.click('[data-ttab=daily]'); await wait(p); check(`${name} imported entries listed`, (await p.locator('.tx-row').count()) === 2);
     await go('import'); await p.setInputFiles('#bank-file', csv); await wait(p, 600);
-    check(`${name} re-import flagged as already imported`, (await p.locator('.card.highlight .pill').allInnerTexts()).filter((t) => /already/i.test(t)).length === 3);
+    check(`${name} re-import flagged as already imported`, (await p.locator('.card.highlight .pill').allInnerTexts()).filter((t) => /already/i.test(t)).length === 2 && (await p.locator('.card.highlight .pill').allInnerTexts()).some((t) => /you log these/i.test(t)));
     await p.click('[data-action=imp-cancel]');
 
     // 10. saved across reloads, passcode lock and unlock
     await p.reload(); await wait(p, 600); await go('trans');
-    check(`${name} data survives reload`, (await p.locator('.tx-row').count()) === 3);
+    check(`${name} data survives reload`, (await p.locator('.tx-row').count()) === 2);
     await go('prefs'); await p.fill('#pass1', 'test1234'); await p.fill('#pass2', 'test1234'); await p.click('[data-action=set-pass]'); await wait(p, 900);
     await p.reload(); await wait(p, 600);
     check(`${name} locks on reload`, (await p.locator('#unlock-pass').count()) === 1);
     await p.fill('#unlock-pass', 'wrong'); await p.click('#unlock button'); await wait(p, 900);
     check(`${name} wrong passcode refused`, await p.locator('#unlock-err').isVisible());
     await p.fill('#unlock-pass', 'test1234'); await p.click('#unlock button'); await wait(p, 900);
-    await go('trans'); check(`${name} unlock restores data`, (await p.locator('.tx-row').count()) === 3);
+    await go('trans'); check(`${name} unlock restores data`, (await p.locator('.tx-row').count()) === 2);
 
     // 11. split a payment, tag business, filter
     await go('home');
@@ -189,6 +189,30 @@ const wait = (p, ms = 250) => p.waitForTimeout(ms);
     check(`${name} company screen`, /passes the financial screens/i.test(await text('.main')));
     check(`${name} halal shortlist`, (await p.locator('.short-row').count()) >= 5);
     await go('prefs'); check(`${name} sync card shown`, (await text('.main')).includes('Sync between your phone and computer'));
+
+    // 12b. tax centre, set-aside for tax, wedding, CET owes, limits, year review
+    await go('tax');
+    check(`${name} tax centre schedule`, /31 Jan \d{4}/.test(await text('.main')));
+    await p.selectOption('[data-bind="settings.tax||potId"]', 'savings'); await wait(p);
+    check(`${name} tax pot chosen`, (await text('.main')).includes('In the pot'));
+    await go('home'); await p.click(name === 'phone' ? '.fab' : '.page-head [data-action=quick-add]');
+    await p.click('[data-ttype=income]'); await p.fill('#tx-amount', '200'); await p.click('[data-tcat="💰 Salary"]'); await p.fill('#tx-note', 'E2E Uber');
+    await p.check('#tx-biz'); await p.click('[data-tcat="💰 Salary"]'); // redraw with business ticked
+    check(`${name} set-aside offered`, (await p.locator('#tx-setaside').count()) === 1);
+    await p.check('#tx-setaside', { timeout: 3000 }); await p.click('#tx-form button[type=submit].primary'); await wait(p);
+    await go('trans'); await p.fill('#tx-search', 'Tax set-aside'); await wait(p, 500);
+    check(`${name} 25% moved to tax pot`, (await text('.main')).includes('£50.00'));
+    await p.fill('#tx-search', ''); await wait(p, 400);
+    await go('wedding'); await p.click('[data-action=wedding-template]'); await wait(p);
+    check(`${name} wedding breakdown`, (await p.locator('[data-bind^="wedding.items|"]').count()) >= 24);
+    await go('owed'); await p.click('[data-add=owed]'); await wait(p);
+    const amt = p.locator('[data-bind^="owed|"][data-bind$="|amount"]').last(); await amt.fill('250'); await amt.press('Tab'); await wait(p);
+    check(`${name} CET owes total`, (await text('.main h1')).includes('£250'));
+    await go('plan'); await p.click('[data-action=limits-from-budget]'); await wait(p);
+    { const f = p.locator('#limits [data-bind="settings.limits||🍜 Food"]'); await f.fill('5'); await f.press('Tab'); await wait(p); }
+    check(`${name} limits filled`, (await p.locator('#limits .meter').count()) >= 1);
+    await go('review'); check(`${name} year review`, /in money/.test(await text('.main h1')));
+    await go('driving'); check(`${name} driving page`, /a month/.test(await text('.main h1')));
 
     check(`${name} no script errors`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await c.close();

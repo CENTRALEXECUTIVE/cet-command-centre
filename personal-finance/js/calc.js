@@ -221,5 +221,6 @@ export function budgetSummary(budget) {
   return { income, fixed, variable, optional, outgoing, surplus, allocated, unallocated: surplus - allocated, pct: { fixed: pct(fixed), variable: pct(variable), optional: pct(optional), surplus: pct(surplus) } };
 }
 
+export const daysBetween = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
 export const ISA_ALLOWANCE = 20000;
 export const LISA_ALLOWANCE = 4000;
