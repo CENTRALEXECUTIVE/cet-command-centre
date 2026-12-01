@@ -2227,10 +2227,15 @@
                 if (!std || !xl) return;
                 function num(id){ var el=document.getElementById(id); return el ? (parseInt(el.value,10)||0) : 0; }
                 var pax = num('b-pax');
-                var lug = num('b-suit') + num('b-hand');
+                var suit = num('b-suit'), hand = num('b-hand');
                 var capPax = parseInt(std.dataset.capPax, 10) || 0;
                 var capLug = parseInt(std.dataset.capLug, 10) || 0;
-                var needXl = (pax > capPax) || (lug > capLug);
+                var capHand = parseInt(std.dataset.capHand, 10) || 0;
+                var capSpace = parseFloat(std.dataset.capSpace) || (capLug * 1.5 + capHand);
+                // Same "does it fit" rule as every vehicle card (VehicleType::fitsLuggage):
+                // a cabin bag is smaller than a suitcase. Adding them together as if they
+                // were all suitcases pushed 3 cases + 3 cabin bags into the XL (1 Dec 2026).
+                var needXl = (pax > capPax) || (suit > capLug) || ((suit * 1.5 + hand) > capSpace + 1e-9);
                 std.hidden = needXl;
                 xl.hidden = !needXl;
                 // If the now-hidden minibus was selected, move the choice to its
