@@ -126,3 +126,9 @@ test('income sources can be left out of the tax report', () => {
   assert.equal(r.incomeTotal, 45000);
   assert.deepEqual(r.skipped, [{ name: 'Other driving work', total: 1000 }]);
 });
+
+test('other firms are never counted as Central', () => {
+  assert.equal(T.sourceOf({ note: 'Max job', category: 'Business' }), 'Other driving work');
+  assert.equal(T.sourceOf({ note: 'Manchester airport Goose', category: '💰 Salary' }), 'Other driving work');
+  assert.equal(T.sourceOf({ note: 'Uber goose' }), 'Uber');
+});

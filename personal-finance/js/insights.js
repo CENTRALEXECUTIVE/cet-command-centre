@@ -471,6 +471,8 @@ export function applyUpdates(state, ops = []) {
         state.transactions.push({ id: Math.random().toString(36).slice(2, 10) + n, date: it.date, time: '', type: kind, amount: C.round2(it.amount), accountId: acct.id, category: it.category, subcategory: it.subcategory || '', note: it.note || '', description: it.description || '', source: 'statement', importKey: it.key, business: !!it.business });
         n++; if (kind === 'income') inn += C.num(it.amount); else out += C.num(it.amount);
       }
+      // Money already in the bank balance (just never logged): keep the balance where it is.
+      if (op.keepBalance) acct.opening = C.round2(C.num(acct.opening) - inn + out);
       const f = (v) => `£${C.round2(v).toLocaleString('en-GB', { minimumFractionDigits: 2 })}`;
       if (n) notes.push(`${n} missed ${acct.name === 'Accounts' ? 'bank' : acct.name.toLowerCase()} entries added (${[out ? `${f(out)} out` : '', inn ? `${f(inn)} in` : ''].filter(Boolean).join(', ')})`);
     } else if (op.op === 'editTransactions') {

@@ -10,6 +10,7 @@ export function sourceOf(t) {
   const n = lc(`${t.note} ${t.description}`);
   if (/\buber\b/.test(n)) return 'Uber';
   if (/\bbolt\b/.test(n)) return 'Bolt';
+  if (/alpha|goose|\bmax\b|veezu|yorkshire|fielding/.test(n)) return 'Other driving work';
   if (/central|cet\b|airport job|manchester|heathrow/.test(n) || t.category === 'Business') return 'Central Executive & own jobs';
   if (/school|\bht\b/.test(n)) return 'School run';
   return 'Other driving work';

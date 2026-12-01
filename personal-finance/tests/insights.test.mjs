@@ -257,3 +257,11 @@ test('suggestBudget leaves out income that has stopped and tax payments', () => 
   assert.deepEqual(b.stopped.map((x) => x.name), ['HT SCHOOL RUN']);
   assert.ok(!b.expenses.some((e) => /Tax/.test(e.category)));
 });
+
+test('addTransactions with keepBalance leaves the account balance unchanged', async () => {
+  const s = blankState();
+  const before = C.accountBalances(s.accounts, s.transactions).bank;
+  I.applyUpdates(s, [{ op: 'addTransactions', account: 'Accounts', keepBalance: true, items: [{ type: 'income', date: '2026-04-05', amount: 666.3, category: '💰 Salary', note: 'School run', key: 'k1' }] }]);
+  assert.equal(s.transactions.length, 1);
+  assert.equal(C.accountBalances(s.accounts, s.transactions).bank, before);
+});
