@@ -216,4 +216,20 @@ class Customer extends Model
     {
         return $this->hasMany(Booking::class);
     }
+
+    /** Account lines: + credit we hold for them, − money they owe us (2 Dec 2026). */
+    public function balanceEntries(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(CustomerBalanceEntry::class)->latest('id');
+    }
+
+    /** £ balance: above 0 = credit we hold for them; below 0 = they owe us. Crash-safe pre-migration. */
+    public function accountBalance(): float
+    {
+        try {
+            return round((float) CustomerBalanceEntry::where('customer_id', $this->id)->sum('amount'), 2);
+        } catch (\Throwable $e) {
+            return 0.0;
+        }
+    }
 }

@@ -43,6 +43,23 @@ class Booking extends Model
      */
     protected static function booted(): void
     {
+        // A customer who owes us (or has credit) books: tell the office straight away (2 Dec 2026).
+        static::created(function (self $booking) {
+            try {
+                $c = $booking->customer_id ? \App\Models\Customer::find($booking->customer_id) : null;
+                $bal = $c ? $c->accountBalance() : 0.0;
+                if (abs($bal) >= 0.01) {
+                    $ref = $booking->reference;
+                    [$title, $sev] = $bal < 0
+                        ? ['⚠ '.$c->name.' owes £'.number_format(-$bal, 2).' and has booked '.$ref.'. Don\'t carry out the job until it\'s paid', 'critical']
+                        : ['💷 '.$c->name.' has £'.number_format($bal, 2).' credit: use it on '.$ref, 'info'];
+                    app(\App\Services\Watchdog\AdminAlerts::class)->notifyDirectors('customer_balance', $title, $title, $sev, $booking, null);
+                }
+            } catch (\Throwable $e) {
+                // Never let an alert stop a booking being saved.
+            }
+        });
+
         // A moved pickup must move its queued reminder too (edited in the app OR
         // changed on the calendar) — never leave it on the old day.
         static::updated(function (self $booking) {

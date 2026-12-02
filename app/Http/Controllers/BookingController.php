@@ -1057,9 +1057,19 @@ class BookingController extends Controller
 
         $refs = $legs->map(fn ($b) => $b->reference)->implode(' and ');
 
+        // Kept as account credit instead of a refund (2 Dec 2026).
+        $creditNote = '';
+        if ($request->boolean('keep_as_credit')) {
+            $credit = app(\App\Services\Accounts\CustomerAccount::class)
+                ->creditFromCancellation($booking->fresh(), $legs->map->fresh(), $request->user());
+            if ($credit > 0) {
+                $creditNote = ' £'.number_format($credit, 2).' kept as account credit for '.($booking->customer?->name ?? 'the customer').'.';
+            }
+        }
+
         return redirect()
             ->route('bookings.show', $booking)
-            ->with('status', "Booking {$refs} cancelled. Remember to remove it from Google Calendar if it was pushed there.");
+            ->with('status', "Booking {$refs} cancelled.{$creditNote} Remember to remove it from Google Calendar if it was pushed there.");
     }
 
     /**

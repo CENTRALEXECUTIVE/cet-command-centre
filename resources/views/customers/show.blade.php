@@ -38,6 +38,42 @@
         </form>
     @endif
 
+    {{-- 💷 Account balance: credit we hold for them, or money they owe us (2 Dec 2026). --}}
+    @php $bal = $customer->accountBalance(); $entries = rescue(fn () => $customer->balanceEntries()->limit(20)->get(), collect(), false); @endphp
+    <details class="card" style="margin:0 0 14px;{{ $bal < 0 ? 'border-left:4px solid #b32020' : ($bal > 0 ? 'border-left:4px solid #1f7a44' : '') }}" {{ $bal != 0 ? 'open' : '' }}>
+        <summary style="cursor:pointer;font-weight:700">💷 Account balance:
+            @if($bal > 0)<span style="color:#1f7a44">£{{ number_format($bal, 2) }} in credit</span>
+            @elseif($bal < 0)<span style="color:#b32020">owes £{{ number_format(-$bal, 2) }}</span>
+            @else<span class="muted">£0.00</span>@endif
+        </summary>
+        <p class="hint" style="margin:8px 0">Credit is money we hold for them (e.g. a cancelled job kept as credit, or paid ahead). Owes is money they still owe us (e.g. a soiling charge). It shows on every booking they make.</p>
+        <form method="POST" action="{{ route('customers.account.store', $customer) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+            @csrf
+            <div class="field" style="margin:0"><label style="font-size:12px">Type</label>
+                <select name="type"><option value="credit">Add credit (we hold it for them)</option><option value="owes">They owe us</option></select></div>
+            <div class="field" style="margin:0"><label style="font-size:12px">Amount (£)</label>
+                <input name="amount" type="number" step="0.01" min="0.01" required style="width:110px"></div>
+            <div class="field" style="margin:0;flex:1;min-width:180px"><label style="font-size:12px">Reason</label>
+                <input name="reason" required placeholder="e.g. Paid to hold May holiday price / Soiling charge 14 Nov"></div>
+            <button class="btn btn-light">Save</button>
+        </form>
+        @if($entries->isNotEmpty())
+            <table class="table" style="margin-top:12px;font-size:13px">
+                <thead><tr><th>Date</th><th>Reason</th><th style="text-align:right">Amount</th><th></th></tr></thead>
+                <tbody>
+                @foreach($entries as $e)
+                    <tr>
+                        <td style="white-space:nowrap">{{ $e->created_at->timezone(config('app.timezone'))->format('j M Y') }}</td>
+                        <td>{{ $e->reason }}@if($e->booking) · <a href="{{ route('bookings.show', $e->booking) }}">{{ $e->booking->reference }}</a>@endif</td>
+                        <td style="text-align:right;font-variant-numeric:tabular-nums;color:{{ $e->amount < 0 ? '#b32020' : '#1f7a44' }}">{{ $e->amount < 0 ? '−' : '+' }}£{{ number_format(abs((float) $e->amount), 2) }}</td>
+                        <td>@if(auth()->user()->isSuperAdmin())<form method="POST" action="{{ route('customers.account.destroy', [$customer, $e]) }}" onsubmit="return confirm('Remove this account line?')">@csrf @method('DELETE')<button class="btn btn-ghost" style="padding:2px 8px;font-size:12px">✕</button></form>@endif</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        @endif
+    </details>
+
     @include('customers._facts', ['customer' => $customer])
 
     {{-- Headline stats + quick actions --}}

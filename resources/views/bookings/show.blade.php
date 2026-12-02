@@ -96,6 +96,30 @@
         <div class="alert alert-error">{{ session('error') }}</div>
     @endif
 
+    {{-- 💷 Customer account: credit to use, or money owed (2 Dec 2026). --}}
+    @if(auth()->user()->isAdmin() && $booking->customer && ! $booking->status->isTerminal())
+        @php
+            $acctBal = $booking->customer->accountBalance();
+            $acctUsable = $acctBal > 0 ? app(\App\Services\Accounts\CustomerAccount::class)->creditUsable($booking) : 0;
+        @endphp
+        @if($acctBal < 0)
+            @php $owedWhy = optional($booking->customer->balanceEntries()->where('amount', '<', 0)->first())->reason; @endphp
+            <div class="alert alert-error" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <span>⚠ <strong>{{ $booking->customer->name }} owes £{{ number_format(-$acctBal, 2) }}</strong>{{ $owedWhy ? ' ('.$owedWhy.')' : '' }}. Don't carry out this job until it's paid.</span>
+                <form method="POST" action="{{ route('bookings.charge-owed', $booking) }}" style="margin:0">@csrf
+                    <button class="btn" style="background:#b32020;color:#fff;padding:6px 12px;font-size:13px">Add £{{ number_format(-$acctBal, 2) }} to this booking's bill</button></form>
+            </div>
+        @elseif($acctBal > 0)
+            <div class="alert alert-success" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <span>💷 <strong>£{{ number_format($acctBal, 2) }} credit on account</strong> for {{ $booking->customer->name }}.@if($acctUsable <= 0) Nothing is due on this booking.@endif</span>
+                @if($acctUsable > 0)
+                    <form method="POST" action="{{ route('bookings.use-credit', $booking) }}" style="margin:0">@csrf
+                        <button class="btn btn-primary" style="padding:6px 12px;font-size:13px">Use £{{ number_format($acctUsable, 2) }} on this booking</button></form>
+                @endif
+            </div>
+        @endif
+    @endif
+
     {{-- Notes contain a phone number → hidden from the driver (masking safety).
          Inform the office and let them set it as the contact number + a name. --}}
     @if(auth()->user()->isAdmin() && $booking->notesContainNumber())
@@ -833,6 +857,12 @@
                         <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px">
                             <input type="checkbox" name="cancel_trip" value="1">
                             Also cancel {{ $otherLive->map(fn ($b) => ($b->is_return_leg ? 'the return ' : 'the outbound ').$b->reference)->implode(', ') }} (whole trip)
+                        </label>
+                    @endif
+                    @if($booking->customer && ($booking->grossTakenForLeg() > 0 || $booking->tripBookings()->contains(fn ($b) => $b->grossTakenForLeg() > 0)))
+                        <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px">
+                            <input type="checkbox" name="keep_as_credit" value="1">
+                            💷 Keep what they've paid as <strong>account credit</strong> (no refund), to use on their next booking
                         </label>
                     @endif
                     <button type="submit" class="btn" style="background:#b32020;color:#fff;padding:9px 16px">Confirm cancellation</button>

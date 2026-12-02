@@ -303,6 +303,11 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         Route::post('customers/{customer}/office-call', [\App\Http\Controllers\Admin\OfficeCallController::class, 'customer'])->middleware('throttle:20,1')->name('customers.office-call');
         Route::post('bookings/{booking}/office-call', [\App\Http\Controllers\Admin\OfficeCallController::class, 'booking'])->middleware('throttle:20,1')->name('bookings.office-call');
         Route::put('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'update'])->name('customers.update');
+        // Customer account balance: credit we hold, money they owe (2 Dec 2026).
+        Route::post('customers/{customer}/account', [\App\Http\Controllers\Admin\CustomerAccountController::class, 'store'])->name('customers.account.store');
+        Route::delete('customers/{customer}/account/{entry}', [\App\Http\Controllers\Admin\CustomerAccountController::class, 'destroy'])->name('customers.account.destroy');
+        Route::post('bookings/{booking}/use-credit', [\App\Http\Controllers\Admin\CustomerAccountController::class, 'useCredit'])->name('bookings.use-credit');
+        Route::post('bookings/{booking}/charge-owed', [\App\Http\Controllers\Admin\CustomerAccountController::class, 'chargeOwed'])->name('bookings.charge-owed');
         Route::delete('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'destroy'])->name('customers.destroy');
         Route::post('customers/{customer}/addresses', [\App\Http\Controllers\CustomerController::class, 'storeAddress'])->name('customers.addresses.store');
         Route::delete('customers/{customer}/addresses/{address}', [\App\Http\Controllers\CustomerController::class, 'destroyAddress'])->name('customers.addresses.destroy');
