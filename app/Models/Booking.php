@@ -1891,6 +1891,12 @@ class Booking extends Model
         if ($paid + 0.01 >= $target) {
             return; // the ledger already reflects the payment
         }
+        // Paid by ACCOUNT CREDIT (or any other non-card line): the fare is already covered,
+        // so an open card line was never paid. Ticking it doubled CET-2B85BA (£276 on £138).
+        $paidAny = (float) $this->payments->where('status', 'paid')->reject(fn (Payment $p) => $p->isExtraCharge())->sum('amount');
+        if ($online <= 0 && $paidAny + 0.01 >= $target) {
+            return;
+        }
 
         $at = isset($this->meta['square_payment']['at'])
             ? \Illuminate\Support\Carbon::parse($this->meta['square_payment']['at'])

@@ -109,4 +109,35 @@ class ClaudeOfficeAccessTest extends TestCase
         $this->api()->postJson(route('claude.office.use-credit', $b->reference))->assertOk()->assertJsonPath('ok', true);
         $this->assertEqualsWithDelta(264 - (float) $b->amountPayable(), $c->accountBalance(), 0.01);
     }
+
+    public function test_credit_paid_booking_never_shows_double_and_email_says_full_amount_from_credit(): void
+    {
+        Setting::set(ClaudeOfficeController::CAN_BOOK, '1', 'string', 'security');
+        Setting::set(ClaudeOfficeController::BOOK_AS, (string) $this->director->id, 'string', 'security');
+        $c = Customer::create(['name' => 'Claire Green', 'email' => 'claire@example.com']);
+        app(CustomerAccount::class)->add($c, 264, 'Credit');
+
+        $res = $this->api()->postJson(route('claude.office.store'), array_merge($this->payload(), [
+            'journey_type' => 'return', 'lead_name' => 'Guillaume Woringer', 'customer_phone' => '+33664200875',
+            'return_pickup_at' => now()->addDays(7)->format('Y-m-d\TH:i'), 'return_flight_number' => 'U24630',
+            'quoted_price' => 220, 'leg_price_out' => 115, 'leg_price_return' => 105, 'vat_invoice' => true,
+            'office_note' => 'Passenger mobile +33 6 64 20 08 75',
+        ]))->assertOk();
+        foreach ($res->json('bookings') as $row) {
+            $this->api()->postJson(route('claude.office.use-credit', $row['ref']))->assertOk()->assertJsonPath('ok', true);
+        }
+
+        $out = Booking::where('is_return_leg', false)->latest('id')->first();
+        // Viewing the page runs the ledger tidy: it must NOT tick the card line paid too.
+        $this->actingAs($this->director)->get(route('bookings.show', $out))->assertOk()->assertSee('Office note');
+        $out = $out->fresh('payments');
+        $this->assertEqualsWithDelta(138.0, (float) $out->transactionsPaidTotal(), 0.01);
+        $this->assertEqualsWithDelta(0.0, (float) $out->transactionsAmountDue(), 0.01);
+        $this->assertNull($out->special_requests);
+        $this->assertSame('Passenger mobile +33 6 64 20 08 75', $out->meta['office_note']);
+
+        $html = $this->get(route('bookings.confirmation-email.preview', $out))->getContent();
+        $this->assertStringContainsString('Payment received: £264.00 from your account credit', $html);
+        $this->assertStringNotContainsString('+33 6 64', $html);
+    }
 }

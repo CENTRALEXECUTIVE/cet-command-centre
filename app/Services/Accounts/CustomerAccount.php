@@ -60,6 +60,19 @@ class CustomerAccount
         }
         $this->add($booking->customer, -$amount, 'Used on '.$booking->reference, $booking, $by);
 
+        // The open card request for the fare is covered by the credit: shrink it, or
+        // remove it when fully covered, so nobody is asked (or marked) twice.
+        $left = $amount;
+        foreach ($booking->payments()->where('method', 'card')->whereIn('status', ['pending', 'link_sent'])->orderByDesc('id')->get() as $open) {
+            if ($left <= 0.009 || $open->isExtraCharge()) {
+                continue;
+            }
+            $cut = min($left, (float) $open->amount);
+            $rest = round((float) $open->amount - $cut, 2);
+            $rest <= 0.009 ? $open->delete() : $open->forceFill(['amount' => $rest])->save();
+            $left = round($left - $cut, 2);
+        }
+
         $booking->load('payments');
         $booking->reconcilePaymentStatusFromTransactions();
 

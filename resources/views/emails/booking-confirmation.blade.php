@@ -156,7 +156,16 @@
                 @if($lastOnline && ! $isManual)
                     <p style="margin:0 0 10px;font-size:15px;color:#1f7a44;font-weight:700">&#10003; Payment received: £{{ number_format((float) $lastOnline['amount'], 2) }} by card</p>
                 @elseif($lastPaid)
-                    <p style="margin:0 0 10px;font-size:15px;color:#1f7a44;font-weight:700">&#10003; Payment received: £{{ number_format((float) $lastPaid->amount, 2) }}{{ $lastPaid->method === 'card' ? ' by card' : '' }}</p>
+                    @php
+                        // The whole trip's payment, not one leg's line; say HOW (2 Dec 2026:
+                        // a £264 trip paid from account credit read "£138 received by card").
+                        $paidRows = (! empty($trip) ? $booking->invoiceGroupBookings() : collect([$booking]))
+                            ->flatMap(fn ($l) => $l->payments->where('status', 'paid')->reject(fn ($p) => $p->isExtraCharge()));
+                        $paidAmt = ! empty($trip) && (float) $trip['paid'] > 0 ? (float) $trip['paid'] : (float) $lastPaid->amount;
+                        $how = $paidRows->isNotEmpty() && $paidRows->every(fn ($p) => ! empty($p->meta['credit'])) ? ' from your account credit'
+                            : ($paidRows->isNotEmpty() && $paidRows->every(fn ($p) => $p->method === 'card') ? ' by card' : '');
+                    @endphp
+                    <p style="margin:0 0 10px;font-size:15px;color:#1f7a44;font-weight:700">&#10003; Payment received: £{{ number_format($paidAmt, 2) }}{{ $how }}</p>
                 @endif
                 @php
                     // Money handed back after a change (e.g. V-Class → Executive), on any leg

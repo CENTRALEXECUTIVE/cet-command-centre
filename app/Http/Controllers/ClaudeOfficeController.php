@@ -159,8 +159,11 @@ class ClaudeOfficeController extends Controller
         abort_if($made->isEmpty(), 500, 'No booking was created.');
         $main = $made->first();
 
+        // Office-only note (directors, 2 Dec 2026): never on the customer's email or driver's job.
+        $note = trim((string) ($request->json('office_note') ?? $request->input('office_note', '')));
         foreach ($made as $b) {
-            $b->forceFill(['meta' => array_merge($b->meta ?? [], ['made_by_claude' => now()->toIso8601String(), 'claude_for' => $user->name])])->save();
+            $b->forceFill(['meta' => array_merge($b->meta ?? [], array_filter(['made_by_claude' => now()->toIso8601String(),
+                'claude_for' => $user->name, 'office_note' => $note !== '' ? mb_substr($note, 0, 1000) : null]))])->save();
         }
         $this->tellDirectors('🤖 Claude made booking '.$main->reference, 'Made on '.$user->name.'\'s instruction: '.$main->displayName().', '
             .$main->pickup_at?->timezone($this->tz())->format('D j M H:i').'. Nothing was sent to the customer.', $main);
