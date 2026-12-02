@@ -116,6 +116,7 @@ class User extends Authenticatable
         'masked_call' => 'Call on the masked line (directors only)',
         'outreach_reply' => 'A company replied to our outreach email',
         'customer_balance' => 'A customer who owes money (or has credit) books',
+        'claude_action' => 'Claude made a booking or used credit on your instruction',
         'location_blocked' => 'Driver blocked from a status (wrong place / no location)',
         'ai_call' => 'AI phone agent: booking request, message or transfer',
         'awaiting_payment' => 'Website booking still awaiting payment',

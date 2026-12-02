@@ -474,6 +474,15 @@ Hard-won from live incidents. Each has a regression test; keep them green.
   + opcache reset). The whole watchdog/nudge/call layer needs the `schedule:run` cron
   to actually be running — verify it if alerts/calls go silent.
 
+## Claude working with the office (2 Dec 2026)
+
+Bearer-key API (Settings → Claude access, same key as the reports), `ClaudeOfficeController`:
+READ `GET reports/claude/booking-log?q=`, `customers?q=` (bookings + credit), `bookings?date=|q=`.
+WRITE only when a super admin switches on **"Claude can make bookings"** (made as that director):
+`POST reports/claude/bookings` (the office New booking form, same `StoreBookingRequest` checks) and
+`POST reports/claude/bookings/{ref}/use-credit`. Writes never email/text/WhatsApp a customer and
+every write raises a `claude_action` alert to the directors. Only book when the director says so.
+
 ## Outreach / business emails — the directors' house style (Nov 2026)
 
 **Every prospecting or business email follows

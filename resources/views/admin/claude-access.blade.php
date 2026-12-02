@@ -5,8 +5,8 @@
     <div class="form-hero">
         <div class="form-hero-glow"></div>
         <div class="fh-eyebrow">Settings · security</div>
-        <div class="fh-title">Claude access (read-only)</div>
-        <div class="fh-sub">Lets Claude read the outreach report: today's batch, what was sent, replies and what's due. It can't see bookings, customers, phone numbers or money, and it can't change or send anything.</div>
+        <div class="fh-title">Claude access</div>
+        <div class="fh-sub">Lets Claude check things with you: the booking log, customers (bookings and credit), bookings, outreach and masked calls. Claude can only make a booking or use credit if you switch that on below. It never sends anything to customers.</div>
     </div>
 
     @if(session('status'))
@@ -41,4 +41,22 @@
             @endif
         </div>
     </div>
+
+    @if($enabled)
+        <div class="card" style="border-left:4px solid {{ $canBook ? '#b8860b' : '#888' }}">
+            <h2 style="margin:0 0 6px">Claude can make bookings: {{ $canBook ? 'On' : 'Off' }}</h2>
+            <p class="hint" style="margin:0 0 12px">
+                @if($canBook)
+                    On, as {{ $bookAs }}. When you ask, Claude can make a booking (same form and checks as New booking) and use a customer's credit. You get an alert for every one. Claude never emails, texts or WhatsApps customers.
+                @else
+                    Off: Claude can read only. Switch on so Claude can make a booking or use credit when you ask it to.
+                @endif
+            </p>
+            <form method="POST" action="{{ route('claude-access.booking') }}">
+                @csrf
+                <input type="hidden" name="on" value="{{ $canBook ? '0' : '1' }}">
+                <button class="btn {{ $canBook ? 'btn-light' : 'btn-primary' }}" type="submit">{{ $canBook ? 'Switch off' : 'Switch on' }}</button>
+            </form>
+        </div>
+    @endif
 @endsection

@@ -393,6 +393,7 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         Route::get('settings/claude-access', [\App\Http\Controllers\Admin\ClaudeAccessController::class, 'index'])->name('claude-access.index');
         Route::post('settings/claude-access', [\App\Http\Controllers\Admin\ClaudeAccessController::class, 'generate'])->middleware('throttle:6,1')->name('claude-access.generate');
         Route::post('settings/claude-access/revoke', [\App\Http\Controllers\Admin\ClaudeAccessController::class, 'revoke'])->middleware('throttle:6,1')->name('claude-access.revoke');
+        Route::post('settings/claude-access/booking', [\App\Http\Controllers\Admin\ClaudeAccessController::class, 'booking'])->middleware('throttle:6,1')->name('claude-access.booking');
         Route::put('settings/notifications', [\App\Http\Controllers\Admin\NotificationPreferencesController::class, 'update'])->name('notifications.update');
         Route::post('settings/notifications/test', [\App\Http\Controllers\Admin\NotificationPreferencesController::class, 'test'])->middleware('throttle:6,1')->name('notifications.test');
         // Call-only test: ring the business line to confirm the emergency line works.
@@ -661,6 +662,15 @@ Route::get('reports/claude/sources', [\App\Http\Controllers\ClaudeReportControll
     ->middleware('throttle:30,1')->name('claude.report.sources');
 Route::get('reports/claude/masking', [\App\Http\Controllers\ClaudeReportController::class, 'masking'])
     ->middleware('throttle:30,1')->name('claude.report.masking');
+// Claude working with the office (2 Dec 2026): read the booking log, customers and bookings;
+// make a booking / use credit ONLY when Settings → Claude access "can make bookings" is on.
+Route::middleware('throttle:30,1')->group(function () {
+    Route::get('reports/claude/booking-log', [\App\Http\Controllers\ClaudeOfficeController::class, 'bookingLog'])->name('claude.office.booking-log');
+    Route::get('reports/claude/customers', [\App\Http\Controllers\ClaudeOfficeController::class, 'customers'])->name('claude.office.customers');
+    Route::get('reports/claude/bookings', [\App\Http\Controllers\ClaudeOfficeController::class, 'bookings'])->name('claude.office.bookings');
+    Route::post('reports/claude/bookings', [\App\Http\Controllers\ClaudeOfficeController::class, 'store'])->middleware('throttle:10,1')->name('claude.office.store');
+    Route::post('reports/claude/bookings/{ref}/use-credit', [\App\Http\Controllers\ClaudeOfficeController::class, 'useCredit'])->middleware('throttle:10,1')->name('claude.office.use-credit');
+});
 Route::post('webhooks/stripe', [WebhookController::class, 'stripe'])
     ->middleware('throttle:120,1')
     ->name('webhooks.stripe');

@@ -41,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tip/*',
             'driver/jobs/*',
             'widget/book/beacon', // log-only, sent by the browser as the page closes
+            'reports/claude/*', // bearer-key API (no cookies); writes need the Settings switch
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
