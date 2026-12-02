@@ -73,7 +73,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'Jo Smith', 'customer_phone' => '07700900123',
+            'customer_name' => 'Jo Smith', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900123',
             'heard_about' => 'tiktok',
         ])->assertOk();
 
@@ -91,7 +91,7 @@ class BookingWidgetTest extends TestCase
             'vehicle_type_id' => $executive->id,
             'passengers' => 2,
             'suitcases' => 1, 'hand_luggage' => 2,
-            'customer_name' => 'Lloyd Oyefuwa',
+            'customer_name' => 'Lloyd Oyefuwa', 'customer_email' => 'guest@example.com',
             'customer_phone' => '07464905385',
             'notes' => 'Please call on arrival',
         ])->assertOk();
@@ -121,7 +121,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id,
             'passengers' => 2,
-            'customer_name' => 'Ada Clicker', 'customer_phone' => '07700900321',
+            'customer_name' => 'Ada Clicker', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900321',
             'gclid' => 'TeSt-GCLID-123', 'utm_source' => 'google', 'utm_campaign' => 'airports',
         ])->assertOk();
 
@@ -144,7 +144,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id,
             'passengers' => 2,
-            'customer_name' => 'Val Yoo', 'customer_phone' => '07700900111',
+            'customer_name' => 'Val Yoo', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900111',
         ])->assertOk();
 
         $booking = \App\Models\Booking::firstWhere('source', 'web');
@@ -169,7 +169,7 @@ class BookingWidgetTest extends TestCase
             'flight_landing_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id,
             'passengers' => 2,
-            'customer_name' => 'Ray Turn', 'customer_phone' => '07700900222',
+            'customer_name' => 'Ray Turn', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900222',
         ])->assertOk();
 
         $out = \App\Models\Booking::where('source', 'web')->where('is_return_leg', false)->first();
@@ -215,7 +215,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id,
             'passengers' => 2,
-            'customer_name' => 'Payna Howe', 'customer_phone' => '07700900444',
+            'customer_name' => 'Payna Howe', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900444',
             'payment_method' => 'card',
         ])->assertOk();
 
@@ -244,7 +244,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 2,
-            'customer_name' => 'Via Tester', 'customer_phone' => '07464905385',
+            'customer_name' => 'Via Tester', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'stops' => ['10 Ecclesall Road, Sheffield', '', '  Meadowhall, Sheffield  '],
         ])->assertOk();
 
@@ -379,7 +379,7 @@ class BookingWidgetTest extends TestCase
             'return_pickup_at' => now()->addDays(5)->setTime(22, 5)->format('Y-m-d\TH:i'),
             'flight_number' => 'ezy708', 'flight_landing_at' => $land,
             'vehicle_type_id' => $executive->id, 'passengers' => 4,
-            'customer_name' => 'Keith Test', 'customer_phone' => '07700900555',
+            'customer_name' => 'Keith Test', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900555',
         ])->assertOk();
 
         $out = \App\Models\Booking::where('source', 'web')->where('is_return_leg', false)->first();
@@ -397,7 +397,7 @@ class BookingWidgetTest extends TestCase
             'return_pickup_at' => now()->addDays(5)->setTime(22, 5)->format('Y-m-d\TH:i'),
             'flight_number' => 'EZY708', 'other_flight_number' => 'ezy707', 'flight_landing_at' => $land,
             'vehicle_type_id' => $executive->id, 'passengers' => 4,
-            'customer_name' => 'Keith Test', 'customer_phone' => '07700900555',
+            'customer_name' => 'Keith Test', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900555',
         ])->assertOk();
         $this->assertSame('EZY707', \App\Models\Booking::where('source', 'web')->where('is_return_leg', false)->first()->flight_number);
         $this->assertSame('EZY708', \App\Models\Booking::where('is_return_leg', true)->first()->flight_number);
@@ -426,7 +426,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'return_pickup_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'No Flight', 'customer_phone' => '07464905385',
+            'customer_name' => 'No Flight', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertSessionHasErrors('return_flight_number'); // asked on the Return page (27 Nov 2026)
     }
 
@@ -440,7 +440,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'To Airport', 'customer_phone' => '07464905385',
+            'customer_name' => 'To Airport', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
     }
 
@@ -480,7 +480,7 @@ class BookingWidgetTest extends TestCase
             'pickup_address' => 'A', 'destination_address' => 'B',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'Bot', 'customer_phone' => '07000000000',
+            'customer_name' => 'Bot', 'customer_email' => 'guest@example.com', 'customer_phone' => '07000000000',
         ])->assertOk();
 
         $this->assertSame(0, \App\Models\Booking::count());
@@ -519,8 +519,8 @@ class BookingWidgetTest extends TestCase
             'pickup_address' => 'A', 'destination_address' => 'B',
             'pickup_at' => now()->subDay()->format('Y-m-d\TH:i'), // past
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'No Contact', // no phone or email
-        ])->assertSessionHasErrors(['pickup_at', 'customer_phone']);
+            'customer_name' => 'No Contact', 'customer_phone' => '07700900123', // no email
+        ])->assertSessionHasErrors(['pickup_at', 'customer_email']);
 
         $this->assertSame(0, \App\Models\Booking::count());
     }
@@ -535,7 +535,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'return_pickup_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 2,
-            'customer_name' => 'Return Rita', 'customer_phone' => '07464905385',
+            'customer_name' => 'Return Rita', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'flight_number' => 'BA1368', // airport return — flight + landing required
             'flight_landing_at' => now()->addDay()->addHours(2)->format('Y-m-d\TH:i'),
         ])->assertOk();
@@ -583,7 +583,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'return_pickup_at' => $ret->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 2,
-            'customer_name' => 'One Box', 'customer_phone' => '07464905385',
+            'customer_name' => 'One Box', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'return_flight_number' => 'BA1368',
         ])->assertOk()->assertSessionHasNoErrors();
 
@@ -604,7 +604,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Leeds',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'Office Notice', 'customer_phone' => '07464905385',
+            'customer_name' => 'Office Notice', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
 
         \Illuminate\Support\Facades\Mail::assertSent(
@@ -624,7 +624,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'return_pickup_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'Cash Return', 'customer_phone' => '07464905385',
+            'customer_name' => 'Cash Return', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'payment_method' => 'cash',
         ])->assertSessionHasErrors('payment_method');
 
@@ -642,7 +642,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'return_pickup_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'Card Return', 'customer_phone' => '07464905385',
+            'customer_name' => 'Card Return', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'payment_method' => 'card',
         ])->assertOk();
 
@@ -675,7 +675,7 @@ class BookingWidgetTest extends TestCase
             'pickup_address' => 'Sheffield S1 2HH', 'pickup_postcode' => 'S1 2HH', 'destination_address' => null,
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 2,
-            'customer_name' => 'Hourly Hugh', 'customer_phone' => '07464905385',
+            'customer_name' => 'Hourly Hugh', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
 
         $booking = \App\Models\Booking::firstWhere('source', 'web');
@@ -696,7 +696,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 2,
-            'customer_name' => 'Cash Carl', 'customer_phone' => '07464905385',
+            'customer_name' => 'Cash Carl', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
 
         $booking = \App\Models\Booking::firstWhere('source', 'web');
@@ -775,7 +775,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $minibus->id, 'passengers' => 8,
             'suitcases' => 0, 'hand_luggage' => 0,
-            'customer_name' => 'Big Group', 'customer_phone' => '07464905385',
+            'customer_name' => 'Big Group', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
 
         $booking = \App\Models\Booking::firstWhere('source', 'web');
@@ -792,7 +792,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $minibus->id, 'passengers' => 4,
             'suitcases' => 5, 'hand_luggage' => 3,
-            'customer_name' => 'Lots of Bags', 'customer_phone' => '07464905385',
+            'customer_name' => 'Lots of Bags', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
 
         $booking = \App\Models\Booking::firstWhere('source', 'web');
@@ -808,7 +808,7 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 2, 'suitcases' => 1, 'hand_luggage' => 1,
             'flight_number' => 'ba1368', 'meet_greet' => 1, 'child_seats' => 2, 'stopovers' => 1,
-            'customer_name' => 'Extras User', 'customer_phone' => '07464905385',
+            'customer_name' => 'Extras User', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'notes' => 'Please call on arrival',
         ])->assertOk();
 
@@ -831,7 +831,7 @@ class BookingWidgetTest extends TestCase
             'pickup_address' => 'Sheffield S1 2HH', 'pickup_postcode' => 'S1 2HH', 'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 2,
-            'customer_name' => 'VAT User', 'customer_phone' => '07464905385',
+            'customer_name' => 'VAT User', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ];
         $biz = ['business_name' => 'Acme Ltd', 'business_address' => '1 High St, Sheffield S1 1AA', 'business_vat_number' => 'GB123456789'];
 
@@ -861,7 +861,7 @@ class BookingWidgetTest extends TestCase
             'pickup_address' => 'Sheffield S1 2HH', 'pickup_postcode' => 'S1 2HH', 'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 2,
-            'customer_name' => 'VAT User', 'customer_phone' => '07464905385', 'vat_invoice' => 1,
+            'customer_name' => 'VAT User', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385', 'vat_invoice' => 1,
         ];
 
         // No business details → rejected.
@@ -892,7 +892,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 2,
-            'customer_name' => 'VAT User', 'customer_phone' => '07464905385',
+            'customer_name' => 'VAT User', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'vat_invoice' => 1,
             'business_name' => 'Acme Ltd', 'business_address' => '1 High St, Sheffield S1 1AA', 'business_vat_number' => 'GB123456789',
         ];
@@ -913,7 +913,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Rotherham S60 1AA',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 2,
-            'customer_name' => 'Cash User', 'customer_phone' => '07464905385',
+            'customer_name' => 'Cash User', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
         $b = \App\Models\Booking::firstWhere('source', 'web');
         $this->assertSame('cash', $b->payment_method->value);
@@ -934,7 +934,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Rotherham S60 1AA',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 2,
-            'customer_name' => 'Card Carl', 'customer_phone' => '07464905385',
+            'customer_name' => 'Card Carl', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'payment_method' => 'card',
         ])->assertOk();
         $b = \App\Models\Booking::firstWhere('source', 'web');
@@ -951,7 +951,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 1,
-            'customer_name' => 'The Booker', 'customer_phone' => '07464905385',
+            'customer_name' => 'The Booker', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'booking_for_other' => 1, 'lead_passenger_name' => 'Jane Passenger', 'lead_passenger_phone' => '07999888777',
         ])->assertOk();
 
@@ -970,7 +970,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Leeds',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 4,
-            'customer_name' => 'Seat Family', 'customer_phone' => '07464905385',
+            'customer_name' => 'Seat Family', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'child_seats' => 2, 'booster_seats' => 2, 'infant_seats' => 2, // 6 → capped to 2
         ])->assertOk();
 
@@ -990,7 +990,7 @@ class BookingWidgetTest extends TestCase
             'destination_address' => 'Sheffield S1 2HH',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 1,
-            'customer_name' => 'No Postcode', 'customer_phone' => '07464905385',
+            'customer_name' => 'No Postcode', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'flight_number' => 'BA1368', 'flight_landing_at' => now()->addDay()->format('Y-m-d\TH:i'),
         ])->assertOk();
 
@@ -1073,7 +1073,7 @@ class BookingWidgetTest extends TestCase
             'pickup_address' => 'Sheffield S1 2HH', 'destination_address' => 'Manchester Airport (MAN)',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $exec->id, 'passengers' => 1,
-            'customer_name' => 'Departing Dave', 'customer_phone' => '07464905385',
+            'customer_name' => 'Departing Dave', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
 
         $b = \App\Models\Booking::firstWhere('source', 'web');
@@ -1090,10 +1090,30 @@ class BookingWidgetTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $minibus->id, 'passengers' => 6,
             'suitcases' => 2, 'hand_luggage' => 2,
-            'customer_name' => 'Normal Group', 'customer_phone' => '07464905385',
+            'customer_name' => 'Normal Group', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk();
 
         $booking = \App\Models\Booking::firstWhere('source', 'web');
         $this->assertSame('minibus-8', $booking->vehicleType->slug);
+    }
+
+    // Directors, 2 Dec 2026: ALWAYS take an email (confirmations, prices, pay links).
+    public function test_a_website_booking_always_needs_an_email(): void
+    {
+        $executive = VehicleType::where('slug', 'executive')->first();
+        $payload = [
+            'pickup_address' => 'Sheffield S1 2HH', 'pickup_postcode' => 'S1 2HH',
+            'destination_address' => 'Manchester Airport',
+            'pickup_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
+            'vehicle_type_id' => $executive->id, 'passengers' => 1,
+            'customer_name' => 'Marty Example', 'customer_phone' => '07700900321',
+        ];
+        $this->post(route('widget.book.store'), $payload)->assertSessionHasErrors('customer_email');
+        $this->assertSame(0, \App\Models\Booking::count());
+
+        $this->post(route('widget.book.store'), $payload + ['customer_email' => 'marty@example.com'])->assertOk();
+        $this->assertSame('marty@example.com', \App\Models\Booking::first()->customer->email);
+
+        $this->get(route('widget.book'))->assertSee('name="customer_email" value="" type="email" autocomplete="email" required', false);
     }
 }

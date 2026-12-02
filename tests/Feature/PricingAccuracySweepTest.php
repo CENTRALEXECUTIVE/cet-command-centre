@@ -289,7 +289,7 @@ class PricingAccuracySweepTest extends TestCase
             'pickup_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $this->exec()->id,
             'passengers' => 1, 'hand_luggage' => 1,
-            'customer_name' => 'Dane Limosnero', 'customer_phone' => '07624460475',
+            'customer_name' => 'Dane Limosnero', 'customer_email' => 'guest@example.com', 'customer_phone' => '07624460475',
             'payment_method' => 'card',
         ])->assertOk();
 

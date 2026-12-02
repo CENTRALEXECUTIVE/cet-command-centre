@@ -52,7 +52,7 @@ class MeetGreetArrivalOnlyTest extends TestCase
             'pickup_address' => 'Sheffield S1 2HH', 'destination_address' => 'Manchester Airport (MAN)',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $this->exec()->id, 'passengers' => 1,
-            'customer_name' => 'Ticked Tom', 'customer_phone' => '07464905385',
+            'customer_name' => 'Ticked Tom', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'meet_greet' => 1, // ticked — but this is a departure
         ])->assertOk();
 
@@ -71,7 +71,7 @@ class MeetGreetArrivalOnlyTest extends TestCase
             'pickup_address' => '10 George Street, Luton LU1 2AF', 'destination_address' => 'Sheffield S1 2HH',
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $this->exec()->id, 'passengers' => 1,
-            'customer_name' => 'Luton Lou', 'customer_phone' => '07464905385',
+            'customer_name' => 'Luton Lou', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
         ])->assertOk()->assertSessionHasNoErrors();
 
         $b = Booking::firstWhere('source', 'web');
@@ -89,7 +89,7 @@ class MeetGreetArrivalOnlyTest extends TestCase
             'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'return_pickup_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $this->exec()->id, 'passengers' => 1,
-            'customer_name' => 'Inbound Ida', 'customer_phone' => '07464905385',
+            'customer_name' => 'Inbound Ida', 'customer_email' => 'guest@example.com', 'customer_phone' => '07464905385',
             'flight_number' => 'BA1368', 'flight_landing_at' => now()->addDay()->format('Y-m-d\TH:i'),
             'payment_method' => 'card',
         ])->assertOk();
@@ -138,7 +138,7 @@ class MeetGreetArrivalOnlyTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $html = $this->actingAs($admin)->post(route('bookings.confirmation-email.preview-new'), [
-            'customer_name' => 'Sprotbrough Sam',
+            'customer_name' => 'Sprotbrough Sam', 'customer_email' => 'guest@example.com',
             'pickup_address' => self::HOME,
             'destination_address' => 'East Midlands Airport (EMA)',
             'pickup_at' => now()->addDays(2)->format('Y-m-d\TH:i'),
@@ -273,7 +273,7 @@ class MeetGreetArrivalOnlyTest extends TestCase
         app(OutlookBookingService::class)->upsertFromParsed([
             'is_booking' => true, 'cancelled' => false,
             'reference' => 'MGDEP1a',
-            'customer_name' => 'Departing Doncaster', 'customer_phone' => '07985454218',
+            'customer_name' => 'Departing Doncaster', 'customer_email' => 'guest@example.com', 'customer_phone' => '07985454218',
             'passengers' => 1, 'vehicle_type' => 'Executive',
             'payment_status' => 'paid', 'payment_method' => 'Square',
             'pickup_address' => self::HOME,

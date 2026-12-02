@@ -480,8 +480,10 @@ class BookingWidgetController extends Controller
             'other_flight_number' => ['nullable', 'string', 'max:32'],
             'flight_landing_at' => ['nullable', 'date'],
             'customer_name' => ['required', 'string', 'max:120', \App\Support\FullName::rule()],
-            'customer_phone' => ['nullable', 'string', 'max:32', 'required_without:customer_email', $phoneCheck],
-            'customer_email' => ['nullable', 'email', 'max:160', 'required_without:customer_phone'],
+            'customer_phone' => ['nullable', 'string', 'max:32', $phoneCheck],
+            // ALWAYS an email (directors, 2 Dec 2026): it's how confirmations, prices and
+            // payment links reach the customer. A phone-only booking (CET-34EEF9) couldn't be sent anything.
+            'customer_email' => ['required', 'email', 'max:160'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'submission_token' => ['nullable', 'string', 'max:64'],
             'heard_about' => ['nullable', Rule::in(array_keys(\App\Models\Booking::HEARD_ABOUT))],

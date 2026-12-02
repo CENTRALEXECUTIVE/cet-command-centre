@@ -860,8 +860,8 @@
                             <div class="cet-two">
                                 <div class="cet-field"><label for="b-phone">Mobile number</label>
                                     <input id="b-phone" name="customer_phone" value="{{ old('customer_phone') }}" type="tel" inputmode="tel" data-phone-check="block" placeholder="07…"></div>
-                                <div class="cet-field"><label for="b-email">Email</label>
-                                    <input id="b-email" name="customer_email" value="{{ old('customer_email') }}" type="email"></div>
+                                <div class="cet-field"><label for="b-email">Email <span style="opacity:.7;font-weight:400">(for your confirmation)</span></label>
+                                    <input id="b-email" name="customer_email" value="{{ old('customer_email') }}" type="email" autocomplete="email" required></div>
                             </div>
                             <div class="cet-field" id="b-reg-pass-field" hidden>
                                 <label for="b-reg-pass">Choose a password</label>

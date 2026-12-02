@@ -40,7 +40,7 @@ class PhoneNumberCheckTest extends TestCase
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_first_name' => 'Jo', 'customer_surname' => 'Smith', 'customer_phone' => '0789456123',
+            'customer_first_name' => 'Jo', 'customer_surname' => 'Smith', 'customer_phone' => '0789456123', 'customer_email' => 'jo@example.com',
         ];
 
         $this->post(route('widget.book.store'), $payload)->assertOk()->assertSessionHasNoErrors();
@@ -60,7 +60,7 @@ class PhoneNumberCheckTest extends TestCase
             'pickup_address' => 'Sheffield S1 2HH', 'pickup_postcode' => 'S1 2HH',
             'destination_address' => 'Manchester Airport',
             'pickup_at' => now()->addDay()->format('Y-m-d\\TH:i'),
-            'vehicle_type_id' => $executive->id, 'passengers' => 1, 'customer_phone' => '07700900123',
+            'vehicle_type_id' => $executive->id, 'passengers' => 1, 'customer_phone' => '07700900123', 'customer_email' => 'jake@example.com',
         ];
         $this->post(route('widget.book.store'), $payload + ['customer_first_name' => 'Jake', 'customer_surname' => ''])
             ->assertSessionHasErrors('customer_surname');

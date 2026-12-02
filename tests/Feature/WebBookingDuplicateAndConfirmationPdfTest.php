@@ -29,7 +29,7 @@ class WebBookingDuplicateAndConfirmationPdfTest extends TestCase
             'pickup_at' => now()->addDays(3)->setTime(10, 0)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => VehicleType::where('slug', 'executive')->first()->id,
             'passengers' => 1,
-            'customer_name' => 'Jess Example', 'customer_phone' => '07700900777',
+            'customer_name' => 'Jess Example', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900777',
         ], $extra);
     }
 

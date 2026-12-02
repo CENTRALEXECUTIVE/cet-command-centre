@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- 2 Dec 2026: Website booking form now REQUIRES an email (directors: confirmations, prices, pay links all go by email; CET-34EEF9 was phone-only and could not be sent the quote). Phone stays optional. Test: test_a_website_booking_always_needs_an_email. Also: CET-34EEF9 Langar NG13 → Sofitel Heathrow quoted £320 (decided by directors).
 - 2 Dec 2026: Cancellation email greets the BOOKER ("Dear Claire Green,") and names the lead passenger when different ("the journeys below for Bill Christensen have been cancelled").
 - 2 Dec 2026: Website bookings now use account credit automatically (CustomerAccount::autoUseOnWebBooking): outbound then return, only what is held, skipped on quote requests and likely double clicks. Card bookings pay only what is left; the done screen says "£X credit taken off". The monthly account invoice deducts credit used (negative line). Cancelling a credit-paid job puts the credit back on account (never a card refund). Test: WebsiteUsesAccountCreditTest.
 - 2 Dec 2026: Claire still showed £402 after the first fix. Credit is now also capped at the trip price; one-off migration 2026_12_02_000003 sets CET-14053A/B credit to exactly £264 (£220 + VAT, directors) with a correction line. Root cause of why the general fix missed it still to confirm.

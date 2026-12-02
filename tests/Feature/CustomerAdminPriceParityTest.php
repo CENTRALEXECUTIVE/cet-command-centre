@@ -454,7 +454,7 @@ class CustomerAdminPriceParityTest extends TestCase
 
         // Admin form: the return leg gets the stops too (reversed), like its price.
         $this->actingAs($this->admin)->post(route('bookings.store'), [
-            'customer_name' => 'Stops', 'customer_phone' => '07700900333', 'vehicle_type_id' => $exec->id,
+            'customer_name' => 'Stops', 'customer_email' => 'guest@example.com', 'customer_phone' => '07700900333', 'vehicle_type_id' => $exec->id,
             'journey_type' => 'return', 'pickup_at' => self::OUT_AT, 'return_pickup_at' => self::RET_AT,
             'pickup_address' => 'Sheffield S1 2HH', 'destination_address' => 'Leeds LS1 4DY',
             'via_stops' => ['Stop A, Sheffield S2 4SU', 'Stop B, Barnsley S70 2TA'],
