@@ -78,4 +78,14 @@ class BookerByEmailPassengerPhoneTest extends TestCase
         $this->assertNull($stray->fresh()->email);
         $this->assertSame($claire->id, Customer::bestByEmail('cgreen@jeldwen.com')->id);
     }
+
+    public function test_the_confirmation_names_the_booker_and_lists_the_lead_passenger(): void
+    {
+        $this->seed(VehicleTypeSeeder::class);
+        $b = app(BookingService::class)->createFromForm($this->data(), User::factory()->admin()->create());
+        $html = (new \App\Mail\BookingConfirmationMail($b->fresh()))->render();
+
+        $this->assertMatchesRegularExpression('/Name:<\/td>\s*<td[^>]*>Claire Green/', $html);
+        $this->assertMatchesRegularExpression('/Lead passenger:<\/td>\s*<td[^>]*>Guillaume Woringer/', $html);
+    }
 }

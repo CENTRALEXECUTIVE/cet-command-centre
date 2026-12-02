@@ -92,7 +92,15 @@
     <tr><td style="padding:18px 26px 0">
         <h2 style="font-size:17px;margin:0 0 8px">Customer</h2>
         <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px">
-            {!! $row('Name:', $booking->displayName() ?: $booking->customer?->name) !!}
+            @php
+                // Booked for someone else (directors, 2 Dec 2026): the email goes to the BOOKER,
+                // so Name is the booker and the traveller is listed as the lead passenger.
+                $cBooker = trim((string) $booking->bookerName());
+                $cLead = trim((string) $booking->displayName());
+                $cForOther = $cBooker !== '' && $cLead !== '' && \App\Models\Booking::normaliseName($cBooker) !== \App\Models\Booking::normaliseName($cLead);
+            @endphp
+            {!! $row('Name:', $cForOther ? $cBooker : ($cLead ?: $booking->customer?->name)) !!}
+            @if($cForOther){!! $row('Lead passenger:', $cLead) !!}@endif
             @php
                 // VAT invoice to a business: show the company too, so the email matches the invoice.
                 $vatCompany = $booking->vatInvoiceRequested()
