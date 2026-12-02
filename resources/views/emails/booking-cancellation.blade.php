@@ -24,18 +24,27 @@
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fdecec;border:1px solid #f1b7b7;border-radius:10px">
             <tr><td style="padding:16px 18px">
                 <div style="font-size:17px;font-weight:800;color:#8f1f1f;margin-bottom:4px">Your booking has been cancelled</div>
-                <div style="font-size:14px;color:#7a2a2a">Booking <strong>{{ $ref }}</strong> has been cancelled.@if($stillBooked->isNotEmpty()) Your other journey on this trip is <strong>still booked</strong>.@endif</div>
+                <div style="font-size:14px;color:#7a2a2a">Booking <strong>{{ $ref }}</strong>@php $l = trim((string) $booking->displayName()); @endphp@if($l !== '' && \App\Models\Booking::normaliseName($l) !== \App\Models\Booking::normaliseName($booking->bookerName())) for <strong>{{ $l }}</strong>@endif has been cancelled.@if($stillBooked->isNotEmpty()) Your other journey on this trip is <strong>still booked</strong>.@endif</div>
             </td></tr>
         </table>
     </td></tr>
 
     {{-- Greeting --}}
     <tr><td style="padding:18px 26px 0">
-        <p style="margin:0;font-size:15px">Dear {{ $booking->displayName() ?: ($booking->customer?->name ?: 'Customer') }},</p>
+        @php
+            // The email goes to the BOOKER (directors, 2 Dec 2026: Claire booked for Bill).
+            $booker = trim((string) $booking->bookerName()) ?: 'Customer';
+            $lead = trim((string) $booking->displayName());
+            $forLead = $lead !== '' && \App\Models\Booking::normaliseName($lead) !== \App\Models\Booking::normaliseName($booker);
+            $what = $cancelledLegs->count() > 1 ? 'the journeys below' : 'the journey below';
+            $what .= $forLead ? ' for '.$lead : '';
+            $verb = $cancelledLegs->count() > 1 ? 'have' : 'has';
+        @endphp
+        <p style="margin:0;font-size:15px">Dear {{ $booker }},</p>
         @if(($tone ?? 'customer') === 'us')
-            <p style="margin:10px 0 0;font-size:15px">We're very sorry that we let you down with your transfer. This email confirms that {{ $cancelledLegs->count() > 1 ? 'the journeys below have' : 'the journey below has' }} been cancelled{{ ($keptAsCredit ?? false) || $paid > 0 ? '' : ' and that you will not be charged' }}.</p>
+            <p style="margin:10px 0 0;font-size:15px">We're very sorry that we let you down with your transfer. This email confirms that {{ $what }} {{ $verb }} been cancelled{{ ($keptAsCredit ?? false) || $paid > 0 ? '' : ' and that you will not be charged' }}.</p>
         @else
-            <p style="margin:10px 0 0;font-size:15px">Thank you for letting us know. This email confirms that {{ $cancelledLegs->count() > 1 ? 'the journeys below have' : 'the journey below has' }} been cancelled.</p>
+            <p style="margin:10px 0 0;font-size:15px">Thank you for letting us know. This email confirms that {{ $what }} {{ $verb }} been cancelled.</p>
         @endif
     </td></tr>
 

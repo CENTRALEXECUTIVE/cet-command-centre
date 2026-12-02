@@ -72,4 +72,18 @@ class CancellationEmailToneTest extends TestCase
         $this->assertStringContainsString('£160.00 kept as credit on your account', $html);
         $this->assertStringNotContainsString('Refund of', $html);
     }
+
+    public function test_a_booking_for_someone_else_greets_the_booker_and_names_the_passenger(): void
+    {
+        $b = $this->booking();
+        $b->customer->update(['name' => 'Claire Green']);
+        $b->forceFill(['meta' => array_merge($b->meta ?? [], ['lead_name' => 'Bill Christensen', 'booked_by' => 'Claire Green'])])->save();
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('bookings.cancel', $b), ['cancellation_reason' => 'Trip off']);
+
+        $html = $this->get(route('bookings.cancellation-email.preview', $b))->getContent();
+        $this->assertStringContainsString('Dear Claire Green,', $html);
+        $this->assertStringContainsString('the journey below for Bill Christensen has been cancelled', $html);
+        $this->assertStringNotContainsString('Dear Bill', $html);
+    }
 }
