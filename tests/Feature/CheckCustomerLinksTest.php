@@ -105,4 +105,21 @@ class CheckCustomerLinksTest extends TestCase
             ->expectsOutputToContain('No wrongly-linked bookings found')
             ->assertSuccessful();
     }
+
+    public function test_a_booking_made_for_someone_else_stays_with_the_booker(): void
+    {
+        // Directors, 2 Dec 2026 (CET-34EEF9): Marty booked for Ralph from a new phone.
+        // The hourly fix moved it onto a new "Ralph Robinett" record with no email.
+        $marty = Customer::factory()->create(['name' => 'Marty Neese', 'phone' => '+16045550100', 'email' => 'oscar@ballard.example']);
+        Booking::factory()->create(['customer_id' => $marty->id]); // an earlier booking
+        $b = Booking::factory()->create([
+            'customer_id' => $marty->id,
+            'meta' => ['lead_name' => 'Ralph Robinett', 'booked_by' => 'Marty Neese', 'contact_override' => '+16723373681'],
+        ]);
+
+        $this->artisan('cet:check-customer-links --fix')->assertSuccessful();
+
+        $this->assertSame($marty->id, $b->fresh()->customer_id);
+        $this->assertSame('oscar@ballard.example', $b->fresh()->customer->email);
+    }
 }

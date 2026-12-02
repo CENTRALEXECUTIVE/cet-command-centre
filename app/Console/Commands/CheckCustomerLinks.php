@@ -120,6 +120,13 @@ class CheckCustomerLinks extends Command
         }
 
         $record = trim((string) ($customer->name ?? ''));
+        // Booked for someone else (a PA, a colleague): the record IS the booker, so a
+        // different passenger name is expected. Moving it would lose the booker's email
+        // and send confirmations nowhere (directors, 2 Dec 2026).
+        $bookedBy = trim((string) ($b->meta['booked_by'] ?? ''));
+        if ($bookedBy !== '' && $this->normalise($bookedBy) === $this->normalise($record)) {
+            return false;
+        }
         $passenger = trim((string) ($b->displayName() ?? ''));
         if ($record === '' || $passenger === '' || strcasecmp($passenger, 'Customer') === 0) {
             return false;

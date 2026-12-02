@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- 2 Dec 2026: ROOT CAUSE of CET-34EEF9 losing its email: the hourly cet:check-customer-links --fix re-filed a booking made FOR someone else (booker Marty, passenger Ralph, new phone) onto a new "Ralph Robinett" record with no email. The price edit was unrelated. Fixed: bookings whose booked_by matches the record are never moved. Tests: CheckCustomerLinksTest, PriceOnlyEditKeepsEmailTest (replays the real Edit form).
 - 2 Dec 2026: FIX: editing a booking so it moves to an older customer record for the same person (matched by phone, no email) dropped the email the office typed; page then said "No customer email on file" though a confirmation had gone to oscar@ballard. Now the typed email is kept on that record. Test in BookerOnPassengerNumberTest.
 - 2 Dec 2026: Website booking form now REQUIRES an email (directors: confirmations, prices, pay links all go by email; CET-34EEF9 was phone-only and could not be sent the quote). Phone stays optional. Test: test_a_website_booking_always_needs_an_email. Also: CET-34EEF9 Langar NG13 → Sofitel Heathrow quoted £320 (decided by directors).
 - 2 Dec 2026: Cancellation email greets the BOOKER ("Dear Claire Green,") and names the lead passenger when different ("the journeys below for Bill Christensen have been cancelled").
