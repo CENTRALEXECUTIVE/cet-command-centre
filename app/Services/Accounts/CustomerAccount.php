@@ -103,7 +103,7 @@ class CustomerAccount
         }
         // Every leg, cancelled or not, so a leg cancelled earlier still counts.
         $trip = $booking->invoiceGroupBookings()->push($booking)->unique('id')->values();
-        $taken = round($trip->sum(fn (Booking $b) => max(0.0, $b->grossTakenForLeg() - $b->liveRefundsTotal())), 2);
+        $taken = $this->tripTaken($trip);
         $cancelled = collect($cancelled);
         $stillLive = $trip->reject(fn (Booking $b) => $cancelled->contains('id', $b->id) || $b->status === BookingStatus::Cancelled);
         $credit = $stillLive->isEmpty()
@@ -111,8 +111,7 @@ class CustomerAccount
             : min($taken, round($cancelled->sum(fn (Booking $b) => (float) ($b->amountPayable() ?? 0)), 2));
         // Legs cancelled one at a time: never credit money already put on account
         // for an earlier leg of the same trip (Claire, 2 Dec 2026).
-        $already = (float) CustomerBalanceEntry::whereIn('booking_id', $trip->pluck('id'))
-            ->where('amount', '>', 0)->where('reason', 'like', 'Credit from cancelled%')->sum('amount');
+        $already = $this->tripCredit($trip);
         $credit = round(min($credit, $taken - $already), 2);
         if ($credit <= 0.009) {
             return 0.0;
@@ -127,5 +126,72 @@ class CustomerAccount
         }
 
         return $credit;
+    }
+
+    /**
+     * What the customer actually paid for the trip, each payment counted ONCE.
+     * A return's single payment sits on one leg, and the other leg is often just
+     * flagged "paid" or carries a copy of the same payment. Adding the legs up
+     * credited Claire £402 for a £264 trip (2 Dec 2026).
+     */
+    public function tripTaken(\Illuminate\Support\Collection $trip): float
+    {
+        $byPayment = [];
+        foreach ($trip as $b) {
+            if ($b->payments->isNotEmpty()) {
+                foreach ($b->payments->where('status', 'paid') as $row) {
+                    $key = filled($row->tide_reference) ? 'pay:'.$row->tide_reference : 'row:'.$row->id;
+                    $byPayment[$key] = max($byPayment[$key] ?? 0, (float) $row->amount);
+                }
+            } elseif ($b->onlinePaidTotal() > 0) {
+                $history = (array) ($b->meta['square_payment']['history'] ?? []);
+                if ($history === []) {
+                    $history = [['id' => $b->meta['square_payment']['id'] ?? null, 'amount' => $b->onlinePaidTotal()]];
+                }
+                foreach ($history as $i => $h) {
+                    $key = filled($h['id'] ?? null) ? 'pay:'.$h['id'] : 'leg:'.$b->id.':'.$i;
+                    $byPayment[$key] = max($byPayment[$key] ?? 0, (float) ($h['amount'] ?? 0));
+                }
+            }
+        }
+        // Only when NO leg has a real payment on record does a bare "paid" flag count.
+        if ($byPayment === []) {
+            foreach ($trip as $b) {
+                if ($b->fareIsPaid()) {
+                    $byPayment['fare:'.$b->id] = (float) ($b->amountPayable() ?? 0);
+                }
+            }
+        }
+
+        return round(max(0.0, array_sum($byPayment) - $trip->sum(fn (Booking $b) => $b->liveRefundsTotal())), 2);
+    }
+
+    /** Credit already put on account for this trip's cancellations (corrections included). */
+    public function tripCredit(\Illuminate\Support\Collection $trip): float
+    {
+        return round((float) CustomerBalanceEntry::whereIn('booking_id', $trip->pluck('id'))
+            ->where('reason', 'like', 'Credit from cancelled%')->sum('amount'), 2);
+    }
+
+    /**
+     * A fully cancelled trip credited more than was paid: take the extra back off
+     * with a visible correction line. Returns the amount taken off (0 when fine).
+     */
+    public function correctOverCredit(Booking $booking): float
+    {
+        $trip = $booking->invoiceGroupBookings()->push($booking)->unique('id')->values();
+        if (! $booking->customer || $trip->contains(fn (Booking $b) => $b->status !== BookingStatus::Cancelled)) {
+            return 0.0;
+        }
+        $extra = round($this->tripCredit($trip) - $this->tripTaken($trip), 2);
+        if ($extra <= 0.009) {
+            return 0.0;
+        }
+        $this->add($booking->customer, -$extra, 'Credit from cancelled '.$trip->pluck('reference')->implode(' and ').': correction, payment was counted twice', $booking);
+        foreach ($trip as $i => $leg) {
+            $leg->forceFill(['meta' => array_merge($leg->meta ?? [], ['credit_amount' => $i === 0 ? $this->tripCredit($trip) : 0])])->save();
+        }
+
+        return $extra;
     }
 }

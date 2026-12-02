@@ -110,6 +110,39 @@ class CustomerAccountBalanceTest extends TestCase
         $this->assertSame(264.0, $c->fresh()->accountBalance());
     }
 
+    public function test_a_return_paid_once_on_the_outbound_is_credited_once(): void
+    {
+        // Claire, 2 Dec 2026: £264 paid on the outbound, the return just flagged "paid".
+        // It credited £402 (264 + the return's £138). Must be £264.
+        $admin = $this->admin();
+        $c = Customer::factory()->create(['name' => 'Claire Green']);
+        $out = Booking::factory()->create(['customer_id' => $c->id, 'quoted_price' => 132, 'final_price' => null, 'payment_method' => 'card', 'payment_status' => 'paid', 'status' => BookingStatus::Pending->value, 'pickup_at' => now()->addDays(5)]);
+        $ret = Booking::factory()->create(['customer_id' => $c->id, 'quoted_price' => 138, 'final_price' => null, 'payment_method' => 'card', 'payment_status' => 'paid', 'status' => BookingStatus::Pending->value, 'pickup_at' => now()->addDays(6), 'is_return_leg' => true, 'linked_booking_id' => $out->id]);
+        $out->forceFill(['linked_booking_id' => $ret->id])->save();
+        $out->payments()->create(['method' => 'card', 'amount' => 264, 'status' => 'paid', 'paid_at' => now()]);
+
+        $this->actingAs($admin)->post(route('bookings.cancel', $out), ['cancellation_reason' => 'Customer cancelled', 'cancel_trip' => 1, 'keep_as_credit' => 1]);
+        $this->assertSame(264.0, $c->accountBalance());
+
+        $html = $this->get(route('bookings.cancellation-email.preview', $out))->getContent();
+        $this->assertStringContainsString('£264.00 kept as credit', $html);
+    }
+
+    public function test_an_over_credited_trip_is_corrected_with_a_visible_line(): void
+    {
+        $c = Customer::factory()->create(['name' => 'Claire Green']);
+        $out = Booking::factory()->create(['customer_id' => $c->id, 'quoted_price' => 132, 'final_price' => null, 'payment_method' => 'card', 'payment_status' => 'paid', 'status' => BookingStatus::Cancelled->value, 'meta' => ['kept_as_credit' => true]]);
+        $ret = Booking::factory()->create(['customer_id' => $c->id, 'quoted_price' => 138, 'final_price' => null, 'payment_method' => 'card', 'payment_status' => 'paid', 'status' => BookingStatus::Cancelled->value, 'is_return_leg' => true, 'linked_booking_id' => $out->id, 'meta' => ['kept_as_credit' => true]]);
+        $out->forceFill(['linked_booking_id' => $ret->id])->save();
+        $out->payments()->create(['method' => 'card', 'amount' => 264, 'status' => 'paid', 'paid_at' => now()]);
+        app(CustomerAccount::class)->add($c, 402, 'Credit from cancelled X and Y (no refund)', $out);
+
+        $this->assertSame(138.0, app(CustomerAccount::class)->correctOverCredit($out->fresh()));
+        $this->assertSame(264.0, $c->accountBalance());
+        // Running it again changes nothing.
+        $this->assertSame(0.0, app(CustomerAccount::class)->correctOverCredit($out->fresh()));
+    }
+
     public function test_a_booking_by_someone_who_owes_alerts_the_office(): void
     {
         $this->admin();

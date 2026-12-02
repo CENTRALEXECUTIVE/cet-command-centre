@@ -106,7 +106,9 @@ class BookingCancellationMail extends Mailable
             'tone' => $this->tone,
             // Kept as account credit instead of a refund (2 Dec 2026).
             'keptAsCredit' => $legs['cancelled']->contains(fn (Booking $b) => ! empty($b->meta['kept_as_credit'])),
-            'creditAmount' => round($legs['cancelled']->sum(fn (Booking $b) => (float) ($b->meta['credit_amount'] ?? 0)), 2)
+            // The account ledger is the truth (it carries any correction).
+            'creditAmount' => app(\App\Services\Accounts\CustomerAccount::class)->tripCredit($legs['cancelled']->merge($legs['still'])->push($this->booking)->unique('id'))
+                ?: round($legs['cancelled']->sum(fn (Booking $b) => (float) ($b->meta['credit_amount'] ?? 0)), 2)
                 ?: ($legs['cancelled']->contains(fn (Booking $b) => ! empty($b->meta['kept_as_credit'])) ? $refund : 0.0),
             'company' => \App\Support\InvoiceProfile::companyFor($this->booking->vatInvoiceRequested()),
             'contactEmail' => $this->booking->senderAddress(),
