@@ -3448,6 +3448,26 @@ class Booking extends Model
      * legs. A customer who cancels the return mustn't be charged for it by the
      * trip pay link, or see it in the trip total.
      */
+    /**
+     * What the customer still owes for the WHOLE trip, leg by leg — exactly what the
+     * customer pay link (widget.pay) charges (directors, 2 Dec 2026: "show me the full
+     * price so I can request the full amount").
+     *
+     * @return array{total: float, legs: array<int, array{ref: string, return: bool, due: float}>}
+     */
+    public function tripAmountDue(): array
+    {
+        $legs = $this->tripBookings();
+        $legs = $legs->isNotEmpty() ? $legs : collect([$this]);
+        $rows = $legs->filter(fn (self $b) => $b->payment_status !== 'refunded'
+            && (! $b->fareIsPaid() || ($b->transactionsAmountDue() ?? 0) > 0.009))
+            ->map(fn (self $b) => ['ref' => $b->external_reference ?: $b->reference, 'return' => (bool) $b->is_return_leg,
+                'due' => round((float) ($b->transactionsAmountDue() ?? $b->amountPayable() ?? 0), 2)])
+            ->filter(fn ($r) => $r['due'] > 0.009)->values()->all();
+
+        return ['total' => round(array_sum(array_column($rows, 'due')), 2), 'legs' => $rows];
+    }
+
     public function tripBookings(): \Illuminate\Support\Collection
     {
         return $this->invoiceGroupBookings()

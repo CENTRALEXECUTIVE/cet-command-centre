@@ -2070,6 +2070,37 @@
                 </div>
             @endif
 
+            {{-- 🧾 Full journey (directors, 2 Dec 2026): a return trip owes for BOTH legs.
+                 Shows the full amount and sends ONE link that charges it all (widget.pay). --}}
+            @php $tripDue = $booking->tripAmountDue(); @endphp
+            @if(count($tripDue['legs']) > 1)
+                @php
+                    $tripUrl = \Illuminate\Support\Facades\URL::signedRoute('widget.pay', ['booking' => $booking->id]);
+                    $tripFirst = \Illuminate\Support\Str::before(trim((string) $booking->bookerName()), ' ') ?: 'there';
+                    $tripMsg = "Hi {$tripFirst},\n\nHere is the secure link to pay for your journey with Central Executive Transfers (outbound and return), £".number_format($tripDue['total'], 2).":\n{$tripUrl}\n\nKind regards,\nCentral Executive Transfers";
+                    $tripWa = \App\Support\Phone::wa($booking->customerContactNumber());
+                @endphp
+                <div id="full-journey-payment" style="border:2px solid #b8860b;border-radius:10px;padding:10px 14px;margin:0 0 12px;background:rgba(251,186,42,.08)">
+                    <div style="font-weight:800;margin-bottom:4px">🧾 Full journey — £{{ number_format($tripDue['total'], 2) }} due</div>
+                    <p class="hint" style="margin:0 0 8px">
+                        @foreach($tripDue['legs'] as $l){{ $l['return'] ? 'Return' : 'Outbound' }} {{ $l['ref'] }} £{{ number_format($l['due'], 2) }}@if(! $loop->last) + @endif @endforeach
+                        · one link pays both.
+                    </p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                        @if($booking->customer?->email)
+                            <form method="POST" action="{{ route('bookings.email-payment-request', $booking) }}" style="margin:0"
+                                  onsubmit="return confirm(@js('Email a payment request for £'.number_format($tripDue['total'], 2).' (full journey) to '.$booking->customer->email.'?'))">
+                                @csrf
+                                <button class="btn btn-primary" style="padding:8px 14px">✉ Email payment request — £{{ number_format($tripDue['total'], 2) }}</button>
+                            </form>
+                        @endif
+                        <a href="https://wa.me/{{ $tripWa }}?text={{ rawurlencode($tripMsg) }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:8px 14px">📲 WhatsApp full amount</a>
+                        <button type="button" class="btn btn-light" style="padding:8px 14px"
+                                onclick="navigator.clipboard.writeText(@js($tripMsg)).then(()=>{this.textContent='✓ Copied'})">⧉ Copy message + link</button>
+                    </div>
+                </div>
+            @endif
+
             {{-- 🔁 Resend payment link — THE one action when a balance is due. Reuses the
                  newest open card link for exactly the amount due (no duplicate); else
                  creates one Balance line + link. Email / WhatsApp / SMS / copy. --}}
@@ -2125,7 +2156,7 @@
                             @csrf
                             <button class="btn btn-primary" style="padding:10px 16px"
                                     title="Emails the customer a booking confirmation (on hold) with a Complete payment button">
-                                ✉ Email payment request — £{{ number_format($amountDue, 2) }}
+                                ✉ Email payment request — £{{ number_format(count($tripDue['legs'] ?? []) > 1 ? $tripDue['total'] : $amountDue, 2) }}{{ count($tripDue['legs'] ?? []) > 1 ? ' (full journey)' : '' }}
                             </button>
                         </form>
                         @include('bookings.partials.sending-as', ['saMargin' => '0 0 0 2px;align-self:center'])
