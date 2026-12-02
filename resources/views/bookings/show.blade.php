@@ -315,11 +315,19 @@
 
             {{-- Cancellation email to the customer — PREVIEW it first, then send (manual,
                  never auto). Confirms the cancellation and the refund. --}}
+            @php $cxTone = ($booking->meta['cancelled_by'] ?? 'customer') === 'us' ? 'us' : 'customer'; @endphp
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px">
-                <a href="{{ route('bookings.cancellation-email.preview', $booking) }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:8px 14px">👁 Preview cancellation email</a>
+                {{-- Tone: "thanks for letting us know" is wrong when WE let them down (Denise, 29 Nov 2026). --}}
+                <select id="cx-tone" aria-label="Email wording" style="width:auto;padding:7px 10px"
+                        onchange="var t=this.value;var a=document.getElementById('cx-preview');a.href=a.href.split('?')[0]+'?tone='+t;var h=document.getElementById('cx-tone-send');if(h)h.value=t;">
+                    <option value="customer" @selected($cxTone === 'customer')>Customer cancelled</option>
+                    <option value="us" @selected($cxTone === 'us')>Our fault: apologise</option>
+                </select>
+                <a id="cx-preview" href="{{ route('bookings.cancellation-email.preview', $booking) }}?tone={{ $cxTone }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:8px 14px">👁 Preview cancellation email</a>
                 @if($booking->customer?->email)
                     <form method="POST" action="{{ route('bookings.cancellation-email.send', $booking) }}" onsubmit="return confirm('Send the cancellation email to {{ \App\Support\JsText::q($booking->customer->email) }}?')" style="margin:0">
                         @csrf
+                        <input type="hidden" name="tone" id="cx-tone-send" value="{{ $cxTone }}">
                         <button class="btn btn-dark" style="padding:8px 14px">✉ Send cancellation email</button>
                     </form>
                     @include('bookings.partials.sending-as')
@@ -852,6 +860,10 @@
                     <label for="cancellation_reason" style="font-weight:600">Reason for cancellation <span class="req">*</span></label>
                     <input id="cancellation_reason" name="cancellation_reason" required placeholder="e.g. Customer cancelled — no charge" style="margin:6px 0 10px">
                     <p class="hint" style="margin:0 0 10px">Cancelling calls the job off for good. If it's just moving to another day, use <strong>Postpone</strong> instead so the payment is held.</p>
+                    <div style="display:flex;gap:16px;flex-wrap:wrap;margin:0 0 10px;font-size:14px">
+                        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="cancelled_by" value="customer" checked style="width:auto;margin:0"><span>The customer cancelled</span></label>
+                        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="cancelled_by" value="us" style="width:auto;margin:0"><span>We let them down (email apologises)</span></label>
+                    </div>
                     @php $otherLive = $booking->tripBookings()->reject(fn ($b) => $b->is($booking) || $b->status->isTerminal()); @endphp
                     @if($otherLive->isNotEmpty())
                         <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px">

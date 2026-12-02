@@ -20,8 +20,13 @@ class BookingCancellationMail extends Mailable
 {
     use \App\Mail\Concerns\PinsMailer, Queueable, SerializesModels;
 
-    public function __construct(public Booking $booking)
+    /** 'customer' = they cancelled; 'us' = we let them down (apologise, no "thanks for letting us know"). */
+    public string $tone;
+
+    public function __construct(public Booking $booking, ?string $tone = null)
     {
+        $tone = $tone ?: ($booking->meta['cancelled_by'] ?? 'customer');
+        $this->tone = $tone === 'us' ? 'us' : 'customer';
         if ($name = $this->booking->pvtMailer()) {
             $this->pinMailer($name);
         }
@@ -98,6 +103,11 @@ class BookingCancellationMail extends Mailable
             'cancelledLegs' => $legs['cancelled'],
             'stillBooked' => $legs['still'],
             'paid' => $refund,
+            'tone' => $this->tone,
+            // Kept as account credit instead of a refund (2 Dec 2026).
+            'keptAsCredit' => $legs['cancelled']->contains(fn (Booking $b) => ! empty($b->meta['kept_as_credit'])),
+            'creditAmount' => round($legs['cancelled']->sum(fn (Booking $b) => (float) ($b->meta['credit_amount'] ?? 0)), 2)
+                ?: ($legs['cancelled']->contains(fn (Booking $b) => ! empty($b->meta['kept_as_credit'])) ? $refund : 0.0),
             'company' => \App\Support\InvoiceProfile::companyFor($this->booking->vatInvoiceRequested()),
             'contactEmail' => $this->booking->senderAddress(),
         ]);

@@ -1026,6 +1026,7 @@ class BookingController extends Controller
 
         $data = $request->validate([
             'cancellation_reason' => ['required', 'string', 'max:500'],
+            'cancelled_by' => ['nullable', 'in:customer,us'],
         ]);
 
         // "Cancel the whole trip": every live leg of the return goes together.
@@ -1051,6 +1052,8 @@ class BookingController extends Controller
                 'meta' => array_merge($leg->meta ?? [], [
                     'cancellation_reason' => $data['cancellation_reason'],
                     'cancelled_at' => now()->toDateTimeString(),
+                    // Sets the email's tone: 'us' apologises instead of "thanks for letting us know".
+                    'cancelled_by' => $data['cancelled_by'] ?? 'customer',
                 ]),
             ])->save();
         }
@@ -1092,7 +1095,7 @@ class BookingController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        return response((new \App\Mail\BookingCancellationMail($booking))->render());
+        return response((new \App\Mail\BookingCancellationMail($booking, $request->query('tone')))->render());
     }
 
     /**
@@ -1363,7 +1366,7 @@ class BookingController extends Controller
             return back()->with('error', 'No customer email on file — can’t send the cancellation email.');
         }
 
-        $mail = new \App\Mail\BookingCancellationMail($booking);
+        $mail = new \App\Mail\BookingCancellationMail($booking, $request->input('tone'));
         $covered = $mail->legs()['cancelled'];
         try {
             \Illuminate\Support\Facades\Mail::to($email)->send($mail);
@@ -1380,6 +1383,7 @@ class BookingController extends Controller
             $leg = $leg->fresh();
             $leg->forceFill(['meta' => array_merge($leg->meta ?? [], [
                 'cancellation_email_sent' => $sentAt,
+                'cancelled_by' => $mail->tone,
             ])])->save();
         }
 

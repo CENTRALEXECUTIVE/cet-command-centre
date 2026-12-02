@@ -32,7 +32,11 @@
     {{-- Greeting --}}
     <tr><td style="padding:18px 26px 0">
         <p style="margin:0;font-size:15px">Dear {{ $booking->displayName() ?: ($booking->customer?->name ?: 'Customer') }},</p>
-        <p style="margin:10px 0 0;font-size:15px">Thank you for letting us know. This email confirms that {{ $cancelledLegs->count() > 1 ? 'the journeys below have' : 'the journey below has' }} been cancelled.</p>
+        @if(($tone ?? 'customer') === 'us')
+            <p style="margin:10px 0 0;font-size:15px">We're very sorry that we let you down with your transfer. This email confirms that {{ $cancelledLegs->count() > 1 ? 'the journeys below have' : 'the journey below has' }} been cancelled{{ ($keptAsCredit ?? false) || $paid > 0 ? '' : ' and that you will not be charged' }}.</p>
+        @else
+            <p style="margin:10px 0 0;font-size:15px">Thank you for letting us know. This email confirms that {{ $cancelledLegs->count() > 1 ? 'the journeys below have' : 'the journey below has' }} been cancelled.</p>
+        @endif
     </td></tr>
 
     {{-- Cancelled journey(s) --}}
@@ -62,9 +66,16 @@
         </td></tr>
     @endforeach
 
-    {{-- Refund --}}
+    {{-- Refund / account credit --}}
     <tr><td style="padding:18px 26px 0">
-        @if($paid > 0)
+        @if(($keptAsCredit ?? false) && ($creditAmount ?? 0) > 0)
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef7f0;border:1px solid #cfe6d8;border-radius:10px">
+                <tr><td style="padding:14px 16px">
+                    <div style="font-size:15px;font-weight:800;color:#1f7a44;margin-bottom:3px">£{{ number_format($creditAmount, 2) }} kept as credit on your account</div>
+                    <div style="font-size:13.5px;color:#2f5d43">As agreed, we've kept your payment of <strong>£{{ number_format($creditAmount, 2) }}</strong> as credit on your account instead of refunding it. It will come off your next booking with us. There's nothing you need to do.</div>
+                </td></tr>
+            </table>
+        @elseif($paid > 0)
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef7f0;border:1px solid #cfe6d8;border-radius:10px">
                 <tr><td style="padding:14px 16px">
                     <div style="font-size:15px;font-weight:800;color:#1f7a44;margin-bottom:3px">Refund of £{{ number_format($paid, 2) }}</div>
@@ -77,7 +88,11 @@
     </td></tr>
 
     <tr><td style="padding:18px 26px 4px">
-        <p style="margin:0;font-size:14px;color:#444">If you’d like to rebook, or if you believe this cancellation was made in error, just reply to this email or call us and we’ll be glad to help.</p>
+        @if(($tone ?? 'customer') === 'us')
+            <p style="margin:0;font-size:14px;color:#444">Once again, we apologise for the inconvenience. If there's anything else we can do, just reply to this email or call us.</p>
+        @else
+            <p style="margin:0;font-size:14px;color:#444">If you’d like to rebook, or if you believe this cancellation was made in error, just reply to this email or call us and we’ll be glad to help.</p>
+        @endif
     </td></tr>
 
     {{-- Footer --}}

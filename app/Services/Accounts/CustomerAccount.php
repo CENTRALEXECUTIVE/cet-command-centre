@@ -112,8 +112,12 @@ class CustomerAccount
             return 0.0;
         }
         $this->add($booking->customer, $credit, 'Credit from cancelled '.$cancelled->pluck('reference')->implode(' and ').' (no refund)', $booking, $by);
-        foreach ($cancelled as $leg) {
-            $leg->forceFill(['meta' => array_merge($leg->meta ?? [], ['kept_as_credit' => true])])->save();
+        foreach ($cancelled as $i => $leg) {
+            // The amount sits on one leg only, so the email never counts it twice.
+            $leg->forceFill(['meta' => array_merge($leg->meta ?? [], [
+                'kept_as_credit' => true,
+                'credit_amount' => $i === 0 ? $credit : 0,
+            ])])->save();
         }
 
         return $credit;
