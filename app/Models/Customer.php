@@ -71,13 +71,33 @@ class Customer extends Model
      * same person. A phone match is only used when no email was typed. Nothing on an
      * existing customer is ever changed from an anonymous booking.
      */
+    /**
+     * The ONE record for this email when duplicates exist (directors, 2 Dec 2026: Claire
+     * Green had two records, credit on one): money on account first, then most bookings,
+     * then newest. Case-insensitive.
+     */
+    public static function bestByEmail(?string $email): ?self
+    {
+        $key = strtolower(trim((string) $email));
+        if ($key === '') {
+            return null;
+        }
+        $all = static::whereRaw('lower(email) = ?', [$key])->get();
+        if ($all->count() <= 1) {
+            return $all->first();
+        }
+
+        return $all->sortByDesc(fn (self $c) => [abs($c->accountBalance()) > 0.009 ? 1 : 0,
+            \App\Models\Booking::where('customer_id', $c->id)->count(), $c->id])->first();
+    }
+
     public static function matchForWebBooking(string $name, ?string $phone, ?string $email): self
     {
         $phone = trim((string) $phone) ?: null;
         $email = trim((string) $email) ?: null;
         $emailKey = strtolower((string) $email);
 
-        if ($emailKey !== '' && $found = static::whereRaw('lower(email) = ?', [$emailKey])->first()) {
+        if ($emailKey !== '' && $found = static::bestByEmail($emailKey)) {
             return $found;
         }
         // A phone match is reused ONLY when no email was typed. An anonymous booking must

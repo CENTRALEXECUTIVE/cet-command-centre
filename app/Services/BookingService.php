@@ -531,6 +531,9 @@ class BookingService
         return ($lead !== '' && $norm($lead) !== $norm($customer->name)) ? $lead : null;
     }
 
+    /** The passenger's number for a booking made for someone else (set by resolveCustomer). */
+    private ?string $contactForBooking = null;
+
     private function resolveCustomer(array $data): Customer
     {
         $phone = $data['customer_phone'] ?? null;
@@ -541,6 +544,21 @@ class BookingService
         // record with a different phone just because an email coincides — that
         // silently files it under the wrong person and texts the wrong number.
         $customer = null;
+        $this->contactForBooking = null;
+        // BOOKING FOR SOMEONE ELSE (directors, 2 Dec 2026): the booker is found by their
+        // EMAIL; the phone typed is the PASSENGER's (Claire's bookings carried Bill's, then
+        // Guillaume's number) and belongs to this booking only, never the booker's record.
+        // Matching on it split Claire into two records and hid her account credit.
+        $norm = fn ($v) => mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $v)));
+        $forOther = filled($data['lead_name'] ?? null) && $norm($data['lead_name']) !== $norm($data['customer_name'] ?? '');
+        if ($forOther && $email && ($byEmail = Customer::bestByEmail($email))) {
+            $digits = fn ($v) => substr(preg_replace('/\D/', '', (string) $v), -9);
+            if ($phone && $digits($phone) !== $digits($byEmail->phone)) {
+                $this->contactForBooking = $phone;
+            }
+
+            return $byEmail;
+        }
         if ($phone) {
             // Same number in any stored format (07…, +447…, "07700 900123").
             $customer = Customer::where('phone', $phone)->first()
@@ -551,16 +569,19 @@ class BookingService
         // booker the office typed (matched by email, or a new record). Never swap
         // the typed booker name/email for the number owner's (28 Nov 2026).
         if ($customer && ! $this->samePerson($customer, (string) ($data['customer_name'] ?? ''), $email)) {
-            $customer = Customer::where('email', $email)->first();
+            $customer = Customer::bestByEmail($email);
         }
         if (! $customer && ! $phone && $email) {
-            $customer = Customer::where('email', $email)->first();
+            $customer = Customer::bestByEmail($email);
         }
 
         if (! $customer) {
+            if ($forOther && $phone) {
+                $this->contactForBooking = $phone; // the passenger's number, on the booking
+            }
             $customer = Customer::create([
                 'name' => $data['customer_name'],
-                'phone' => $phone,
+                'phone' => $forOther ? null : $phone,
                 'email' => $email,
                 'corporate_account_id' => $data['corporate_account_id'] ?? null,
                 'preferred_pickup_address' => $data['pickup_address'],
@@ -746,6 +767,9 @@ class BookingService
                 // the passenger's name goes on the job. Also when the name typed differs from
                 // the customer the email/phone matched — never swap the typed name away.
                 'lead_name' => ($lead = $this->passengerName($data, $customer)) ?: null,
+                // The passenger's own number (booked for someone else): this booking's
+                // contact for the driver and masking, never written onto the booker.
+                'contact_override' => $this->contactForBooking,
                 'booked_by' => $lead ? $customer->name : null,
                 // Same vehicle × N (e.g. 2 V-Class for 10 people); price is for all of them.
                 'vehicle_count' => ($vc = (int) ($data['vehicle_count'] ?? 1)) > 1 ? min($vc, 5) : null,
