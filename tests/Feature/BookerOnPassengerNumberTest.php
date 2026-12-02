@@ -64,4 +64,18 @@ class BookerOnPassengerNumberTest extends TestCase
             $this->assertSame($b->fresh()->customer_id, Booking::find($b->linked_booking_id)->customer_id, 'other leg follows');
         }
     }
+
+    public function test_moving_to_an_older_record_for_the_same_person_keeps_the_email(): void
+    {
+        // An older record for Oscar by phone, with no email.
+        $old = Customer::create(['name' => 'Oscar Cetna', 'phone' => '+447700900444']);
+        $other = Customer::create(['name' => 'Someone Else', 'phone' => '+447700900555', 'email' => 'someone@example.com']);
+        $b = app(BookingService::class)->createFromForm($this->data(['customer_name' => 'Someone Else', 'customer_phone' => '+447700900555', 'customer_email' => 'someone@example.com', 'lead_name' => null]), null);
+        Booking::factory()->create(['customer_id' => $other->id]); // the record is shared
+
+        $b = app(BookingService::class)->updateFromForm($b->fresh(), $this->data(['customer_name' => 'Oscar Cetna', 'customer_phone' => '+447700900444', 'customer_email' => 'oscar@example.com', 'lead_name' => null]));
+
+        $this->assertSame($old->id, $b->fresh()->customer_id);
+        $this->assertSame('oscar@example.com', $b->fresh()->customer->email);
+    }
 }

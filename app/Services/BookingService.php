@@ -211,6 +211,13 @@ class BookingService
                             'phone' => $newPhone ?: null,
                             'email' => $newEmail ?: null,
                         ], fn ($v) => $v !== null && $v !== ''));
+                    // Never drop the email the office typed (2 Dec 2026: a booking confirmed to
+                    // its booker's email moved to an older record for the same person with no
+                    // email, and the page then said "No customer email on file").
+                    if ($newEmail !== '' && blank($target->email)
+                        && ! Customer::where('email', $newEmail)->whereKeyNot($target->id)->exists()) {
+                        $target->forceFill(['email' => $newEmail])->save();
+                    }
                     $booking->customer_id = $target->id;
                     $booking->setRelation('customer', $target);
                     // The other leg of the same trip follows, so both legs show the booker.
