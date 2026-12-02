@@ -1006,6 +1006,12 @@ class BookingWidgetController extends Controller
             $booking->forceFill(['linked_booking_id' => $return->id])->save();
         }
 
+        // Credit on their account (e.g. a cancelled trip kept as credit) comes off this
+        // booking automatically, so they only pay or are billed what's left (2 Dec 2026).
+        // A likely double click is skipped (the office can apply it by hand).
+        $creditUsed = ($isQuoteRequest || $possibleDupe) ? 0.0 : app(\App\Services\Accounts\CustomerAccount::class)
+            ->autoUseOnWebBooking(array_filter([$booking, ($isReturn && isset($return)) ? $return : null]));
+
         // Confirmation email to the customer who just used our widget — strictly
         // web-only and off by default (see CustomerBookingMailer). Never reaches
         // ETO/existing customers. On a return we confirm BOTH legs, so the customer
@@ -1104,9 +1110,14 @@ class BookingWidgetController extends Controller
         // "Pay now · £X" must be what the link will actually charge: the WHOLE trip on a
         // return (widget.pay charges every unpaid leg), VAT-inclusive when invoiced —
         // Booking::amountPayable() per leg, the very figure pay() sums.
+        // After any account credit: what's actually left to pay (what widget.pay charges).
+        $due = fn (Booking $b) => (float) ($b->transactionsAmountDue() ?? $b->amountPayable() ?? 0);
         $payAmount = $charge === null ? null : round(
-            (float) ($booking->fresh()->amountPayable() ?? 0)
-            + ($isReturn && isset($return) ? (float) ($return->fresh()->amountPayable() ?? 0) : 0.0), 2);
+            $due($booking->fresh())
+            + ($isReturn && isset($return) ? $due($return->fresh()) : 0.0), 2);
+        if ($creditUsed > 0 && $payAmount !== null && $payAmount <= 0.009) {
+            $payUrl = null; // fully covered by credit: nothing to pay
+        }
 
         return response()
             ->view('widget.book', [
@@ -1119,6 +1130,7 @@ class BookingWidgetController extends Controller
                 'quoteRequest' => $isQuoteRequest,
                 'conversionValue' => $conversionValue,
                 'conversionEvent' => $conversionEvent,
+                'creditUsed' => $creditUsed,
             ])
             ->header('Content-Security-Policy', $this->frameAncestors());
     }

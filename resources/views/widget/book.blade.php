@@ -442,6 +442,7 @@
                     <p class="cet-redirect-t" id="cet-pay-status">Taking you to secure payment…</p>
                     <a id="cet-pay-btn" href="{{ $payUrl }}" target="_top" rel="noopener" class="cet-redirect-btn">Click here to continue to payment →</a>
                     @if(isset($ref))<p class="cet-redirect-ref">Ref {{ $ref }}{{ $payAmount ? ' · £'.number_format($payAmount, 2) : '' }}</p>@endif
+                    @if(($creditUsed ?? 0) > 0)<p class="cet-redirect-ref">£{{ number_format($creditUsed, 2) }} account credit taken off</p>@endif
                 </div>
             </div>
         @else
@@ -459,6 +460,9 @@
                         <p style="color:var(--muted);margin:0 0 6px">Our office will confirm your journey and price shortly.</p>
                     @endif
                     @if(isset($ref))<div class="cet-ref">Ref {{ $ref }}</div>@endif
+                    @if(($creditUsed ?? 0) > 0)
+                        <p style="margin:10px 0 0;color:#5fd38d;font-weight:600">£{{ number_format($creditUsed, 2) }} credit from your account has been taken off this booking.</p>
+                    @endif
                     @if(!empty($quoteRequest))
                         <p class="cet-foot" style="margin-top:12px">No payment has been taken — this vehicle is quoted on request.</p>
                     @elseif(!empty($payUrl))

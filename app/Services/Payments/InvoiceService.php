@@ -51,6 +51,11 @@ class InvoiceService
             // Corporate fares are stored NET; VAT is added on top (VatService is
             // the single place VAT is worked out, shared with public receipts).
             $subtotal = (float) $bookings->sum(fn (Booking $b) => (float) ($b->final_price ?? $b->quoted_price ?? 0));
+            // Account credit already used on these jobs (a cancelled trip kept as credit,
+            // 2 Dec 2026) is taken off, so the account is never billed for it twice.
+            $vat = app(\App\Services\Payments\VatService::class);
+            $credits = $bookings->mapWithKeys(fn (Booking $b) => [$b->id => \App\Services\Accounts\CustomerAccount::creditOn($b)])->filter(fn ($c) => $c > 0);
+            $subtotal = max(0.0, $subtotal - $credits->sum(fn ($c) => $vat->fromGross($c)['net']));
             $totals = app(\App\Services\Payments\VatService::class)->fromNet($subtotal);
 
             $invoice = Invoice::create([
@@ -74,6 +79,15 @@ class InvoiceService
                     'cost_code' => $booking->cost_code,
                     'amount' => (float) ($booking->final_price ?? $booking->quoted_price ?? 0),
                 ]);
+
+                if ($c = $credits->get($booking->id)) {
+                    $invoice->items()->create([
+                        'booking_id' => $booking->id,
+                        'description' => "{$booking->reference} — less account credit used (£".number_format($c, 2).' incl. VAT)',
+                        'cost_code' => $booking->cost_code,
+                        'amount' => -$vat->fromGross($c)['net'],
+                    ]);
+                }
 
                 $booking->update(['payment_status' => 'invoiced']);
             }

@@ -199,4 +199,64 @@ class CustomerAccount
 
         return $extra;
     }
+
+    /**
+     * Website booking by a customer holding credit (directors, 2 Dec 2026): the credit
+     * comes off automatically, outbound first, then the return. Never blocks a booking.
+     *
+     * @param  iterable<Booking>  $legs
+     */
+    public function autoUseOnWebBooking(iterable $legs): float
+    {
+        $used = 0.0;
+        foreach ($legs as $leg) {
+            try {
+                $leg = $leg->fresh(['payments', 'customer']);
+                if (! $leg || ! $leg->customer || ! empty($leg->meta['quote_request']) || $leg->customer->accountBalance() <= 0.009) {
+                    continue;
+                }
+                $amount = $this->useCredit($leg);
+                if ($amount > 0) {
+                    $leg->forceFill(['meta' => array_merge($leg->fresh()->meta ?? [], ['credit_used_auto' => $amount])])->save();
+                    $used += $amount;
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[credit] auto-use failed: '.$e->getMessage());
+            }
+        }
+
+        return round($used, 2);
+    }
+
+    /** Account credit paid onto this booking (gross). */
+    public static function creditOn(Booking $booking): float
+    {
+        return round((float) $booking->payments->where('status', 'paid')
+            ->filter(fn ($p) => ! empty($p->meta['credit']))->sum('amount'), 2);
+    }
+
+    /**
+     * Cancelled WITHOUT "keep as credit": any account credit used on these journeys
+     * goes back on the customer's account (it was never card money to refund).
+     *
+     * @param  iterable<Booking>  $legs
+     */
+    public function returnCreditFromCancelled(iterable $legs, ?User $by = null): float
+    {
+        $back = 0.0;
+        foreach ($legs as $leg) {
+            $leg->loadMissing('payments');
+            $c = self::creditOn($leg);
+            if ($c <= 0.009 || ! $leg->customer || ! empty($leg->meta['credit_returned'])) {
+                continue;
+            }
+            $this->add($leg->customer, $c, 'Credit from cancelled '.$leg->reference.' (credit returned)', $leg, $by);
+            $leg->forceFill(['meta' => array_merge($leg->meta ?? [], [
+                'credit_returned' => $c, 'kept_as_credit' => true, 'credit_amount' => $c,
+            ])])->save();
+            $back += $c;
+        }
+
+        return round($back, 2);
+    }
 }

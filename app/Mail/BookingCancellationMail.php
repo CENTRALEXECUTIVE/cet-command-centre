@@ -69,7 +69,8 @@ class BookingCancellationMail extends Mailable
             return round($r, 2);
         }
         if ($b->payments->isNotEmpty()) {
-            $paid = (float) $b->payments->where('status', 'paid')->sum('amount');
+            // Account credit isn't card money: it goes back on account, never refunded.
+            $paid = (float) $b->payments->where('status', 'paid')->filter(fn ($p) => empty($p->meta['credit']))->sum('amount');
         } else {
             // This leg's own share — a whole-trip payment recorded on it is capped
             // at the leg's original (VAT-inclusive) price.

@@ -1062,9 +1062,17 @@ class BookingController extends Controller
 
         // Kept as account credit instead of a refund (2 Dec 2026).
         $creditNote = '';
+        $account = app(\App\Services\Accounts\CustomerAccount::class);
+        if (! $request->boolean('keep_as_credit')) {
+            // Account credit that paid for these journeys goes straight back on account,
+            // never "refunded to the card" (2 Dec 2026).
+            $back = $account->returnCreditFromCancelled($legs->map->fresh(), $request->user());
+            if ($back > 0) {
+                $creditNote = ' £'.number_format($back, 2).' account credit returned to '.($booking->customer?->name ?? 'the customer').'.';
+            }
+        }
         if ($request->boolean('keep_as_credit')) {
-            $credit = app(\App\Services\Accounts\CustomerAccount::class)
-                ->creditFromCancellation($booking->fresh(), $legs->map->fresh(), $request->user());
+            $credit = $account->creditFromCancellation($booking->fresh(), $legs->map->fresh(), $request->user());
             if ($credit > 0) {
                 $creditNote = ' £'.number_format($credit, 2).' kept as account credit for '.($booking->customer?->name ?? 'the customer').'.';
             }
