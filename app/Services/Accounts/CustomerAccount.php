@@ -104,6 +104,11 @@ class CustomerAccount
         // Every leg, cancelled or not, so a leg cancelled earlier still counts.
         $trip = $booking->invoiceGroupBookings()->push($booking)->unique('id')->values();
         $taken = $this->tripTaken($trip);
+        // Never credit more than the whole trip costs (Claire: £402 on a £264 return).
+        $tripPrice = round($trip->sum(fn (Booking $b) => (float) ($b->amountPayable() ?? 0)), 2);
+        if ($tripPrice > 0) {
+            $taken = min($taken, $tripPrice);
+        }
         $cancelled = collect($cancelled);
         $stillLive = $trip->reject(fn (Booking $b) => $cancelled->contains('id', $b->id) || $b->status === BookingStatus::Cancelled);
         $credit = $stillLive->isEmpty()
