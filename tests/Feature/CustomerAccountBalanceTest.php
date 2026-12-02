@@ -90,6 +90,26 @@ class CustomerAccountBalanceTest extends TestCase
         $this->assertSame(132.0, $c->accountBalance());
     }
 
+    public function test_cancelling_two_legs_one_at_a_time_credits_the_trip_once(): void
+    {
+        $admin = $this->admin();
+        $c = Customer::factory()->create(['name' => 'Claire Green']);
+        $out = Booking::factory()->create(['customer_id' => $c->id, 'quoted_price' => 132, 'final_price' => null, 'payment_method' => 'card', 'status' => BookingStatus::Pending->value, 'pickup_at' => now()->addDays(5)]);
+        $ret = Booking::factory()->create(['customer_id' => $c->id, 'quoted_price' => 132, 'final_price' => null, 'payment_method' => 'card', 'status' => BookingStatus::Pending->value, 'pickup_at' => now()->addDays(8), 'is_return_leg' => true, 'linked_booking_id' => $out->id]);
+        $out->forceFill(['linked_booking_id' => $ret->id])->save();
+        $out->payments()->create(['method' => 'card', 'amount' => 264, 'status' => 'paid', 'paid_at' => now()]);
+
+        // Forgot to tick "whole trip": cancels the outbound, then the return separately.
+        $this->actingAs($admin)->post(route('bookings.cancel', $out), ['cancellation_reason' => 'Customer cancelled', 'keep_as_credit' => 1]);
+        $this->actingAs($admin)->post(route('bookings.cancel', $ret->fresh()), ['cancellation_reason' => 'Customer cancelled', 'keep_as_credit' => 1]);
+
+        $this->assertSame(264.0, $c->accountBalance());
+
+        // Pressing it again never adds more.
+        app(CustomerAccount::class)->creditFromCancellation($ret->fresh(), collect([$ret->fresh()]), $admin);
+        $this->assertSame(264.0, $c->fresh()->accountBalance());
+    }
+
     public function test_a_booking_by_someone_who_owes_alerts_the_office(): void
     {
         $this->admin();

@@ -871,7 +871,7 @@
                             Also cancel {{ $otherLive->map(fn ($b) => ($b->is_return_leg ? 'the return ' : 'the outbound ').$b->reference)->implode(', ') }} (whole trip)
                         </label>
                     @endif
-                    @if($booking->customer && ($booking->grossTakenForLeg() > 0 || $booking->tripBookings()->contains(fn ($b) => $b->grossTakenForLeg() > 0)))
+                    @if($booking->customer && ($booking->grossTakenForLeg() > 0 || $booking->invoiceGroupBookings()->contains(fn ($b) => $b->grossTakenForLeg() > 0)))
                         <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px">
                             <input type="checkbox" name="keep_as_credit" value="1" style="width:auto;flex:0 0 auto;margin:0">
                             <span>💷 Keep what they've paid as <strong>account credit</strong> (no refund), to use on their next booking</span>

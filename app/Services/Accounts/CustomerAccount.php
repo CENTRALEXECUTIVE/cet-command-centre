@@ -101,13 +101,19 @@ class CustomerAccount
         if (! $booking->customer) {
             return 0.0;
         }
-        $trip = $booking->tripBookings()->push($booking)->unique('id')->values();
+        // Every leg, cancelled or not, so a leg cancelled earlier still counts.
+        $trip = $booking->invoiceGroupBookings()->push($booking)->unique('id')->values();
         $taken = round($trip->sum(fn (Booking $b) => max(0.0, $b->grossTakenForLeg() - $b->liveRefundsTotal())), 2);
         $cancelled = collect($cancelled);
         $stillLive = $trip->reject(fn (Booking $b) => $cancelled->contains('id', $b->id) || $b->status === BookingStatus::Cancelled);
         $credit = $stillLive->isEmpty()
             ? $taken
             : min($taken, round($cancelled->sum(fn (Booking $b) => (float) ($b->amountPayable() ?? 0)), 2));
+        // Legs cancelled one at a time: never credit money already put on account
+        // for an earlier leg of the same trip (Claire, 2 Dec 2026).
+        $already = (float) CustomerBalanceEntry::whereIn('booking_id', $trip->pluck('id'))
+            ->where('amount', '>', 0)->where('reason', 'like', 'Credit from cancelled%')->sum('amount');
+        $credit = round(min($credit, $taken - $already), 2);
         if ($credit <= 0.009) {
             return 0.0;
         }
