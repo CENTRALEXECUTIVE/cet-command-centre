@@ -99,8 +99,10 @@ class ClaudeOfficeController extends Controller
         $q = trim((string) $request->query('q', ''));
         abort_if(mb_strlen($q) < 3, 422, 'q needs at least 3 characters');
 
-        $found = Customer::where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")
-            ->orWhere('phone', 'like', '%'.preg_replace('/\D/', '', $q).'%')->limit(10)->get();
+        $digits = preg_replace('/\D/', '', $q);
+        $found = Customer::where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")
+            ->when(strlen($digits) >= 6, fn ($x) => $x->orWhere('phone', 'like', '%'.substr($digits, -9).'%')))
+            ->orderByDesc('id')->limit(10)->get();
 
         return response()->json($found->map(fn (Customer $c) => [
             'id' => $c->id, 'name' => $c->name, 'email' => $c->email, 'phone' => $c->phone,

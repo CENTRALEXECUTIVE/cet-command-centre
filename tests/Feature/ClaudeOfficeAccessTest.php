@@ -67,6 +67,9 @@ class ClaudeOfficeAccessTest extends TestCase
         $this->api()->getJson(route('claude.office.customers', ['q' => 'Claire']))->assertOk()
             ->assertJsonPath('0.account_balance', 264)->assertJsonCount(1, '0.bookings');
         $this->api()->getJson(route('claude.office.bookings', ['q' => 'Claire']))->assertOk()->assertJsonCount(1);
+        // An email search never lists everyone (phone digits only when there are digits).
+        Customer::create(['name' => 'Someone Else', 'phone' => '07700900999']);
+        $this->api()->getJson(route('claude.office.customers', ['q' => 'claire@example']))->assertOk()->assertJsonCount(1);
     }
 
     public function test_booking_is_refused_until_a_director_switches_it_on(): void
