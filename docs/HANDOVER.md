@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- 3 Dec 2026: Batch K (South Yorkshire, "greater Sheffield region") loaded via migration 2026_12_03_000002: Sheffield Forgemasters, Gripple, Outokumpu Sheffield, Nuclear AMRC, AMRC Factory 2050, Westfield Health. Emails from their own sites. Research continues.
 - 3 Dec 2026: Care companies (Cygnet, Voyage Care, Ariya Neuro Care…) also NOT target; whole-word match so Carey (partner) is safe; private hospitals and case-management firms are exempt. Closed by the same migration if not yet emailed.
 - 3 Dec 2026: Directors: councils / public-sector passenger transport (school, SEND, DPS frameworks) are NOT our target market. Outreach never picks them (Prospect::isNotTarget); migration 2026_12_03_000001 closes un-emailed ones (Sheffield CC SEND, Barnsley DPS). Derbyshire DPS (already replied) left alone.
 - 2 Dec 2026: Confirmation email for a booking made for someone else: "Name" is the booker (Claire Green) and a "Lead passenger" row shows the traveller (Guillaume Woringer).
