@@ -1434,11 +1434,10 @@
                     if (ok) {
                         var puEl = document.getElementById('b-pickup');
                         var puPc = document.getElementById('b-pickup-pc');
+                        // Never blocks (directors, 3 Dec 2026): the server looks the postcode up,
+                        // or saves the booking and flags it for the office.
                         if (puEl && puPc && puEl.dataset.residential === '1' && !nonEmpty(puPc)) {
-                            puPc.closest('.cet-field').classList.add('bad');
-                            showErr(1, 'Please add the pickup postcode so your driver can find the address.');
-                            puPc.focus();
-                            return false;
+                            puPc.closest('.cet-field').classList.remove('bad');
                         }
                     }
                     // Business (VAT) invoice — a Yes/No answer is required before moving on.

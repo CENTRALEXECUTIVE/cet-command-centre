@@ -452,6 +452,22 @@ class BookingWidgetController extends Controller
         }
         $phoneCheck = fn ($attr, $v, $fail) => null; // format problems are flagged above, never refused
 
+        // A MISSING POSTCODE NEVER BLOCKS A BOOKING (directors, 3 Dec 2026: a Doncaster →
+        // Stansted customer gave up at "Please add the pickup postcode"). Look it up from the
+        // address; if Google can't find one either, save it and flag it for the office.
+        if (blank($request->input('pickup_postcode')) && filled($request->input('pickup_address'))) {
+            $found = null;
+            try {
+                $found = app(\App\Services\GeocodingService::class)->postcode((string) $request->input('pickup_address'));
+            } catch (\Throwable) {
+            }
+            if ($found) {
+                $request->merge(['pickup_postcode' => $found]);
+            } elseif (! \App\Support\AirportMatcher::isAirport((string) $request->input('pickup_address'))) {
+                $passNotes[] = 'Pickup postcode missing — check the address with the customer: '.mb_substr((string) $request->input('pickup_address'), 0, 80);
+            }
+        }
+
         $data = $request->validate([
             'customer_first_name' => ['nullable', 'string', 'max:60'],
             'customer_surname' => ['nullable', 'string', 'max:60', 'required_with:customer_first_name'],
