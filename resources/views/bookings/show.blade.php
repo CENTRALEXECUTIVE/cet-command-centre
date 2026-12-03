@@ -96,6 +96,22 @@
         <div class="alert alert-error">{{ session('error') }}</div>
     @endif
 
+    {{-- ⚠ Pickup postcode missing (3 Dec 2026): the website no longer blocks on it, so ask. --}}
+    @if(auth()->user()->isAdmin() && ! $booking->status->isTerminal() && $booking->pickupPostcodeMissing())
+        @php
+            $pcFirst = \Illuminate\Support\Str::before(trim((string) $booking->bookerName()), ' ') ?: 'there';
+            $pcMsg = "Hi {$pcFirst},\n\nThank you for booking with Central Executive Transfers (ref ".($booking->external_reference ?: $booking->reference)
+                .', '.$booking->pickup_at?->timezone(config('app.timezone'))->format('D j M \a\t H:i').").\n\nCould you please send us the postcode for your pickup address, "
+                .\Illuminate\Support\Str::of((string) $booking->pickup_address)->replaceLast(', UK', '')."? It helps your driver find you easily.\n\nThank you,\nCentral Executive Transfers";
+            $pcWa = \App\Support\Phone::wa($booking->customerContactNumber());
+        @endphp
+        <div class="card" style="border-left:4px solid #d4a017;background:rgba(251,186,42,.10);margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <span>⚠ <strong>Pickup postcode missing:</strong> {{ $booking->pickup_address }}. Ask the customer, then add it with Edit.</span>
+            <a href="https://wa.me/{{ $pcWa }}?text={{ rawurlencode($pcMsg) }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:7px 14px">📲 Ask for postcode (WhatsApp)</a>
+            <a href="sms:{{ $booking->customerContactNumber() }}?&body={{ rawurlencode($pcMsg) }}" class="btn btn-light" style="padding:7px 14px">💬 SMS</a>
+        </div>
+    @endif
+
     {{-- 💷 Customer account: credit to use, or money owed (2 Dec 2026). --}}
     @if(auth()->user()->isAdmin() && $booking->customer && ! $booking->status->isTerminal())
         @php

@@ -3455,6 +3455,20 @@ class Booking extends Model
      * trip pay link, or see it in the trip total.
      */
     /**
+     * A home/street pickup with no postcode anywhere (directors, 3 Dec 2026): the
+     * website no longer blocks on it, so the office asks for it afterwards.
+     */
+    public function pickupPostcodeMissing(): bool
+    {
+        $addr = (string) $this->pickup_address;
+        if ($addr === '' || filled($this->pickup_postcode) || \App\Services\GeocodingService::postcodeIn($addr)) {
+            return false;
+        }
+
+        return ! \App\Support\AirportMatcher::isAirport($addr);
+    }
+
+    /**
      * What the customer still owes for the WHOLE trip, leg by leg — exactly what the
      * customer pay link (widget.pay) charges (directors, 2 Dec 2026: "show me the full
      * price so I can request the full amount").

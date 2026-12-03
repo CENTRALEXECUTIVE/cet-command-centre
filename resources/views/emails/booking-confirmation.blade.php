@@ -88,6 +88,18 @@
         </td></tr>
     @endforeach
 
+    {{-- Pickup postcode missing: ask for it (directors, 3 Dec 2026). --}}
+    @if($booking->pickupPostcodeMissing())
+        <tr><td style="padding:16px 26px 0">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff8e1;border:1px solid #f3d27a;border-radius:10px">
+                <tr><td style="padding:12px 16px">
+                    <div style="font-size:15px;font-weight:800;color:#7a5a00;margin-bottom:3px">&#128205; Pickup postcode needed</div>
+                    <div style="font-size:13.5px;color:#5c4a12">We couldn't find a postcode for <strong>{{ $booking->pickup_address }}</strong>. Please reply to this email with it, so your driver can find you easily on the day.</div>
+                </td></tr>
+            </table>
+        </td></tr>
+    @endif
+
     {{-- Customer --}}
     <tr><td style="padding:18px 26px 0">
         <h2 style="font-size:17px;margin:0 0 8px">Customer</h2>
