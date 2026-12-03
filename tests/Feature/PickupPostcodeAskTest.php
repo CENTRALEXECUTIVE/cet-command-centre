@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Directors, 3 Dec 2026: ask for a missing pickup postcode after the booking. */
+/** Directors, 3 Dec 2026: a missing pickup postcode is an office-only marker. */
 class PickupPostcodeAskTest extends TestCase
 {
     use RefreshDatabase;
@@ -29,13 +29,13 @@ class PickupPostcodeAskTest extends TestCase
         $this->assertTrue($b->pickupPostcodeMissing());
 
         $html = (new BookingConfirmationMail($b->fresh()))->render();
-        $this->assertStringContainsString('Pickup postcode needed', $html);
+        $this->assertStringNotContainsString('postcode needed', $html, 'nothing extra goes to the customer');
         if ($dir = getenv('CET_SHOT_DIR')) {
             file_put_contents($dir.'/pc-email.html', $html);
         }
 
         $page = $this->actingAs(User::factory()->admin()->create())->get(route('bookings.show', $b))->assertOk()
-            ->assertSee('Pickup postcode missing')->assertSee('Ask for postcode')->getContent();
+            ->assertSee('Pickup postcode missing')->assertDontSee('Ask for postcode')->getContent();
         if ($dir = getenv('CET_SHOT_DIR')) {
             file_put_contents($dir.'/pc-page.html', $page);
         }
