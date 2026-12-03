@@ -216,11 +216,17 @@ class OutreachBatchTest extends TestCase
         $sheffield = $this->prospect(['company' => 'Sheffield City Council — SEND and passenger transport', 'contact_email' => 'taxitransport@sheffield.gov.uk', 'fit_score' => 9]);
         $barnsley = $this->prospect(['company' => 'Barnsley Metropolitan Borough Council — Passenger Transport DPS', 'contact_email' => 'procurement@barnsley.gov.uk', 'fit_score' => 9]);
         $firm = $this->prospect(['company' => 'Technicut', 'fit_score' => 2]);
+        $cygnet = $this->prospect(['company' => 'Cygnet Social Care — The Daley Care Centre', 'contact_email' => 'sc.referrals@cygnethealth.co.uk', 'fit_score' => 9]);
+        $voyage = $this->prospect(['company' => 'Voyage Care — Linnet Mews', 'contact_email' => 'referrals@voyagecare.com', 'fit_score' => 9]);
+        $carey = $this->prospect(['company' => 'Carey International (Alliance Partner Network)', 'fit_score' => 2]);
 
         $ids = app(\App\Services\Outreach\OutreachBatch::class)->candidates(10)->pluck('id');
 
         $this->assertContains($firm->id, $ids);
         $this->assertNotContains($sheffield->id, $ids);
         $this->assertNotContains($barnsley->id, $ids);
+        $this->assertNotContains($cygnet->id, $ids);
+        $this->assertNotContains($voyage->id, $ids);
+        $this->assertFalse($carey->isNotTarget(), 'Carey is not "care"');
     }
 }

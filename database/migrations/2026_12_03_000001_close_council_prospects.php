@@ -18,7 +18,7 @@ return new class extends Migration
         try {
             Prospect::where('status', 'new')->get()->filter->isNotTarget()->each(function (Prospect $p) {
                 $p->forceFill(['status' => 'not_interested', 'next_action_at' => null,
-                    'notes' => trim(($p->notes ? $p->notes."\n" : '').'Not our target market (councils / public passenger transport), directors 3 Dec 2026.')])->save();
+                    'notes' => trim(($p->notes ? $p->notes."\n" : '').'Not our target market (councils / public passenger transport / care companies), directors 3 Dec 2026.')])->save();
             });
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('council prospects skipped: '.$e->getMessage());
