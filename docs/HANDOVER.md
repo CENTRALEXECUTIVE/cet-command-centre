@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- 3 Dec 2026: Directors: councils / public-sector passenger transport (school, SEND, DPS frameworks) are NOT our target market. Outreach never picks them (Prospect::isNotTarget); migration 2026_12_03_000001 closes un-emailed ones (Sheffield CC SEND, Barnsley DPS). Derbyshire DPS (already replied) left alone.
 - 2 Dec 2026: Confirmation email for a booking made for someone else: "Name" is the booker (Claire Green) and a "Lead passenger" row shows the traveller (Guillaume Woringer).
 - 2 Dec 2026: FIX: a booking paid by account credit showed double (£276 on £138): the page's ledger tidy ticked the automatic card line paid too. Now it counts credit; useCredit removes/shrinks the open card line it covers. Confirmation says the whole-trip amount and "from your account credit". New admin-only Office note (meta office_note; Claude API office_note param). Migration 2026_12_02_000005 fixes CET-2B85BA/B (notes → office note, removes the false card lines). Test in ClaudeOfficeAccessTest.
 - 2 Dec 2026: Claude booked CET-2B85BA/B (Claire Green / JELD-WEN for Guillaume Woringer, MAN T2 8 Dec 07:30 ↔ Bessemer Park 9 Dec 15:30, U24629/U24630, Exec, VAT, £264) on the directors' instruction and paid it from her £264 account credit (balance now £0). No customer email sent. Rotation allocated Majid Ali.

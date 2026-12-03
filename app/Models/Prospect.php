@@ -244,6 +244,23 @@ class Prospect extends Model
     }
 
     /** Local parts that are shared inboxes, never one named person. */
+    /**
+     * Not our market (directors, 3 Dec 2026): councils and public-sector passenger
+     * transport (school / SEND runs, supplier frameworks). Never picked for outreach.
+     */
+    public const NOT_TARGET_WORDS = ['council', 'passenger transport', ' dps', 'dynamic purchasing', 'send transport', 'school transport'];
+
+    public const NOT_TARGET_EMAIL_PREFIXES = ['procurement@', 'taxitransport@', 'passengertransport@', 'schooltransport@'];
+
+    public function isNotTarget(): bool
+    {
+        $name = ' '.mb_strtolower((string) $this->company).' ';
+        $email = mb_strtolower((string) $this->contact_email);
+
+        return collect(self::NOT_TARGET_WORDS)->contains(fn ($w) => str_contains($name, $w))
+            || collect(self::NOT_TARGET_EMAIL_PREFIXES)->contains(fn ($pre) => str_starts_with($email, $pre));
+    }
+
     public const SHARED_INBOXES = [
         'info', 'enquiries', 'enquiry', 'enquire', 'sales', 'hello', 'hi', 'contact', 'contactus', 'admin', 'office',
         'reception', 'bookings', 'booking', 'events', 'corpevents', 'event', 'support', 'team', 'mail', 'general',

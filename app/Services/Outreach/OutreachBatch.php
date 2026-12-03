@@ -117,7 +117,8 @@ class OutreachBatch
             }
         }
 
-        return $due->concat($new)->values();
+        // Councils / public passenger transport are never our market (3 Dec 2026).
+        return $due->concat($new)->reject(fn (Prospect $p) => $p->isNotTarget())->values();
     }
 
     /** ['stage' => label, 'subject' => …, 'body' => …] for this prospect's next email. */

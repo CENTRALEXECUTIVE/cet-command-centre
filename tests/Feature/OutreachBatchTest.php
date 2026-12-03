@@ -209,4 +209,18 @@ class OutreachBatchTest extends TestCase
         $this->artisan('cet:outreach-send-queued');
         Mail::assertSent(OutreachMail::class, 2);
     }
+
+    // Directors, 3 Dec 2026: councils / public passenger transport are not our market.
+    public function test_councils_and_passenger_transport_frameworks_are_never_picked(): void
+    {
+        $sheffield = $this->prospect(['company' => 'Sheffield City Council — SEND and passenger transport', 'contact_email' => 'taxitransport@sheffield.gov.uk', 'fit_score' => 9]);
+        $barnsley = $this->prospect(['company' => 'Barnsley Metropolitan Borough Council — Passenger Transport DPS', 'contact_email' => 'procurement@barnsley.gov.uk', 'fit_score' => 9]);
+        $firm = $this->prospect(['company' => 'Technicut', 'fit_score' => 2]);
+
+        $ids = app(\App\Services\Outreach\OutreachBatch::class)->candidates(10)->pluck('id');
+
+        $this->assertContains($firm->id, $ids);
+        $this->assertNotContains($sheffield->id, $ids);
+        $this->assertNotContains($barnsley->id, $ids);
+    }
 }
