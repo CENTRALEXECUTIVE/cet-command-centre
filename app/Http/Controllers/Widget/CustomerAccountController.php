@@ -38,11 +38,25 @@ class CustomerAccountController extends Controller
         return self::frameAncestorsPolicy();
     }
 
+    /**
+     * The signed-in customer, following a merge to the live record (4 Dec 2026: Claire
+     * was signed in on a retired record, so My Account showed none of her bookings).
+     */
+    private function signedIn(Request $request): ?Customer
+    {
+        $id = $request->session()->get(self::SESSION_KEY);
+        $c = $id ? Customer::find($id)?->canonical() : null;
+        if ($c && $c->id !== (int) $id) {
+            $request->session()->put(self::SESSION_KEY, $c->id);
+        }
+
+        return $c;
+    }
+
     /** The account page: a lookup form, or the customer's bookings once verified. */
     public function show(Request $request): \Illuminate\Http\Response
     {
-        $customerId = $request->session()->get(self::SESSION_KEY);
-        $customer = $customerId ? Customer::find($customerId) : null;
+        $customer = $this->signedIn($request);
         $bookings = $customer
             ? Booking::where('customer_id', $customer->id)->with(['vehicleType', 'driver'])->orderByDesc('pickup_at')->get()
             : collect();
@@ -105,8 +119,7 @@ class CustomerAccountController extends Controller
     {
         abort_unless(Customer::passwordLoginAvailable(), 404);
 
-        $customerId = $request->session()->get(self::SESSION_KEY);
-        $customer = $customerId ? Customer::find($customerId) : null;
+        $customer = $this->signedIn($request);
         abort_if(! $customer, 403);
 
         $data = $request->validate([
@@ -123,7 +136,7 @@ class CustomerAccountController extends Controller
     /** Raise a change/cancellation REQUEST on the customer's booking (office acts). */
     public function requestChange(Request $request, Booking $booking): \Illuminate\Http\RedirectResponse
     {
-        $customerId = $request->session()->get(self::SESSION_KEY);
+        $customerId = $this->signedIn($request)?->id;
         abort_if(! $customerId || $booking->customer_id !== (int) $customerId, 403);
 
         $data = $request->validate([

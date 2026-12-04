@@ -107,4 +107,14 @@ class BookerByEmailPassengerPhoneTest extends TestCase
 
         $this->assertSame($live->id, Booking::firstWhere('source', 'web')->customer_id);
     }
+
+    public function test_my_account_on_a_merged_record_shows_all_the_live_records_bookings(): void
+    {
+        $live = Customer::create(['name' => 'Claire Green', 'email' => 'cgreen@jeldwen.com']);
+        $old = Customer::create(['name' => 'Claire Green (merged into #'.$live->id.')']);
+        Booking::factory()->create(['customer_id' => $live->id, 'reference' => 'CET-2B85BA', 'pickup_at' => now()->addDays(4)]);
+
+        $this->withSession([\App\Http\Controllers\Widget\CustomerAccountController::SESSION_KEY => $old->id])
+            ->get(route('widget.account'))->assertOk()->assertSee('CET-2B85BA');
+    }
 }
