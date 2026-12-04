@@ -81,6 +81,30 @@ class VoiceToolsController extends Controller
         return response()->json($result);
     }
 
+    /** The caller's own upcoming booking (read only). */
+    public function myBooking(Request $request): JsonResponse
+    {
+        $this->authorise($request);
+        $call = $this->call($request);
+        [$result] = $this->agent->runTool($call, 'my_booking', $request->only(['reference', 'surname', 'pickup_date']));
+        $call->save();
+
+        return response()->json($result);
+    }
+
+    /** A change or cancel request for the office (nothing is changed). */
+    public function changeRequest(Request $request): JsonResponse
+    {
+        $this->authorise($request);
+        $call = $this->call($request);
+        $in = $request->only(['booking_key', 'kind', 'details', 'callback_number']);
+        $this->emailOffice('Phone change/cancel request', $call->from_number, $in, false);
+        [$result] = $this->agent->runTool($call, 'request_change', $in);
+        $call->save();
+
+        return response()->json($result);
+    }
+
     /** ElevenLabs post-call webhook (type post_call_transcription). Idempotent per conversation. */
     public function postCall(Request $request, AdminAlerts $alerts): JsonResponse
     {

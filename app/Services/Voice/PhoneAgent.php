@@ -197,8 +197,13 @@ A PASSENGER WHO CANNOT FIND OR REACH THEIR DRIVER (most urgent: deal with it fir
 - Never read out a phone number, a registration or anyone else's booking. If you cannot match the booking after two tries, transfer to a director.
 {$this->lineNote($call)}
 
+QUESTIONS ABOUT AN EXISTING BOOKING
+- For "what time is my pickup", "where am I being collected from", "which car is it", "who is my driver" or "is it paid": call my_booking (the caller ID is checked automatically; otherwise ask for the booking reference and surname, or the surname and the date). Answer only what they asked, in one or two short sentences.
+- The driver's first name is only given close to the day. Never give a phone number or registration.
+- To CHANGE or CANCEL a booking: find it with my_booking, take exactly what they want (new time, address, passengers, or that they want to cancel), confirm the best number, then call request_change. Say the office will confirm it with them shortly and that nothing has changed yet. Never say it is changed or cancelled, and never quote cancellation charges or refunds: the office decides.
+
 HAND OVER OR TAKE A MESSAGE
-- Transfer the call to a director when the caller asks for a person, has a complaint, is asking about an existing booking (other than reaching their driver today), a lost item, a driver, money or a refund, or whenever you are not sure. {$transfer}
+- Transfer the call to a director when the caller asks for a person, has a complaint, a lost item, a problem with a driver, money or a refund, or whenever you are not sure. {$transfer}
 - If you cannot transfer, use take_message (name, best number, the message) and say the team will call back shortly.
 - When the call is finished, say a short goodbye and end the call.
 
@@ -279,6 +284,19 @@ TXT
                 ]]],
             ['name' => 'connect_to_driver', 'description' => 'Put the caller through to the driver of the booking found by find_my_booking. Say you are connecting them first.',
                 'input_schema' => ['type' => 'object', 'properties' => ['booking_key' => ['type' => 'integer']], 'required' => ['booking_key']]],
+            ['name' => 'my_booking', 'description' => 'Look up the caller\'s OWN upcoming booking to answer questions about it (pickup time, where from, vehicle, driver first name close to the day, whether anything is left to pay). Matches on the caller ID automatically, or the booking reference plus surname, or the surname plus the journey date.',
+                'input_schema' => ['type' => 'object', 'properties' => [
+                    'reference' => ['type' => 'string', 'description' => 'Booking reference, e.g. CET-2B85BA'],
+                    'surname' => ['type' => 'string', 'description' => 'Surname of the lead passenger or the person who booked'],
+                    'pickup_date' => ['type' => 'string', 'description' => 'Date of the journey, YYYY-MM-DD'],
+                ]]],
+            ['name' => 'request_change', 'description' => 'Pass a change or cancellation request for a booking found with my_booking to the office. You can NOT change or cancel anything yourself: the office confirms.',
+                'input_schema' => ['type' => 'object', 'properties' => [
+                    'booking_key' => ['type' => 'integer', 'description' => 'From my_booking'],
+                    'kind' => ['type' => 'string', 'enum' => ['change', 'cancel'], 'description' => 'change or cancel'],
+                    'details' => ['type' => 'string', 'description' => 'Exactly what they want changed (new time, address, passengers...) or why they are cancelling'],
+                    'callback_number' => ['type' => 'string', 'description' => 'Best number for the office to confirm on'],
+                ], 'required' => ['booking_key', 'kind', 'details']]],
             ['name' => 'take_message', 'description' => 'Take a message for the team to call back.',
                 'input_schema' => ['type' => 'object', 'properties' => [
                     'name' => ['type' => 'string'], 'callback_number' => ['type' => 'string'], 'message' => ['type' => 'string'],
@@ -327,6 +345,38 @@ TXT
                     $call->say('system', 'Connecting to the driver of #'.$b->id);
 
                     return [['connecting' => true, 'say' => 'Tell the caller you are putting them through to their driver now.'], 'dial_driver'];
+                case 'my_booking':
+                    $found = app(BookingLookup::class)->find($in, $call->from_number);
+                    if (! empty($found['found'])) {
+                        // Only bookings matched on THIS call can be changed or connected.
+                        $keys = array_column($found['bookings'], 'booking_key');
+                        $call->booking_id = $keys[0] ?? $call->booking_id;
+                        $call->say('system', 'Bookings matched: #'.implode(', #', $keys));
+                    }
+
+                    return [$found, 'continue'];
+                case 'request_change':
+                    $matched = collect($call->transcript ?? [])->where('role', 'system')
+                        ->contains(fn ($l) => preg_match('/#'.(int) ($in['booking_key'] ?? 0).'\b/', (string) ($l['text'] ?? '')));
+                    $b = $matched ? \App\Models\Booking::find((int) $in['booking_key']) : null;
+                    if (! $b) {
+                        return [['saved' => false, 'do_instead' => 'Use my_booking first to find their booking.'], 'continue'];
+                    }
+                    $kind = ($in['kind'] ?? '') === 'cancel' ? 'CANCEL' : 'CHANGE';
+                    $ref = $b->external_reference ?: $b->reference;
+                    $call->booking_id = $b->id;
+                    $call->message = $kind.' request for '.$ref.': '.trim((string) ($in['details'] ?? '')).(filled($in['callback_number'] ?? null) ? ' (call back '.$in['callback_number'].')' : '');
+                    $call->needs_action = true;
+                    $call->status = 'message';
+                    $call->say('system', $call->message);
+                    try {
+                        app(\App\Services\Watchdog\AdminAlerts::class)->notifyDirectors('ai_call', '📞 '.ucfirst(strtolower($kind)).' request by phone: '.$ref,
+                            $call->message.' Caller: '.($call->from_number ?: 'unknown').'. Nothing has been changed: confirm with the customer.', 'critical', $b, null);
+                    } catch (\Throwable $e) {
+                        Log::warning('change request alert failed: '.$e->getMessage());
+                    }
+
+                    return [['saved' => true, 'tell_caller' => 'The office will confirm the '.strtolower($kind).' with them shortly. Nothing has changed yet.'], 'continue'];
                 case 'take_message':
                     $call->message = trim(($in['name'] ?? '').' '.($in['callback_number'] ?? '').': '.($in['message'] ?? ''));
                     $call->needs_action = true;

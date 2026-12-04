@@ -627,6 +627,8 @@ Route::post('webhooks/voice-tools/time', [\App\Http\Controllers\Webhooks\VoiceTo
 Route::post('webhooks/voice-tools/quote', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'quote'])->middleware('throttle:300,1')->name('webhooks.voice-tools.quote');
 Route::post('webhooks/voice-tools/booking', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'booking'])->middleware('throttle:120,1')->name('webhooks.voice-tools.booking');
 Route::post('webhooks/voice-tools/message', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'message'])->middleware('throttle:120,1')->name('webhooks.voice-tools.message');
+Route::post('webhooks/voice-tools/my-booking', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'myBooking'])->middleware('throttle:120,1')->name('webhooks.voice-tools.my-booking');
+Route::post('webhooks/voice-tools/change-request', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'changeRequest'])->middleware('throttle:60,1')->name('webhooks.voice-tools.change-request');
 Route::post('webhooks/elevenlabs', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'postCall'])->middleware('throttle:120,1')->name('webhooks.elevenlabs');
 // AI phone agent (Twilio voice; secret in the query string).
 Route::post('webhooks/ai-voice', [\App\Http\Controllers\Webhooks\AiVoiceController::class, 'incoming'])

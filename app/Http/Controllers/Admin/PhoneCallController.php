@@ -51,6 +51,8 @@ class PhoneCallController extends Controller
             $tool('get_quote', 'webhooks.voice-tools.quote', 'Exact price from the company price engine (same as the website). Use before saying ANY price.'),
             $tool('save_booking_request', 'webhooks.voice-tools.booking', 'Save the booking request for the office to confirm. Only after reading it back and the caller said yes.'),
             $tool('take_message', 'webhooks.voice-tools.message', 'Take a message for the team to call back.'),
+            $tool('my_booking', 'webhooks.voice-tools.my-booking', 'Look up the caller\'s own upcoming booking to answer questions about it. Matches on the caller ID, or reference plus surname, or surname plus journey date.'),
+            $tool('request_change', 'webhooks.voice-tools.change-request', 'Pass a change or cancellation request for a booking found with my_booking to the office. Nothing is changed by you.'),
         ];
 
         return view('admin.phone-calls.setup', [
