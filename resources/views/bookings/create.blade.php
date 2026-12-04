@@ -814,6 +814,31 @@
             }
         })();
         (function () {
+            // ✕ on every stop row, outbound and return (4 Dec 2026: a stop couldn't be
+            // removed). Removing the last row just clears it. The price re-quotes.
+            function addX(row) {
+                if (row.querySelector('.stop-x') || !row.querySelector('input[name="via_stops[]"], input[name="return_via_stops[]"]')) return;
+                var x = document.createElement('button');
+                x.type = 'button'; x.className = 'stop-x'; x.textContent = '✕'; x.title = 'Remove this stop';
+                x.setAttribute('aria-label', 'Remove this stop');
+                x.style.cssText = 'flex:0 0 auto;width:40px;height:40px;border:1px solid var(--line,#ddd);border-radius:10px;background:transparent;cursor:pointer;font-size:15px;margin-left:6px';
+                row.appendChild(x);
+            }
+            ['via-stops', 'ret-via-stops'].forEach(function (id) {
+                var box = document.getElementById(id);
+                if (!box) return;
+                box.querySelectorAll('.loc-row').forEach(addX);
+                new MutationObserver(function () { box.querySelectorAll('.loc-row').forEach(addX); }).observe(box, { childList: true });
+                box.addEventListener('click', function (e) {
+                    var x = e.target.closest('.stop-x'); if (!x) return;
+                    var row = x.closest('.loc-row');
+                    var rows = box.querySelectorAll('.loc-row input[name$="via_stops[]"]');
+                    if (rows.length > 1) { row.remove(); } else { var i = row.querySelector('input'); if (i) i.value = ''; }
+                    if (window.CETrequote) window.CETrequote();
+                });
+            });
+        })();
+        (function () {
             // Add via-stop inputs (autocomplete attaches via the shared helper).
             var addBtn = document.getElementById('add-stop');
             var wrap = document.getElementById('via-stops');
