@@ -7,6 +7,7 @@
         &middot; <a href="{{ route('driver.earnings') }}">Earnings</a></p>
 
     {{-- Push notifications opt-in — buzzes the phone when a new job is assigned. --}}
+    @include('driver.partials.background-gps', ['gpsDriver' => auth()->user()])
     <div id="push-banner" class="card" style="display:none;border-left:4px solid #FBBA2A;background:rgba(251,186,42,.08);margin-bottom:16px">
         <strong>🔔 Turn on job alerts</strong>
         <p class="muted" style="margin:4px 0 10px;font-size:13px">Get a notification the moment the office gives you a job — even when the app is closed.</p>

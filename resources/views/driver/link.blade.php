@@ -97,6 +97,9 @@
                 <script src="{{ asset('js/cet-push.js') }}"></script>
             @endif
 
+            @if($booking->driver)
+                @include('driver.partials.background-gps', ['gpsDriver' => $booking->driver])
+            @endif
             @include('driver._job', [
                 'linkMode' => true,
                 'statusUrl' => route('driver.link.status', $token),

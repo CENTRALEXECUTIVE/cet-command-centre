@@ -625,6 +625,8 @@ Route::post('webhooks/sms', [WebhookController::class, 'sms'])
     ->middleware('throttle:120,1')
     ->name('webhooks.sms');
 // AI phone agent, realtime voice (ElevenLabs) tools + post-call transcript.
+// Background GPS from the free Traccar Client app (device id is the signed key).
+Route::match(['get', 'post'], 'webhooks/traccar', [\App\Http\Controllers\Webhooks\TraccarController::class, 'store'])->middleware('throttle:600,1')->name('webhooks.traccar');
 Route::post('webhooks/voice-tools/time', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'time'])->middleware('throttle:300,1')->name('webhooks.voice-tools.time');
 Route::post('webhooks/voice-tools/quote', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'quote'])->middleware('throttle:300,1')->name('webhooks.voice-tools.quote');
 Route::post('webhooks/voice-tools/booking', [\App\Http\Controllers\Webhooks\VoiceToolsController::class, 'booking'])->middleware('throttle:120,1')->name('webhooks.voice-tools.booking');

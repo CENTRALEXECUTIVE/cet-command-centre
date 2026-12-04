@@ -59,6 +59,8 @@ class TrackingController extends Controller
             'latitude' => $position?->latitude,
             'longitude' => $position?->longitude,
             'updated_at' => $position?->captured_at?->toIso8601String(),
+            // "About 12 minutes away · updated 2 min ago" / "last seen near Glossop".
+            'eta' => $live ? app(\App\Services\Tracking\ArrivalEstimate::class)->for($booking, $position) : null,
         ]);
     }
 }

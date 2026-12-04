@@ -22,6 +22,8 @@
             <p class="page-sub">Booking {{ $booking->reference }}</p>
             <p style="font-size:48px;margin:8px 0">{{ $booking->status->isTerminal() ? '🏁' : '🚗' }}</p>
             <span class="badge badge-{{ $booking->status->value }}" id="track-badge">{{ $booking->status->label() }}</span>
+            <p id="track-eta" style="font-size:19px;font-weight:700;margin:14px 0 0" hidden></p>
+            <p id="track-eta-sub" class="hint" style="margin:4px 0 0" hidden></p>
 
             {{-- Only what the customer needs: their own pickup, the vehicle, and
                  the driver's first name. Nothing internal. --}}
@@ -75,6 +77,29 @@
             var msg = document.getElementById('track-message');
             var badge = document.getElementById('track-badge');
 
+            // Arrival time instead of a frozen dot (4 Dec 2026).
+            var etaEl = document.getElementById('track-eta'), etaSub = document.getElementById('track-eta-sub');
+            function ago(m) { return m <= 0 ? 'just now' : (m === 1 ? '1 min ago' : m + ' min ago'); }
+            function eta(data) {
+                var e = data && data.eta;
+                if (!etaEl || !e || data.finished || data.status === 'arrived') { if (etaEl) { etaEl.hidden = true; etaSub.hidden = true; } return; }
+                var main = '', sub = '';
+                if (e.stale) {
+                    main = data.status === 'collected' ? 'On the way to your destination' : 'Your driver is on the way';
+                    sub = 'Last seen' + (e.near ? ' near ' + e.near : '') + ' at ' + e.seen_at + '. The map updates when their signal returns.';
+                } else if (e.eta_minutes) {
+                    var mins = e.eta_minutes === 1 ? 'about 1 minute' : 'about ' + e.eta_minutes + ' minutes';
+                    main = data.status === 'collected' ? 'Arriving at your destination in ' + mins : 'Your driver is ' + mins + ' away';
+                    sub = 'Updated ' + ago(e.age_minutes) + '. Traffic can change this.';
+                } else if (e.age_minutes !== null) {
+                    main = 'Your driver is on the way';
+                    sub = 'Updated ' + ago(e.age_minutes) + '.';
+                }
+                etaEl.textContent = main; etaSub.textContent = sub;
+                etaEl.hidden = !main; etaSub.hidden = !sub;
+                if (e.stale && status) status.textContent = '';
+            }
+
             function poll() {
                 fetch(cfg.dataset.url, { headers: { 'Accept': 'application/json' } })
                     .then(function (r) { return r.json(); })
@@ -90,6 +115,7 @@
                             show(Number(data.latitude), Number(data.longitude),
                                  new Date(data.updated_at).toLocaleTimeString());
                         }
+                        eta(data);
                         // Journey over → hide the map and stop polling.
                         if (data.finished) {
                             if (mapEl) mapEl.style.display = 'none';
