@@ -69,6 +69,7 @@ class UpdateBookingRequest extends FormRequest
             'via_stops.*' => ['nullable', 'string', 'max:500'],
             // The RETURN leg's own stops (directors, 4 Dec 2026: couldn't add a stop to a return).
             'return_via_stops' => ['nullable', 'array', 'max:10'],
+            'return_stops_set' => ['nullable', 'boolean'],
             'return_via_stops.*' => ['nullable', 'string', 'max:500'],
             'flight_number' => ['nullable', 'string', 'max:32'],
             'passengers' => ['required', 'integer', 'min:1', 'max:60'],

@@ -72,7 +72,10 @@ class CustomerEditBookingTest extends TestCase
 
         // Review & apply fills the office form with their changes.
         $this->actingAs($admin)->get(route('bookings.edit', ['booking' => $out, 'customer_change' => 1]))
-            ->assertOk()->assertSee('apply_customer_change', false)->assertSee('Radisson Blu Hotel, Manchester Airport');
+            ->assertOk()->assertSee('apply_customer_change', false)->assertSee('Radisson Blu Hotel, Manchester Airport')
+            // Their £210 + the £10 stop, on the return leg.
+            ->assertSee('name="quoted_price" value="220.00"', false)
+            ->assertSee('value="115.00" placeholder="live quote"', false);
 
         // Handled clears it.
         app(CustomerRequests::class)->markHandled($out, $admin);

@@ -724,7 +724,20 @@ class BookingController extends Controller
             // "Review & apply" on a customer's own edit (4 Dec 2026): their changes go
             // into the form for the office to check, price and save.
             if ($request->boolean('customer_change') && ($proposal = app(\App\Services\CustomerRequests::class)->proposal($booking))) {
-                $values = array_merge($values, (array) ($proposal['values'] ?? []));
+                $proposed = (array) ($proposal['values'] ?? []);
+                $dOut = (float) ($proposed['_delta_out'] ?? 0);
+                $dRet = (float) ($proposed['_delta_ret'] ?? 0);
+                unset($proposed['_delta_out'], $proposed['_delta_ret']);
+                $values = array_merge($values, $proposed);
+                // Their price + only what the change costs, on the leg it belongs to.
+                $money = fn ($v) => number_format(max(0, (float) $v), 2, '.', '');
+                if (($dOut || $dRet) && $values['quoted_price'] !== '') {
+                    $values['quoted_price'] = $money((float) $values['quoted_price'] + $dOut + $dRet);
+                    if (($values['leg_price_return'] ?? '') !== '') {
+                        $values['leg_price_return'] = $money((float) $values['leg_price_return'] + $dRet);
+                        $values['leg_price_out'] = $money((float) ($values['leg_price_out'] ?: 0) + $dOut);
+                    }
+                }
                 foreach (['via_stops', 'return_via_stops'] as $k) {
                     if (isset($values[$k]) && $values[$k] === []) {
                         $values[$k] = [''];

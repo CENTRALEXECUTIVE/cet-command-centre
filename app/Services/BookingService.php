@@ -823,7 +823,9 @@ class BookingService
         if ($isReturn) {
             // The office's own return stops win (4 Dec 2026); otherwise the outbound's, reversed.
             $retVia = array_values(array_filter(array_map('trim', (array) Arr::get($data, 'return_via_stops', []))));
-            $via = $retVia ?: array_reverse($via);
+            // The office form sends its return box as it stands (return_stops_set), so an
+            // emptied box means no stops on the return; other callers keep the old rule.
+            $via = ! empty($data['return_stops_set']) ? $retVia : ($retVia ?: array_reverse($via));
         }
         foreach ($via as $i => $address) {
             $booking->stops()->create([

@@ -57,7 +57,6 @@
                         </div>
                         <button type="button" class="add-stop">+ Add a stop</button>
                     </div>
-                    <p class="hint">Each extra stop is usually £10.</p>
                     <div class="cet-field"><label for="{{ $p }}destination_address">Drop-off address</label>
                         <input id="{{ $p }}destination_address" name="{{ $p }}destination_address" value="{{ old($p.'destination_address', $values[$p.'destination_address']) }}"></div>
                     <div class="two">
@@ -84,7 +83,7 @@
                 <textarea id="note" name="note" rows="3" placeholder="e.g. my colleague is joining us; please drop them at the Radisson first">{{ old('note') }}</textarea></div>
 
             <button class="cet-btn" type="submit">Send my changes to the office</button>
-            <p class="cet-foot">Nothing changes until the office confirms. If the price changes, we’ll tell you before anything is charged.</p>
+            <p class="cet-foot">Nothing changes until the office confirms your changes.</p>
         </form>
     </div>
 </div>

@@ -283,14 +283,19 @@ class CustomerAccountController extends Controller
                     'vat' => false,
                 ]);
 
-                return empty($trip['poa']) && isset($trip['total']) ? (float) $trip['total'] : null;
+                return empty($trip['poa']) && isset($trip['total'])
+                    ? ['total' => (float) $trip['total'], 'out' => (float) ($trip['out']['subtotal'] ?? 0), 'ret' => (float) ($trip['ret']['subtotal'] ?? 0)]
+                    : null;
             };
             // The price they have now (the office's own figure) + only what the change adds.
             $was = round((float) $out->fareAmount() + (float) ($ret?->fareAmount() ?? 0), 2) ?: null;
             $before = $priceOf($now, (int) $out->vehicle_type_id);
             $after = $priceOf(array_merge($now, $values), (int) ($values['vehicle_type_id'] ?? $out->vehicle_type_id));
             if ($was !== null && $before !== null && $after !== null) {
-                $estimate = round(max(0, $was + ($after - $before)), 2);
+                $estimate = round(max(0, $was + ($after['total'] - $before['total'])), 2);
+                // Per leg, so "Review & apply" adds the difference to the right leg's price.
+                $values['_delta_out'] = round($after['out'] - $before['out'], 2);
+                $values['_delta_ret'] = round($after['ret'] - $before['ret'], 2);
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::info('[CustomerEdit] estimate failed: '.$e->getMessage());
@@ -313,12 +318,8 @@ class CustomerAccountController extends Controller
             }
         }
 
-        $priceLine = $estimate !== null && $was !== null && abs($estimate - $was) >= 0.01
-            ? ' The new price would be about £'.number_format($estimate, 2).' (was £'.number_format($was, 2).'); we’ll confirm it.'
-            : '';
-
         return redirect()->route('widget.account')->with('account_status',
-            'Thanks — your changes have been sent to the office. Your booking stays as it was until we confirm.'.$priceLine);
+            'Thanks — your changes have been sent to the office. Your booking stays as it was until we confirm.');
     }
 
     /** Raise a change/cancellation REQUEST on the customer's booking (office acts). */

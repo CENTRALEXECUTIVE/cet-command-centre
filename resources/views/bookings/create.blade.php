@@ -369,6 +369,7 @@
                     {{-- The return's own stops, in the order it drives back (4 Dec 2026). --}}
                     <div class="field" style="margin-top:10px">
                         <label>Return stops <span class="muted">(optional, e.g. drop a second passenger at a hotel)</span></label>
+                        <input type="hidden" name="return_stops_set" value="1">
                         <div id="ret-via-stops">
                             @foreach(array_values(array_filter((array) old('return_via_stops', []), fn ($v) => trim((string) $v) !== '')) ?: [''] as $stop)
                                 <div class="loc-row" style="margin-bottom:8px">
@@ -969,6 +970,22 @@
                 }
             }
             if (journey) { journey.addEventListener('change', toggleJourney); toggleJourney(); }
+            if (journey) journey.addEventListener('change', function () {
+                if (journey.value !== 'return') return;
+                var box = document.getElementById('ret-via-stops'), add = document.getElementById('add-ret-stop');
+                if (!box || !add) return;
+                var has = Array.prototype.some.call(box.querySelectorAll('input[name="return_via_stops[]"]'), function (i) { return i.value.trim(); });
+                if (has) return;
+                var out = [];
+                document.querySelectorAll('input[name="via_stops[]"]').forEach(function (i) { if (i.value.trim()) out.push(i.value.trim()); });
+                out.reverse().forEach(function (v, n) {
+                    var ins = box.querySelectorAll('input[name="return_via_stops[]"]');
+                    var target = n === 0 && ins.length && !ins[0].value.trim() ? ins[0] : null;
+                    if (!target) { add.click(); ins = box.querySelectorAll('input[name="return_via_stops[]"]'); target = ins[ins.length - 1]; }
+                    target.value = v;
+                });
+                if (window.CETrequote) window.CETrequote();
+            });
 
             // ── Airport reactivity ─────────────────────────────────────────────
             // Mirror the customer side: when the pickup/drop-off is an airport, prompt
@@ -1229,10 +1246,12 @@
                     return suit <= c.lug * n && (suit * 1.5 + hand) <= (c.lug * 1.5 + c.hand) * n + 1e-9;
                 }
 
+                // The return is charged for exactly the stops in its own box (the box is
+                // filled with the outbound's stops, reversed, when Return is picked).
                 function retStops(outStops) {
                     var n = 0, rows = document.querySelectorAll('input[name="return_via_stops[]"]');
                     rows.forEach(function (s) { if (s.value.trim()) n++; });
-                    return n > 0 ? n : outStops;
+                    return n;
                 }
                 // Count via stops with an address + read the ticked priced extras.
                 function extras() {
@@ -1296,7 +1315,7 @@
                 // quote so ticking an add-on updates the total automatically. Once the
                 // operator types their own figure it stops tracking (the nudge takes
                 // over) so a negotiated price is never clobbered.
-                var autoPrice = null;
+                var autoPrice = null, lastLive = null, lastLiveVeh = null;
 
                 // Itemised fare for the CHOSEN vehicle: base + surcharge + each extra
                 // = total, so the office sees what makes up the price, not just a figure.
@@ -1311,7 +1330,8 @@
                 var retVehSel = document.getElementById('return_vehicle_type_id');
                 var retPriceEl = document.getElementById('return_leg_price');
                 var retHint = document.getElementById('return-price-hint');
-                var autoReturn = null, lastRetLive = null, lastRetStops = null;
+                var autoReturn = null, lastRetLive = null, lastRetVeh = null;
+                function curRetVeh() { return String((retVehSel && retVehSel.value) || vehSel.value); }
                 function optFor(id) { return lastOptions.filter(function (o) { return String(o.id) === String(id); })[0]; }
                 function legAmount(opt, label) {
                     var a = null;
@@ -1330,11 +1350,11 @@
                     var tracking = isNaN(typed) || (autoReturn != null && Math.abs(typed - autoReturn) < 0.01);
                     var ex = extras();
                     if (tracking && live != null) { retPriceEl.value = live.toFixed(2); autoReturn = live; }
-                    else if (live != null && lastRetLive != null && lastRetStops != null && ex.return_stops !== lastRetStops) {
-                        // The office's own return price stays, plus (or minus) the stop charge.
+                    else if (live != null && lastRetLive != null && lastRetVeh === curRetVeh() && Math.abs(live - lastRetLive) >= 0.01) {
+                        // The office's own return price stays, plus (or minus) what the change costs.
                         retPriceEl.value = Math.max(0, typed + (live - lastRetLive)).toFixed(2);
                     }
-                    if (live != null) { lastRetLive = live; lastRetStops = ex.return_stops; }
+                    if (live != null) { lastRetLive = live; lastRetVeh = curRetVeh(); }
                     if (retHint) {
                         retHint.textContent = live == null ? ''
                             : (tracking ? 'Live quote — type to change' : 'Live quote £' + live.toFixed(2) + ' · using your price');
@@ -1414,7 +1434,13 @@
                         priceEl.value = live.toFixed(2);
                         autoPrice = live;
                         priceEl.dispatchEvent(new Event('input'));
+                    } else if (lastLive != null && lastLiveVeh === String(vehSel.value) && Math.abs(live - lastLive) >= 0.01) {
+                        // Your own price (e.g. on Edit, or a deal) stays, and a change shows at
+                        // once: a stop, extra, address or time adds (or takes off) its difference.
+                        priceEl.value = Math.max(0, typed + (live - lastLive)).toFixed(2);
+                        priceEl.dispatchEvent(new Event('input'));
                     }
+                    lastLive = live; lastLiveVeh = String(vehSel.value);
                 }
 
                 // Nudge when the typed price doesn't match the live full quote for
@@ -1537,6 +1563,10 @@
                 // Reflect the preselected vehicle + grey any that don't fit, on load.
                 selectCard(vehSel.value);
                 applyFit();
+                // Quote straight away when the addresses are already in (Edit, or a form put
+                // back after an error): the cards show prices at once, and the saved price
+                // is the starting point that later changes add to (4 Dec 2026).
+                refresh();
 
                 // Soft confirm on submit if the chosen vehicle is too small for the
                 // party entered — the office can override (it sometimes knows better),
