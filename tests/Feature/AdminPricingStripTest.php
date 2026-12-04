@@ -53,6 +53,17 @@ class AdminPricingStripTest extends TestCase
         $this->assertEqualsWithDelta(125.0, $this->execPrice($twoStops), 0.001); // + 2 × £10
     }
 
+    public function test_a_stop_on_the_return_leg_only_is_charged_on_the_return(): void
+    {
+        $admin = User::factory()->admin()->create();
+        // 4 Dec 2026: a Radisson Blu stop on the return wasn't charged.
+        $options = $this->actingAs($admin)->postJson(route('pricing.strip'), [
+            'pickup' => 'Sheffield S1', 'destination' => 'Manchester Airport',
+            'journey_type' => 'return', 'stops' => 0, 'return_stops' => 1,
+        ])->assertOk()->json('options');
+        $this->assertEqualsWithDelta(220.0, $this->execPrice($options), 0.001); // £105 + £115
+    }
+
     public function test_a_return_with_different_addresses_prices_each_leg_separately(): void
     {
         $admin = User::factory()->admin()->create();

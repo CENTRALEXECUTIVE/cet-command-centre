@@ -48,6 +48,8 @@ class PricingController extends Controller
             'return_pickup' => ['nullable', 'string', 'max:300'],
             'return_destination' => ['nullable', 'string', 'max:300'],
             'stops' => ['nullable', 'integer', 'min:0', 'max:10'],
+            // Stops on the RETURN leg; absent → the return has the outbound's stops.
+            'return_stops' => ['nullable', 'integer', 'min:0', 'max:10'],
             'meet_greet' => ['nullable', 'boolean'],
             'child_seats' => ['nullable', 'integer', 'min:0', 'max:20'],
             'booster_seats' => ['nullable', 'integer', 'min:0', 'max:20'],
@@ -80,6 +82,9 @@ class PricingController extends Controller
         $returnPickup = ! empty($data['return_pickup']) ? $data['return_pickup'] : $data['destination'];
         $outOptions = $options;
         $inOptions = $options;
+        if (isset($data['return_stops'])) {
+            $inOptions['stopovers'] = (int) $data['return_stops'];
+        }
         if ($options['meet_greet']) {
             $outOptions['meet_greet'] = \App\Support\AirportMatcher::isAirport($data['pickup']);
             $inOptions['meet_greet'] = \App\Support\AirportMatcher::isAirport($returnPickup);

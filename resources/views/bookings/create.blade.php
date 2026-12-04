@@ -1183,12 +1183,20 @@
                     return suit <= c.lug * n && (suit * 1.5 + hand) <= (c.lug * 1.5 + c.hand) * n + 1e-9;
                 }
 
+                function retStops(outStops) {
+                    var n = 0, rows = document.querySelectorAll('input[name="return_via_stops[]"]');
+                    rows.forEach(function (s) { if (s.value.trim()) n++; });
+                    return n > 0 ? n : outStops;
+                }
                 // Count via stops with an address + read the ticked priced extras.
                 function extras() {
                     var stops = 0;
                     document.querySelectorAll('input[name="via_stops[]"]').forEach(function (s) { if (s.value.trim()) stops++; });
                     return {
                         stops: stops,
+                        // Return stops price the return leg (4 Dec 2026: a Radisson stop on
+                        // the return wasn't charged). None typed → it mirrors the outbound's.
+                        return_stops: retStops(stops),
                         meet_greet: (document.getElementById('meet_greet') || {}).checked ? 1 : 0,
                         child_seats: num(document.getElementById('child_seats')),
                         booster_seats: num(document.getElementById('booster_seats')),
@@ -1257,7 +1265,7 @@
                 var retVehSel = document.getElementById('return_vehicle_type_id');
                 var retPriceEl = document.getElementById('return_leg_price');
                 var retHint = document.getElementById('return-price-hint');
-                var autoReturn = null;
+                var autoReturn = null, lastRetLive = null, lastRetStops = null;
                 function optFor(id) { return lastOptions.filter(function (o) { return String(o.id) === String(id); })[0]; }
                 function legAmount(opt, label) {
                     var a = null;
@@ -1274,7 +1282,13 @@
                     var live = liveReturn();
                     var typed = parseFloat(retPriceEl.value);
                     var tracking = isNaN(typed) || (autoReturn != null && Math.abs(typed - autoReturn) < 0.01);
+                    var ex = extras();
                     if (tracking && live != null) { retPriceEl.value = live.toFixed(2); autoReturn = live; }
+                    else if (live != null && lastRetLive != null && lastRetStops != null && ex.return_stops !== lastRetStops) {
+                        // The office's own return price stays, plus (or minus) the stop charge.
+                        retPriceEl.value = Math.max(0, typed + (live - lastRetLive)).toFixed(2);
+                    }
+                    if (live != null) { lastRetLive = live; lastRetStops = ex.return_stops; }
                     if (retHint) {
                         retHint.textContent = live == null ? ''
                             : (tracking ? 'Live quote — type to change' : 'Live quote £' + live.toFixed(2) + ' · using your price');
@@ -1439,7 +1453,7 @@
                     var ex = extras();
                     // Re-quote when the journey, time, stops, return route or priced extras
                     // change — including switching to a return, so the price covers both legs.
-                    var key = [p, d, when, journey, returnAt, rp, rd, ex.stops, ex.meet_greet, ex.child_seats, ex.booster_seats, ex.infant_seats, ex.ribbons].join('||');
+                    var key = [p, d, when, journey, returnAt, rp, rd, ex.stops, ex.return_stops, ex.meet_greet, ex.child_seats, ex.booster_seats, ex.infant_seats, ex.ribbons].join('||');
                     if (key === lastKey) return;
                     lastKey = key;
                     var body = { pickup: p, destination: d, pickup_at: when, journey_type: journey, return_pickup_at: returnAt, return_pickup: rp, return_destination: rd };
@@ -1461,6 +1475,11 @@
                 priceInputs.forEach(function (el) { if (!el) return; el.addEventListener('change', function () { clearTimeout(timer); timer = setTimeout(refresh, 300); }); el.addEventListener('blur', refresh); });
                 // Exposed so a dynamically-added via stop can trigger a re-quote too.
                 window.CETrequote = function () { clearTimeout(timer); timer = setTimeout(refresh, 300); };
+                // Stops added on the fly (outbound or return) re-quote too.
+                document.addEventListener('change', function (e) {
+                    var n = e.target && e.target.name;
+                    if (n === 'via_stops[]' || n === 'return_via_stops[]') window.CETrequote();
+                });
                 // Passengers / luggage change only the FIT, not the price.
                 [paxEl, suitEl, handEl, vehSel].forEach(function (el) { if (el) el.addEventListener('change', applyFit); });
                 // More vehicles = more seats and the price × vehicles.
