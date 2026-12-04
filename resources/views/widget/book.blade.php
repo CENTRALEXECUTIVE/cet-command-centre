@@ -136,6 +136,7 @@
         .cet-stop-row .pin { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:14px; pointer-events:none; }
         .cet-stop-row input { flex:1; padding-left:38px; }
         .cet-stop-mv { color:#0b0b0c !important; width:34px !important; }
+        #b-stops .cet-stop-row:only-child .cet-stop-mv, #b-ret-stops .cet-stop-row:only-child .cet-stop-mv { display:none; }
         .cet-stop-x { flex:0 0 auto; width:40px; height:44px; border:1px solid var(--line); border-radius:11px; background:#fff; color:var(--err,#c02626); font-size:16px; font-weight:800; cursor:pointer; }
         .cet-addstop { border:1px dashed var(--line); background:var(--cream,#fbfaf6); border-radius:11px; padding:10px 14px; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink,#111); }
         .cet-addstop:disabled { opacity:.5; cursor:default; }
@@ -1264,17 +1265,14 @@
 
             // ↑ ↓ to put the stops in the order they're driven (directors, 4 Dec 2026).
             function cetStopArrows(row, after) {
-                [['↑', -1, 'Move stop up'], ['↓', 1, 'Move stop down']].forEach(function (d) {
-                    var b = document.createElement('button'); b.type = 'button'; b.className = 'cet-stop-x cet-stop-mv';
-                    b.textContent = d[0]; b.setAttribute('aria-label', d[2]); b.title = d[2];
-                    b.addEventListener('click', function () {
-                        var sib = d[1] < 0 ? row.previousElementSibling : row.nextElementSibling;
-                        if (!sib) return;
-                        if (d[1] < 0) row.parentNode.insertBefore(row, sib); else row.parentNode.insertBefore(sib, row);
-                        if (after) after();
-                    });
-                    row.appendChild(b);
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'cet-stop-x cet-stop-mv';
+                b.textContent = '⇅'; b.setAttribute('aria-label', 'Change the order of this stop'); b.title = 'Change the order';
+                b.addEventListener('click', function () {
+                    var prev = row.previousElementSibling, next = row.nextElementSibling;
+                    if (prev) row.parentNode.insertBefore(row, prev); else if (next) row.parentNode.insertBefore(next, row);
+                    if (after) after();
                 });
+                row.appendChild(b);
             }
 
             // "Add a stop" — via points on the main page. Each is a Google-autocomplete

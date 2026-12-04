@@ -822,34 +822,41 @@
                 var x = document.createElement('button');
                 x.type = 'button'; x.className = 'stop-x'; x.textContent = '✕'; x.title = 'Remove this stop';
                 x.setAttribute('aria-label', 'Remove this stop');
-                x.style.cssText = 'flex:0 0 auto;width:40px;height:40px;border:1px solid var(--line,#ddd);border-radius:10px;background:transparent;cursor:pointer;font-size:15px;margin-left:6px';
+                x.style.cssText = 'flex:0 0 32px;width:32px;height:32px;padding:0;border:1px solid var(--line,#ddd);border-radius:8px;background:transparent;cursor:pointer;font-size:13px;margin-left:4px';
                 row.appendChild(x);
-                [['↑', 'up', 'Move stop up'], ['↓', 'down', 'Move stop down']].forEach(function (d) {
-                    var b = document.createElement('button');
-                    b.type = 'button'; b.className = 'stop-mv'; b.dataset.dir = d[1]; b.textContent = d[0];
-                    b.title = d[2]; b.setAttribute('aria-label', d[2]);
-                    b.style.cssText = x.style.cssText;
-                    row.insertBefore(b, x);
-                });
+                // ONE move button (directors): first stop moves down, any other moves up.
+                var b = document.createElement('button');
+                b.type = 'button'; b.className = 'stop-mv'; b.textContent = '⇅';
+                b.title = 'Change the order'; b.setAttribute('aria-label', 'Change the order of this stop');
+                b.style.cssText = x.style.cssText;
+                row.insertBefore(b, x);
+                syncMv(row.parentNode);
+            }
+            // Only show ⇅ when there are 2+ stops.
+            function syncMv(box) {
+                if (!box) return;
+                var rows = Array.prototype.filter.call(box.querySelectorAll('.loc-row'), function (r) { return r.querySelector('input[name$="via_stops[]"]'); });
+                rows.forEach(function (r) { var m = r.querySelector('.stop-mv'); if (m) m.style.display = rows.length > 1 ? '' : 'none'; });
             }
             ['via-stops', 'ret-via-stops'].forEach(function (id) {
                 var box = document.getElementById(id);
                 if (!box) return;
                 box.querySelectorAll('.loc-row').forEach(addX);
-                new MutationObserver(function () { box.querySelectorAll('.loc-row').forEach(addX); }).observe(box, { childList: true });
+                new MutationObserver(function () { box.querySelectorAll('.loc-row').forEach(addX); syncMv(box); }).observe(box, { childList: true });
                 box.addEventListener('click', function (e) {
                     var mv = e.target.closest('.stop-mv');
                     if (mv) {
                         var r = mv.closest('.loc-row'), isStop = function (n) { return n && n.querySelector && n.querySelector('input[name$="via_stops[]"]'); };
-                        var sib = mv.dataset.dir === 'up' ? r.previousElementSibling : r.nextElementSibling;
-                        if (!isStop(sib)) return;
-                        if (mv.dataset.dir === 'up') r.parentNode.insertBefore(r, sib); else r.parentNode.insertBefore(sib, r);
+                        var prev = r.previousElementSibling;
+                        if (isStop(prev)) { r.parentNode.insertBefore(r, prev); }
+                        else if (isStop(r.nextElementSibling)) { r.parentNode.insertBefore(r.nextElementSibling, r); }
                         return;
                     }
                     var x = e.target.closest('.stop-x'); if (!x) return;
                     var row = x.closest('.loc-row');
                     var rows = box.querySelectorAll('.loc-row input[name$="via_stops[]"]');
                     if (rows.length > 1) { row.remove(); } else { var i = row.querySelector('input'); if (i) i.value = ''; }
+                    syncMv(box);
                     if (window.CETrequote) window.CETrequote();
                 });
             });
@@ -1548,9 +1555,13 @@
                 // Exposed so a dynamically-added via stop can trigger a re-quote too.
                 window.CETrequote = function () { clearTimeout(timer); timer = setTimeout(refresh, 300); };
                 // Stops added on the fly (outbound or return) re-quote too.
-                document.addEventListener('change', function (e) {
-                    var n = e.target && e.target.name;
-                    if (n === 'via_stops[]' || n === 'return_via_stops[]') window.CETrequote();
+                // Capture phase: a pick from the address list fires a NON-bubbling change
+                // (4 Dec 2026: a return stop picked from the list never re-priced).
+                ['change', 'blur'].forEach(function (t) {
+                    document.addEventListener(t, function (e) {
+                        var n = e.target && e.target.name;
+                        if (n === 'via_stops[]' || n === 'return_via_stops[]') window.CETrequote();
+                    }, true);
                 });
                 // Passengers / luggage change only the FIT, not the price.
                 [paxEl, suitEl, handEl, vehSel].forEach(function (el) { if (el) el.addEventListener('change', applyFit); });
