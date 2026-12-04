@@ -88,4 +88,23 @@ class BookerByEmailPassengerPhoneTest extends TestCase
         $this->assertMatchesRegularExpression('/Name:<\/td>\s*<td[^>]*>Claire Green/', $html);
         $this->assertMatchesRegularExpression('/Lead passenger:<\/td>\s*<td[^>]*>Guillaume Woringer/', $html);
     }
+
+    public function test_a_customer_signed_in_on_a_merged_record_books_as_the_live_one(): void
+    {
+        $this->seed(VehicleTypeSeeder::class);
+        $live = Customer::create(['name' => 'Claire Green', 'email' => 'cgreen@jeldwen.com']);
+        $old = Customer::create(['name' => 'Claire Green (merged into #'.$live->id.')', 'phone' => null]);
+        $this->assertSame($live->id, $old->canonical()->id);
+
+        $this->withSession([\App\Http\Controllers\Widget\CustomerAccountController::SESSION_KEY => $old->id])
+            ->post(route('widget.book.store'), [
+                'pickup_address' => 'Unit 3A Bessemer Park, Sheffield', 'pickup_postcode' => 'S9 1DZ',
+                'destination_address' => 'Manchester Airport T2', 'destination_postcode' => 'M90 5PR',
+                'pickup_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
+                'vehicle_type_id' => VehicleType::where('slug', 'executive')->value('id'), 'passengers' => 1,
+                'customer_name' => 'Claire Green', 'customer_email' => 'cgreen@jeldwen.com', 'payment_method' => 'card',
+            ])->assertOk();
+
+        $this->assertSame($live->id, Booking::firstWhere('source', 'web')->customer_id);
+    }
 }

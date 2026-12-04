@@ -561,8 +561,8 @@ class BookingService
         }
         if ($phone) {
             // Same number in any stored format (07…, +447…, "07700 900123").
-            $customer = Customer::where('phone', $phone)->first()
-                ?? Customer::whereIn('phone', \App\Support\Phone::variants($phone))->first();
+            $customer = (Customer::where('phone', $phone)->first()
+                ?? Customer::whereIn('phone', \App\Support\Phone::variants($phone))->first())?->canonical();
         }
         // Booking for someone else on THEIR number (Laura books for Matt, Matt's
         // mobile): the number belongs to a different person, so file it under the

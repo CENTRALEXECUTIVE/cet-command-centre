@@ -44,8 +44,12 @@ class CustomerMerger
                 if (! $keep->corporate_account_id && $o->corporate_account_id) {
                     $keep->corporate_account_id = $o->corporate_account_id;
                 }
+                // Their website login moves to the kept record (it'd be lost with the email).
+                if (\App\Models\Customer::passwordLoginAvailable() && filled($o->getRawOriginal('password')) && blank($keep->getRawOriginal('password'))) {
+                    \Illuminate\Support\Facades\DB::table('customers')->where('id', $keep->id)->update(['password' => $o->getRawOriginal('password')]);
+                }
                 // Kept (never deleted) but retired, so nothing matches it again.
-                $o->forceFill(['email' => null, 'name' => mb_substr($o->name.' (merged into #'.$keep->id.')', 0, 120)])->save();
+                $o->forceFill(['email' => null, 'phone' => null, 'name' => mb_substr($o->name.' (merged into #'.$keep->id.')', 0, 120)])->save();
             }
             if ($clearPhone && filled($keep->phone)) {
                 foreach (Booking::where('customer_id', $keep->id)->get() as $b) {

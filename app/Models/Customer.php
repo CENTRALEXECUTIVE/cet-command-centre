@@ -72,6 +72,25 @@ class Customer extends Model
      * existing customer is ever changed from an anonymous booking.
      */
     /**
+     * A merged (retired) record points at the record that replaced it (its name ends
+     * "(merged into #N)", CustomerMerger). Follow it so a signed-in customer or a phone
+     * match always lands on the live record (Claire Green, 4 Dec 2026).
+     */
+    public function canonical(): self
+    {
+        $c = $this;
+        for ($i = 0; $i < 3 && preg_match('/\(merged into #(\d+)\)/', (string) $c->name, $m); $i++) {
+            $next = static::find((int) $m[1]);
+            if (! $next || $next->id === $c->id) {
+                break;
+            }
+            $c = $next;
+        }
+
+        return $c;
+    }
+
+    /**
      * The ONE record for this email when duplicates exist (directors, 2 Dec 2026: Claire
      * Green had two records, credit on one): money on account first, then most bookings,
      * then newest. Case-insensitive.
@@ -106,7 +125,7 @@ class Customer extends Model
         // isn't on file always makes a separate customer record.
         if ($phone && $emailKey === '' && $found = (static::where('phone', $phone)->first()
             ?? static::whereIn('phone', \App\Support\Phone::variants($phone))->first())) { // any stored format
-            return $found;
+            return $found->canonical();
         }
 
         return static::create(['name' => $name, 'phone' => $phone, 'email' => $email]);

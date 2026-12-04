@@ -123,6 +123,10 @@ class BookingWidgetController extends Controller
         // for a business account, unlock the "Account" payment option on load.
         $me = ($sid = $request->session()->get(CustomerAccountController::SESSION_KEY))
             ? Customer::find($sid) : null;
+        // A merged record hands over to the live one (and the session follows).
+        if ($me && ($me = $me->canonical())->id !== (int) $sid) {
+            $request->session()->put(CustomerAccountController::SESSION_KEY, $me->id);
+        }
         $meAccount = $me ? $this->resolveAccountFor($me) : null;
 
         return response()
@@ -766,6 +770,10 @@ class BookingWidgetController extends Controller
         // account can bill on account. Guests fall back to find-or-create.
         $sessionCustomer = ($sid = $request->session()->get(CustomerAccountController::SESSION_KEY))
             ? Customer::find($sid) : null;
+        // A merged record hands over to the live one (and the session follows).
+        if ($sessionCustomer && ($sessionCustomer = $sessionCustomer->canonical())->id !== (int) $sid) {
+            $request->session()->put(CustomerAccountController::SESSION_KEY, $sessionCustomer->id);
+        }
         $customer = $sessionCustomer ?: $this->resolveCustomer($data);
         $typedContact = $customer->typedPhoneIfDifferent($data['customer_phone'] ?? null);
 
