@@ -14,8 +14,7 @@
         .two { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
         .stop-row { display:flex; gap:8px; margin-bottom:8px; }
         .stop-row input { flex:1; }
-        .stop-row:only-child .stop-mv { display:none; }
-        .stop-x { flex:0 0 auto; width:36px; border:1px solid var(--line); border-radius:12px; background:var(--cream); cursor:pointer; font-size:16px; }
+                .stop-x { flex:0 0 auto; width:36px; border:1px solid var(--line); border-radius:12px; background:var(--cream); cursor:pointer; font-size:16px; }
         .add-stop { background:none; border:1px dashed var(--gold-deep); color:var(--gold-deep); border-radius:12px; padding:9px 14px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px; }
         .hint { font-size:12.5px; color:var(--muted); margin:-4px 0 12px; }
     </style>
@@ -107,6 +106,11 @@
             if (t.classList.contains('stop-mv')) {
                 if (r.previousElementSibling) wrap.insertBefore(r, r.previousElementSibling);
                 else if (r.nextElementSibling) wrap.insertBefore(r.nextElementSibling, r);
+                else {
+                    // One stop: swap it with the drop-off (stop first, or drop-off first).
+                    var d = leg.querySelector('input[name$="destination_address"]'), i = r.querySelector('input');
+                    if (d) { var v = d.value; d.value = i.value; i.value = v; }
+                }
             } else if (t.classList.contains('stop-x')) { r.remove(); }
         });
     });

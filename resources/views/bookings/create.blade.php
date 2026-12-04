@@ -827,16 +827,34 @@
                 // ONE move button (directors): first stop moves down, any other moves up.
                 var b = document.createElement('button');
                 b.type = 'button'; b.className = 'stop-mv'; b.textContent = '⇅';
-                b.title = 'Change the order'; b.setAttribute('aria-label', 'Change the order of this stop');
+                b.title = 'Change the order (one stop: swap with the drop-off)'; b.setAttribute('aria-label', 'Change the order of this stop');
                 b.style.cssText = x.style.cssText;
                 row.insertBefore(b, x);
                 syncMv(row.parentNode);
             }
-            // Only show ⇅ when there are 2+ stops.
+            // ⇅ shows on any stop with an address. One stop: it swaps with the drop-off
+            // (stop first, or drop-off first). Two or more: it reorders the stops.
             function syncMv(box) {
                 if (!box) return;
-                var rows = Array.prototype.filter.call(box.querySelectorAll('.loc-row'), function (r) { return r.querySelector('input[name$="via_stops[]"]'); });
-                rows.forEach(function (r) { var m = r.querySelector('.stop-mv'); if (m) m.style.display = rows.length > 1 ? '' : 'none'; });
+                box.querySelectorAll('.loc-row').forEach(function (r) {
+                    var m = r.querySelector('.stop-mv'), i = r.querySelector('input[name$="via_stops[]"]');
+                    if (m && i) m.style.display = i.value.trim() ? '' : 'none';
+                });
+            }
+            ['input', 'change'].forEach(function (t) {
+                document.addEventListener(t, function (e) {
+                    var n = e.target && e.target.name;
+                    if (n === 'via_stops[]' || n === 'return_via_stops[]') syncMv(e.target.closest('#via-stops, #ret-via-stops'));
+                }, true);
+            });
+            function swapWithDropoff(input, isReturn) {
+                var dest = document.getElementById(isReturn ? 'return_destination_address' : 'destination_address');
+                var pc = document.getElementById(isReturn ? 'return_destination_postcode' : 'destination_postcode');
+                if (!dest) return;
+                var stop = input.value, drop = dest.value;
+                dest.value = stop; input.value = drop;
+                if (pc) { var m = stop.match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i); pc.value = m ? m[1].toUpperCase() : ''; }
+                [dest, input].forEach(function (el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
             }
             ['via-stops', 'ret-via-stops'].forEach(function (id) {
                 var box = document.getElementById(id);
@@ -849,7 +867,9 @@
                         var r = mv.closest('.loc-row'), isStop = function (n) { return n && n.querySelector && n.querySelector('input[name$="via_stops[]"]'); };
                         var prev = r.previousElementSibling;
                         if (isStop(prev)) { r.parentNode.insertBefore(r, prev); }
-                        else if (isStop(r.nextElementSibling)) { r.parentNode.insertBefore(r.nextElementSibling, r); }
+                        else if (isStop(r.nextElementSibling) && r.nextElementSibling.querySelector('input').value.trim()) { r.parentNode.insertBefore(r.nextElementSibling, r); }
+                        else { swapWithDropoff(r.querySelector('input'), id === 'ret-via-stops'); }
+                        if (window.CETrequote) window.CETrequote();
                         return;
                     }
                     var x = e.target.closest('.stop-x'); if (!x) return;

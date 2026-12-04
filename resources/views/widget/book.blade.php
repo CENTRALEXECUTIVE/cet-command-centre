@@ -136,7 +136,6 @@
         .cet-stop-row .pin { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:14px; pointer-events:none; }
         .cet-stop-row input { flex:1; padding-left:38px; }
         .cet-stop-mv { color:#0b0b0c !important; width:34px !important; }
-        #b-stops .cet-stop-row:only-child .cet-stop-mv, #b-ret-stops .cet-stop-row:only-child .cet-stop-mv { display:none; }
         .cet-stop-x { flex:0 0 auto; width:40px; height:44px; border:1px solid var(--line); border-radius:11px; background:#fff; color:var(--err,#c02626); font-size:16px; font-weight:800; cursor:pointer; }
         .cet-addstop { border:1px dashed var(--line); background:var(--cream,#fbfaf6); border-radius:11px; padding:10px 14px; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink,#111); }
         .cet-addstop:disabled { opacity:.5; cursor:default; }
@@ -1270,6 +1269,13 @@
                 b.addEventListener('click', function () {
                     var prev = row.previousElementSibling, next = row.nextElementSibling;
                     if (prev) row.parentNode.insertBefore(row, prev); else if (next) row.parentNode.insertBefore(next, row);
+                    else {
+                        // One stop: swap it with the drop-off (stop first, or drop-off first).
+                        var d = document.getElementById(row.closest('#b-ret-stops') ? 'b-return-dropoff' : 'b-dropoff'), i = row.querySelector('input');
+                        var dpc = row.closest('#b-ret-stops') ? null : document.getElementById('b-dropoff-pc');
+                        if (d && i && dpc) { var pm = i.value.match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i); dpc.value = pm ? pm[1].toUpperCase() : ''; }
+                        if (d && i) { var v = d.value; d.value = i.value; i.value = v; [d, i].forEach(function (el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }); }
+                    }
                     if (after) after();
                 });
                 row.appendChild(b);
