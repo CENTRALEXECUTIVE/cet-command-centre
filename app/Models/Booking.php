@@ -4489,6 +4489,75 @@ class Booking extends Model
         return $others->push($this)->unique('id')->sortByDesc('created_at')->values();
     }
 
+    /**
+     * The COMPLETE rotation order for this route (directors, 4 Dec 2026: jobs were
+     * missing because only addresses containing "(MAN)" were matched, and the list
+     * stopped at 12). Every live executive job on the same route that came in over
+     * the last $days days, outbound AND return legs, newest first, each with:
+     *   did   — who is on the job;
+     *   turn  — whose turn it was MEANT to be: the rotation log (an "advance" records
+     *           whose turn it was, a "substitution" records the original), a return leg
+     *           follows its outbound, and a job with no log continues the Abdi/Maj
+     *           alternation from the job before it;
+     *   why   — a short plain-English reason.
+     *
+     * @return \Illuminate\Support\Collection<int, array{booking: self, did: ?\App\Models\User, turn: ?\App\Models\User, why: string, ok: ?bool}>
+     */
+    public function rotationOrder(int $days = 120, int $limit = 40): \Illuminate\Support\Collection
+    {
+        $key = $this->routeGroupKey();
+        $since = now()->subDays($days);
+        $rows = static::query()
+            ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
+            ->where(fn ($w) => $w->where('created_at', '>=', $since)->orWhere('id', $this->id))
+            ->whereHas('vehicleType', fn ($v) => $v->where('affects_rotation', true))
+            ->with(['driver.driverProfile', 'vehicleType', 'rotationLogs.fromDriver.driverProfile', 'rotationLogs.toDriver.driverProfile'])
+            ->orderBy('created_at')->orderBy('id')
+            ->get()
+            ->filter(fn (self $b) => $b->routeGroupKey() === $key)
+            ->values();
+
+        $drivers = app(\App\Services\RotationService::class)->order()->values();
+        $other = function (?\App\Models\User $u) use ($drivers) {
+            // Same rule as the engine (RotationService::otherRotationDriver).
+            return $u ? $drivers->firstWhere('id', '!=', $u->id) : null;
+        };
+
+        $byId = $rows->keyBy('id');
+        // Strict Abdi/Maj alternation, one pointer per car type (as RotationState keeps
+        // it per airport × vehicle type). Old rotation logs sometimes hold from/to the
+        // wrong way round, so the expected order is REPLAYED, not read from them.
+        $lastTurn = [];
+        $out = [];
+        foreach ($rows as $b) {
+            $vt = (int) $b->vehicle_type_id;
+            $linked = $b->linked_booking_id ? ($byId[$b->linked_booking_id] ?? static::with('driver.driverProfile')->find($b->linked_booking_id)) : null;
+            $kept = $b->rotationLogs->contains(fn ($l) => in_array($l->reason, ['paired_return_no_advance', 'paired_same_driver', 'same_customer_continuity'], true));
+
+            if ($b->is_return_leg && $linked) {
+                $turn = $linked->driver;
+                $why = 'return leg: same driver as the outbound';
+            } elseif ($kept) {
+                $turn = $b->driver;
+                $why = 'kept the same driver (linked leg / same customer)';
+            } elseif (isset($lastTurn[$vt])) {
+                $turn = $other($lastTurn[$vt]) ?? $b->driver;
+                $why = 'next in the Abdi/Maj order';
+                $lastTurn[$vt] = $turn;
+            } else {
+                $turn = $b->driver; // the first job in the window sets the starting point
+                $why = 'start of this list';
+                if ($turn) {
+                    $lastTurn[$vt] = $turn;
+                }
+            }
+            $out[] = ['booking' => $b, 'did' => $b->driver, 'turn' => $turn, 'why' => $why,
+                'ok' => ($turn && $b->driver) ? $turn->id === $b->driver->id : null];
+        }
+
+        return collect($out)->reverse()->take($limit)->values();
+    }
+
     /** True when this is a free-roam (non-fixed, hourly/roaming) job, not a transfer. */
     public function isFreeRoam(): bool
     {

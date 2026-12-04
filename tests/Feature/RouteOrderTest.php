@@ -226,9 +226,9 @@ class RouteOrderTest extends TestCase
         $res = $this->actingAs($admin)->get(route('bookings.show', $current))->assertOk();
         $res->assertSee('Free-roam job (distance priced)'); // classified as free-roam
         $res->assertSee('CET-ROAM1');                        // the previous free-roam job is listed
-        // Anchored on the allocated driver (Abdi): MAJ is shown as UP NEXT, not as
-        // whose turn it was — and the old "did it {next-up}" wording is gone.
-        $res->assertSee('MAJ up next');
-        $res->assertDontSee('did it');
+        // 4 Dec 2026: the list shows who DID it and whose TURN it was (replayed
+        // Abdi/Maj order): Abdi first, so Maj's turn next, and Maj did it.
+        $res->assertSee('next in the Abdi/Maj order');
+        $res->assertDontSee('⚠ out of turn');
     }
 }

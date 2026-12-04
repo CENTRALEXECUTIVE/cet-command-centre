@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- 4 Dec 2026: Booking page rotation order is now COMPLETE (Booking::rotationOrder): every live executive job on the route in the last 120 days, outbound AND return, matched by the address (not only "(MAN)"), newest first, up to 40. Shows Did it (driver on the job) and Turn (replayed strict Abdi/Maj order per car type; return legs follow the outbound) with ⚠ out of turn. Old logs with swapped from/to are no longer trusted for "whose turn". Test: RotationOrderCompleteTest.
 - 3 Dec 2026: Research round 2: Fellowes UK HQ (Doncaster iPort) and Symphony Group (Barnsley) added to batch K (loader 2026_12_03_000003). LinkedIn target list for big firms with no published email: docs/growth/sales/linkedin-targets-dec-2026.md.
 - 3 Dec 2026: Directors: missing pickup postcode = ADMIN marker only (banner on the booking page). No customer email notice, no ask-buttons.
 - 3 Dec 2026: Missing pickup postcode is asked for afterwards: a yellow "Pickup postcode needed" box in the customer confirmation email, and an office banner on the booking page with Ask for postcode (WhatsApp / SMS, manual). Booking::pickupPostcodeMissing. Test: PickupPostcodeAskTest.

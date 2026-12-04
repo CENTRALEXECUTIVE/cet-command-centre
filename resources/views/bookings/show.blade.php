@@ -2951,7 +2951,7 @@
     @if(auth()->user()->isAdmin())
         @php
             $onRotation = $booking->onDriverRotation();
-            $routeSeq = $onRotation ? $booking->routeSequence(rotationOnly: true) : collect();
+            $routeSeq = $onRotation ? $booking->rotationOrder() : collect();
             $jobType = $booking->jobTypeLabel();
         @endphp
         <style>
@@ -3031,28 +3031,24 @@
                     };
                 @endphp
                 @if($onRotation && $routeSeq->count() >= 1)
-                    <p class="hint" style="margin:0 0 10px">The running order for these executive <strong>{{ $routeLabel }}</strong> jobs — newest that came through at the top. The <strong>Driver</strong> column is who did the job (who it's allocated to); the line under it is whose turn it was on the rotation. This job is highlighted. Change a driver here if the order's wrong.</p>
-                    <table class="rot-check">
-                        <thead><tr><th>Came in</th><th>Job</th><th>Driver · whose turn</th></tr></thead>
+                    <p class="hint" style="margin:0 0 10px">The complete running order for executive <strong>{{ $routeLabel }}</strong> jobs (outbound and return), newest first, last 120 days. <strong>Did it</strong> is who's on the job; <strong>Turn</strong> is whose turn it was meant to be. ⚠ marks a job done out of turn. This job is highlighted.</p>
+                    <table class="rot-check" style="width:100%;font-size:13px">
+                        <thead><tr><th>Came in</th><th>Job</th><th>Did it</th><th>Turn</th></tr></thead>
                         <tbody>
-                        @foreach($routeSeq as $r)
+                        @foreach($routeSeq as $row)
                             @php
+                                $r = $row['booking'];
                                 $isThis = $r->id === $booking->id;
+                                $nm = fn ($u) => $u ? ($u->driverProfile?->callsign ?: $u->name) : '—';
                             @endphp
-                            <tr @if($isThis) style="background:rgba(251,186,42,.14);font-weight:700" @endif>
-                                <td data-label="Came in" style="white-space:nowrap;font-size:13px">{{ $r->created_at?->format('D d M, H:i') }}</td>
-                                <td data-label="Job" style="font-size:13px">
+                            <tr @if($isThis) style="background:rgba(251,186,42,.14);font-weight:700" @elseif($row['ok'] === false) style="background:rgba(179,32,32,.06)" @endif>
+                                <td data-label="Came in" style="white-space:nowrap">{{ $r->created_at?->timezone(config('app.timezone'))->format('D d M, H:i') }}</td>
+                                <td data-label="Job">
                                     @if($isThis)➡ {{ $r->reference }}@else<a href="{{ route('bookings.show', $r) }}" class="mono">{{ $r->reference }}</a>@endif
-                                    <span class="muted">· {{ \Illuminate\Support\Str::limit($r->displayName(), 16) }}</span>
+                                    <span class="muted">· {{ \Illuminate\Support\Str::limit($r->displayName(), 16) }}{{ $r->is_return_leg ? ' · return' : '' }}</span>
                                 </td>
-                                <td data-label="Driver · whose turn">
-                                    <strong>{{ $r->assignedDriverLabel() }}</strong>
-                                    {{-- The newest log reflects how the CURRENT driver got the job
-                                         (a later substitution wins over the first allocation). --}}
-                                    @php $turn = $r->rotationLogs->sortByDesc('id')->first(); @endphp
-                                    @if($turn)
-                                        <div class="hint" style="font-size:11.5px;margin-top:2px">🔁 {{ $logPhrase($turn, $r->driver) }}</div>
-                                    @endif
+                                <td data-label="Did it">
+                                    <strong>{{ $nm($row['did']) }}</strong>
                                     @if(! $r->status->isTerminal() && $allocatableDrivers->isNotEmpty())
                                         <form method="POST" action="{{ route('despatch.reassign', $r) }}" style="margin:2px 0 0">
                                             @csrf
@@ -3064,6 +3060,11 @@
                                             </select>
                                         </form>
                                     @endif
+                                </td>
+                                <td data-label="Turn">
+                                    {{ $nm($row['turn']) }}
+                                    @if($row['ok'] === true)<span style="color:#1f7a44">✓</span>@elseif($row['ok'] === false)<span style="color:#b32020;font-weight:700">⚠ out of turn</span>@endif
+                                    <div class="hint" style="font-size:11.5px;margin-top:2px">{{ $row['why'] }}</div>
                                 </td>
                             </tr>
                         @endforeach
