@@ -145,7 +145,7 @@
 
     <form method="POST" action="{{ route('public.book.store') }}" class="panel" id="bookForm">
         @csrf
-        <div class="hp"><label>Company<input type="text" name="company" tabindex="-1" autocomplete="off"></label></div>
+        {{-- Anti-spam trap. NOT called "company": browsers autofilled that with the customer's company and real bookings were thrown away (JELD-WEN, 4 Dec 2026). --}}<div class="hp" aria-hidden="true"><label>Leave this blank<input type="text" name="cet_hp_note" tabindex="-1" autocomplete="new-password" value=""></label></div>
 
         {{-- Step 1 — itinerary --}}
         <div class="sec-title"><span class="n">1</span> Your journey</div>

@@ -453,7 +453,10 @@ Hard-won from live incidents. Each has a regression test; keep them green.
   wrong is saved and flagged in `meta['passed_through']`; EVERY other check (notice period,
   flight details, VAT details, cash on a return, full name) stays as it was. **An email is ALWAYS required on a
   website booking** (directors, 2 Dec 2026): it's how confirmations, prices and pay links reach
-  the customer (a phone-only booking, CET-34EEF9, couldn't be sent anything). A press that saves
+  the customer (a phone-only booking, CET-34EEF9, couldn't be sent anything). **The anti-spam trap box NEVER discards a booking** (4 Dec 2026: it was named
+  "company", browsers autofilled it with JELD-WEN and real bookings vanished behind a fake
+  "request received"). It's now `cet_hp_note`, and a filled trap only flags the booking
+  (`meta['possible_spam']`). A press that saves
   nothing or crashes → critical alert + office email (`UnsavedBookingBackup`). A test
   customer books through the real form every 15 min and after each deploy, fully rolled
   back (`cet:booking-health-check`). Nothing a customer does goes unrecorded: browser-side

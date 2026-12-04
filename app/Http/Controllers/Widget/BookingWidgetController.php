@@ -398,9 +398,16 @@ class BookingWidgetController extends Controller
             // none found here means something went wrong — and the backup below fires.
             $b = Booking::where('source', 'web')->where('created_at', '>=', $started)->where('is_return_leg', false)->latest('id')->first();
             if (\App\Support\UnsavedBookingBackup::isSpam($request)) {
-                \App\Models\BookingAttempt::record('widget', 'spam', $request);
+                if (! $b) {
+                    \App\Models\BookingAttempt::record('widget', 'spam', $request);
 
-                return $response;
+                    return $response;
+                }
+                // Saved like any booking; just marked so the office can glance at it.
+                foreach (array_filter([$b, $b->linked_booking_id ? Booking::find($b->linked_booking_id) : null]) as $leg) {
+                    $leg->forceFill(['meta' => array_merge($leg->meta ?? [], ['possible_spam' => true,
+                        'passed_through' => array_values(array_merge((array) ($leg->meta['passed_through'] ?? []), ['Hidden anti-spam box was filled: check it is a real customer']))])])->save();
+                }
             }
             \App\Models\BookingAttempt::record('widget', $b ? (! empty($b->meta['quote_request']) ? 'quote_request' : 'booked') : 'submitted', $request,
                 $b ? ['booking_id' => $b->id, 'reference' => $b->reference, 'details' => ['price' => $b->quoted_price, 'vehicle' => $b->vehicleType?->name]] : []);
@@ -424,11 +431,8 @@ class BookingWidgetController extends Controller
 
     private function storeBooking(Request $request): \Illuminate\Http\Response
     {
-        // Anti-spam honeypot: a hidden field real users never fill.
-        if (filled($request->input('company'))) {
-            return response()->view('widget.book', ['vehicleTypes' => collect(), 'done' => true])
-                ->header('Content-Security-Policy', $this->frameAncestors());
-        }
+        // Anti-spam trap: NEVER throws a booking away any more (a LOST booking is far worse
+        // than a junk one). A filled trap only flags the booking for the office (store()).
 
         // Minimum notice: no online booking within N hours of now (office-only below that).
         $minLeadHours = (int) config('cet.public_min_lead_hours', 8);

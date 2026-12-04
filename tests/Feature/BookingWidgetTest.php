@@ -471,19 +471,25 @@ class BookingWidgetTest extends TestCase
         $this->assertStringContainsString('Return journey', $html);
     }
 
-    public function test_the_honeypot_blocks_spam_bookings(): void
+    // 4 Dec 2026 (JELD-WEN): browsers autofill a field called "company" with the customer's
+    // company. That used to silently discard real bookings. It's now ignored entirely.
+    public function test_an_autofilled_company_box_never_loses_the_booking(): void
     {
         $executive = VehicleType::where('slug', 'executive')->first();
 
         $this->post(route('widget.book.store'), [
-            'company' => 'spammer ltd', // honeypot filled
-            'pickup_address' => 'A', 'destination_address' => 'B',
-            'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
+            'company' => 'JELD-WEN', // what Chrome autofilled
+            'pickup_address' => 'Unit 3A Bessemer Park, Sheffield', 'pickup_postcode' => 'S9 1DZ',
+            'destination_address' => 'Manchester Airport T2', 'destination_postcode' => 'M90 5PR',
+            'pickup_at' => now()->addDays(3)->format('Y-m-d\TH:i'),
             'vehicle_type_id' => $executive->id, 'passengers' => 1,
-            'customer_name' => 'Bot', 'customer_email' => 'guest@example.com', 'customer_phone' => '07000000000',
+            'customer_name' => 'Claire Green', 'customer_email' => 'claire@example.com', 'customer_phone' => '07700900123',
         ])->assertOk();
 
-        $this->assertSame(0, \App\Models\Booking::count());
+        $b = \App\Models\Booking::first();
+        $this->assertNotNull($b, 'the booking is saved');
+        $this->assertEmpty($b->meta['possible_spam'] ?? null);
+        $this->get(route('widget.book'))->assertDontSee('name="company"', false)->assertSee('name="cet_hp_note"', false);
     }
 
     public function test_mark_fare_paid_is_idempotent(): void

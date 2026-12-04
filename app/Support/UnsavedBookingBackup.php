@@ -15,7 +15,9 @@ class UnsavedBookingBackup
 {
     public static function isSpam(Request $request): bool
     {
-        return filled($request->input('company'));
+        // The trap box was renamed from "company" (browsers autofilled it with the
+        // customer's company name, 4 Dec 2026). The old name is ignored.
+        return filled($request->input('cet_hp_note'));
     }
 
     public static function send(Request $request, string $why): void

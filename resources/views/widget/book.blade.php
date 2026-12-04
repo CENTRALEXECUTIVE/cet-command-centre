@@ -535,7 +535,7 @@
                 <form id="cet-book" action="{{ route('widget.book.store') }}" method="POST" autocomplete="off">
                     <input type="hidden" name="submission_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
                     @csrf
-                    <div class="cet-hp"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></div>
+                    {{-- Anti-spam trap. NOT called "company": browsers autofilled that with the customer's company and real bookings were thrown away (JELD-WEN, 4 Dec 2026). --}}<div class="cet-hp" aria-hidden="true"><label>Leave this blank<input type="text" name="cet_hp_note" tabindex="-1" autocomplete="new-password" value=""></label></div>
                     {{-- Google Ads / analytics attribution carried from the landing URL. --}}
                     @foreach(($marketing ?? []) as $mName => $mVal)
                         <input type="hidden" name="{{ $mName }}" value="{{ $mVal }}">

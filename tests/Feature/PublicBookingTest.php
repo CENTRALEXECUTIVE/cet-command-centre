@@ -139,14 +139,15 @@ class PublicBookingTest extends TestCase
         $this->assertStringContainsString('S1 2HH', Booking::latest('id')->first()->pickup_address);
     }
 
-    public function test_the_honeypot_silently_drops_bots(): void
+    public function test_the_trap_box_never_drops_a_booking(): void
     {
         $exec = VehicleType::where('slug', 'executive')->firstOrFail();
 
-        $this->post(route('public.book.store'), $this->payload($exec->id, ['company' => 'spam ltd']))
-            ->assertRedirect(route('public.book'));
-
-        $this->assertSame(0, Booking::count());
+        // An autofilled "company" is ignored; a filled trap box saves and flags.
+        $this->post(route('public.book.store'), $this->payload($exec->id, ['company' => 'JELD-WEN']));
+        $this->assertSame(1, Booking::where('is_return_leg', false)->count());
+        $this->post(route('public.book.store'), $this->payload($exec->id, ['cet_hp_note' => 'bot']));
+        $this->assertTrue((bool) (Booking::latest('id')->first()->meta['possible_spam'] ?? false));
     }
 
     public function test_a_booking_within_the_minimum_notice_is_rejected(): void

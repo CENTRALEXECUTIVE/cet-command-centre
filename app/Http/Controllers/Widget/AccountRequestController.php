@@ -42,7 +42,7 @@ class AccountRequestController extends Controller
     public function store(Request $request): \Illuminate\Http\Response
     {
         // Honeypot.
-        if (filled($request->input('company'))) {
+        if (filled($request->input('cet_hp_note'))) {
             return response()->view('widget.open-account', ['done' => true])
                 ->header('Content-Security-Policy', $this->frameAncestors());
         }

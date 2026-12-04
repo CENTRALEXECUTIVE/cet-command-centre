@@ -112,9 +112,16 @@ class PublicBookingController extends Controller
             $response = $this->storeBooking($request);
             $b = \App\Models\Booking::where('source', 'web')->where('created_at', '>=', $started)->latest('id')->first();
             if (\App\Support\UnsavedBookingBackup::isSpam($request)) {
-                \App\Models\BookingAttempt::record('book', 'spam', $request);
+                if (! $b) {
+                    \App\Models\BookingAttempt::record('book', 'spam', $request);
 
-                return $response;
+                    return $response;
+                }
+                // Saved like any booking; just marked so the office can glance at it.
+                foreach (array_filter([$b, $b->linked_booking_id ? \App\Models\Booking::find($b->linked_booking_id) : null]) as $leg) {
+                    $leg->forceFill(['meta' => array_merge($leg->meta ?? [], ['possible_spam' => true,
+                        'passed_through' => array_values(array_merge((array) ($leg->meta['passed_through'] ?? []), ['Hidden anti-spam box was filled: check it is a real customer']))])])->save();
+                }
             }
             // Sent back with a message to fix (e.g. an invalid discount code) = refused, not lost.
             if (! $b && $request->hasSession() && $request->session()->has('errors')) {
@@ -143,10 +150,8 @@ class PublicBookingController extends Controller
 
     private function storeBooking(Request $request): RedirectResponse
     {
-        // Honeypot: a hidden field real customers never fill.
-        if (filled($request->input('company'))) {
-            return redirect()->route('public.book')->with('booked', 'thanks');
-        }
+        // Anti-spam trap: NEVER throws a booking away any more (a LOST booking is far worse
+        // than a junk one). A filled trap only flags the booking for the office (store()).
 
         // Minimum notice: no online booking within N hours of now (office-only below that).
         $minLeadHours = (int) config('cet.public_min_lead_hours', 8);

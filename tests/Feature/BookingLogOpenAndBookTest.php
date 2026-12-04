@@ -121,14 +121,17 @@ class BookingLogOpenAndBookTest extends TestCase
         $this->assertSame(1, \App\Models\WatchdogEvent::where('severity', 'critical')->where('title', 'like', '%NOT saved%')->count());
     }
 
-    public function test_a_spam_bot_never_triggers_the_backup_alert(): void
+    public function test_a_filled_trap_box_still_saves_the_booking_and_flags_it(): void
     {
+        // 4 Dec 2026 (JELD-WEN): a filled trap box used to throw the booking away while the
+        // customer saw "request received". Now it's saved and flagged, never lost.
         $this->seed(VehicleTypeSeeder::class);
         \Illuminate\Support\Facades\Mail::fake();
-        $this->post(route('widget.book.store'), $this->base(['company' => 'bot-filled']))->assertOk();
+        $this->post(route('widget.book.store'), $this->base(['cet_hp_note' => 'bot-filled']))->assertOk();
         $this->assertSame(0, \App\Models\WatchdogEvent::where('title', 'like', '%NOT saved%')->count());
-        $this->assertSame('spam', BookingAttempt::latest('id')->first()->outcome);
-        $this->assertSame(0, Booking::count());
+        $b = Booking::where('is_return_leg', false)->first();
+        $this->assertNotNull($b);
+        $this->assertTrue((bool) ($b->meta['possible_spam'] ?? false));
     }
 
     public function test_a_crash_on_the_booking_form_alerts_and_emails_the_office(): void

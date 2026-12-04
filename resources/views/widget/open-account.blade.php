@@ -86,7 +86,7 @@
 
             <form method="POST" action="{{ route('widget.open-account.store') }}" autocomplete="off">
                 @csrf
-                <div class="hp"><label>Company<input name="company" tabindex="-1" autocomplete="off"></label></div>
+                {{-- Anti-spam trap. NOT called "company": browsers autofilled that with the customer's company and real bookings were thrown away (JELD-WEN, 4 Dec 2026). --}}<div class="hp" aria-hidden="true"><label>Leave this blank<input type="text" name="cet_hp_note" tabindex="-1" autocomplete="new-password" value=""></label></div>
                 <input type="hidden" name="account_type" id="account_type" value="personal">
 
                 {{-- PERSONAL --}}
