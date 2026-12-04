@@ -268,7 +268,10 @@
         retGrid.querySelectorAll('.veh-card[data-id]').forEach(function (c) {
             if (!c.dataset.id) return;
             var n = Math.max(1, g('vehicle_count'));
-            var fits = pax <= +c.dataset.capPax * n && lug <= +c.dataset.capLug * n && hand <= +c.dataset.capHand * n;
+            // Same rule as the outbound cards: a suitcase = 1.5 cabin bags, so spare suitcase
+            // room holds cabin bags (Executive 2+2 takes 3 carry-ons, 4 Dec 2026).
+            var capLug = +c.dataset.capLug * n, capHand = +c.dataset.capHand * n;
+            var fits = pax <= +c.dataset.capPax * n && lug <= capLug && (lug * 1.5 + hand) <= capLug * 1.5 + capHand + 1e-9;
             c.classList.toggle('unfit', !fits);
         });
     }

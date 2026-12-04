@@ -360,6 +360,19 @@
                             </div>
                         </div>
                     </div>
+                    {{-- The return's own stops, in the order it drives back (4 Dec 2026). --}}
+                    <div class="field" style="margin-top:10px">
+                        <label>Return stops <span class="muted">(optional, e.g. drop a second passenger at a hotel)</span></label>
+                        <div id="ret-via-stops">
+                            @foreach(array_values(array_filter((array) old('return_via_stops', []), fn ($v) => trim((string) $v) !== '')) ?: [''] as $stop)
+                                <div class="loc-row" style="margin-bottom:8px">
+                                    <span class="pin via">•</span>
+                                    <div class="grow"><input name="return_via_stops[]" value="{{ $stop }}" data-places autocomplete="off" placeholder="Add a stop on the return"></div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <button type="button" class="btn btn-ghost" id="add-ret-stop" style="padding:6px 14px;font-size:13px">+ Add stop</button>
+                    </div>
                     {{-- The return leg's own vehicle + price (ETO-style): defaults to the
                          outbound vehicle and the live quote for the return route; change
                          either, or type your own return price. --}}
@@ -820,6 +833,23 @@
                     // (the strip only wired the stops present at load otherwise).
                     input.addEventListener('change', function () { if (window.CETrequote) window.CETrequote(); });
                     input.addEventListener('blur', function () { if (window.CETrequote) window.CETrequote(); });
+                });
+            }
+            // Return stops: same rows as the outbound's, named return_via_stops[].
+            var addRet = document.getElementById('add-ret-stop');
+            var retWrap = document.getElementById('ret-via-stops');
+            if (addRet && retWrap) {
+                addRet.addEventListener('click', function () {
+                    var row = document.createElement('div');
+                    row.className = 'loc-row'; row.style.marginBottom = '8px';
+                    var pin = document.createElement('span'); pin.className = 'pin via'; pin.textContent = '•';
+                    var grow = document.createElement('div'); grow.className = 'grow';
+                    var input = document.createElement('input');
+                    input.name = 'return_via_stops[]'; input.placeholder = 'Add a stop on the return';
+                    input.setAttribute('data-places', ''); input.setAttribute('autocomplete', 'off');
+                    grow.appendChild(input); row.appendChild(pin); row.appendChild(grow); retWrap.appendChild(row);
+                    if (window.CETattachPlaces) window.CETattachPlaces(input);
+                    input.focus();
                 });
             }
             // Show the return field for returns, the hours field for hourly hire,

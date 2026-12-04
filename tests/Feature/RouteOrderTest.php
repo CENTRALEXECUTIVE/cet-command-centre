@@ -228,7 +228,6 @@ class RouteOrderTest extends TestCase
         $res->assertSee('CET-ROAM1');                        // the previous free-roam job is listed
         // 4 Dec 2026: the list shows who DID it and whose TURN it was (replayed
         // Abdi/Maj order): Abdi first, so Maj's turn next, and Maj did it.
-        $res->assertSee('next in the Abdi/Maj order');
-        $res->assertDontSee('⚠ out of turn');
+        $res->assertDontSee('out of turn'); // 4 Dec 2026: turn markers removed
     }
 }

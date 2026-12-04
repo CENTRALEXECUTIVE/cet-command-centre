@@ -207,15 +207,40 @@ class DespatchController extends Controller
             ]);
         }
 
+        $oldDriverId = $booking->driver_id;
+        $this->assignTo($booking, $driver, $request->user(), $from);
+
+        // The return leg follows its outbound (directors, 4 Dec 2026: "the Guillaume job is
+        // mine, so obviously the return is mine as well"). Only when the return was on the
+        // same driver as before (or nobody), so a deliberately different return is kept.
+        $alsoReturn = '';
+        if (! $booking->is_return_leg && $booking->linked_booking_id
+            && ($ret = Booking::find($booking->linked_booking_id)) && ! $ret->status->isTerminal()
+            && ($ret->driver_id === null || (int) $ret->driver_id === (int) $oldDriverId)
+            && (int) $ret->driver_id !== (int) $driver->id) {
+            $this->assignTo($ret, $driver, $request->user(), $ret->driver?->name ?? 'unassigned');
+            $ret->fresh()->lockDriverChoice();
+            $alsoReturn = ' The return '.$ret->reference.' moved too.';
+        }
+
+        // A human chose this driver — lock it against the calendar-tag reconcile.
+        $booking->fresh()->lockDriverChoice();
+
+        return back()->with('status', "{$booking->reference} reassigned to {$driver->name}.{$alsoReturn}");
+    }
+
+    /** Put $driver on $booking: allocate from the pool, or swap mid-flow keeping its status. */
+    private function assignTo(Booking $booking, User $driver, User $by, string $from): void
+    {
         if ($booking->status === BookingStatus::Pending) {
             // From the pool this is just a normal allocation.
-            $this->status->allocateDriver($booking, $driver, $request->user());
+            $this->status->allocateDriver($booking, $driver, $by);
         } else {
             // Mid-flow swap: keep the job's current status, change the person.
             $booking->statusHistory()->create([
                 'from_status' => $booking->status->value,
                 'to_status' => $booking->status->value,
-                'changed_by' => $request->user()->id,
+                'changed_by' => $by->id,
                 'note' => "Reassigned from {$from} to {$driver->name}",
                 'created_at' => now(),
             ]);
@@ -241,10 +266,6 @@ class DespatchController extends Controller
             }
         }
 
-        // A human chose this driver — lock it against the calendar-tag reconcile.
-        $booking->fresh()->lockDriverChoice();
-
-        return back()->with('status', "{$booking->reference} reassigned to {$driver->name}.");
     }
 
     /** @return Collection<int, User> */

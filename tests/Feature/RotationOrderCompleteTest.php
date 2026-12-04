@@ -60,7 +60,7 @@ class RotationOrderCompleteTest extends TestCase
         $this->assertFalse($wrongRow['ok']);
 
         $html = $this->actingAs(User::factory()->admin()->create())->get(route('bookings.show', $wrong))->assertOk()->getContent();
-        $this->assertStringContainsString('⚠ out of turn', $html);
+        $this->assertStringNotContainsString('out of turn', $html, 'directors: no turn markers');
         if ($d = getenv('CET_SHOT_DIR')) { file_put_contents($d.'/rot.html', $html); }
         $this->assertStringContainsString($jobs[0]->reference, $html);
     }

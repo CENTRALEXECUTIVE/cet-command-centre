@@ -67,6 +67,9 @@ class UpdateBookingRequest extends FormRequest
             'heard_about' => ['nullable', 'in:'.implode(',', array_keys(\App\Models\Booking::HEARD_ABOUT))],
             'via_stops' => ['nullable', 'array', 'max:10'],
             'via_stops.*' => ['nullable', 'string', 'max:500'],
+            // The RETURN leg's own stops (directors, 4 Dec 2026: couldn't add a stop to a return).
+            'return_via_stops' => ['nullable', 'array', 'max:10'],
+            'return_via_stops.*' => ['nullable', 'string', 'max:500'],
             'flight_number' => ['nullable', 'string', 'max:32'],
             'passengers' => ['required', 'integer', 'min:1', 'max:60'],
             'luggage' => ['nullable', 'integer', 'min:0', 'max:30'],

@@ -764,6 +764,7 @@ class BookingController extends Controller
             'return_passengers' => $r['passengers'],
             'return_suitcases' => $r['suitcases'],
             'return_hand_luggage' => $r['hand_luggage'],
+            'return_via_stops' => $ret->viaStops() ?: [''],
             'return_vehicle_type_id' => (string) $r['vehicle_type_id'] !== (string) $o['vehicle_type_id'] ? $r['vehicle_type_id'] : '',
             // The price box is the TRIP total; each leg keeps its own share.
             'quoted_price' => ($outFare !== null || $retFare !== null) ? number_format(($outFare ?? 0) + ($retFare ?? 0), 2, '.', '') : '',
@@ -830,9 +831,13 @@ class BookingController extends Controller
         if (! $airport($pickup)) {
             $retData['meet_greet'] = null;
         }
+        // The return's OWN stops (4 Dec 2026). They used to be wiped / overwritten with
+        // the outbound's on every save, so a return stop could never be added.
+        $retData['via_stops'] = array_key_exists('return_via_stops', $data)
+            ? array_values(array_filter(array_map('trim', (array) $data['return_via_stops'])))
+            : ($ret ? $ret->viaStops() : []);
         if (! $ret) {
-            // A brand-new return: no stops, waiting or deposit carried over.
-            $retData['via_stops'] = [];
+            // A brand-new return: no waiting or deposit carried over.
             $retData['waiting'] = null;
             $retData['deposit_amount'] = null;
             $retData['deposit_paid'] = null;

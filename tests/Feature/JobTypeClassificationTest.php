@@ -102,6 +102,6 @@ class JobTypeClassificationTest extends TestCase
 
         $this->actingAs($admin)->get(route('bookings.show', $booking))->assertOk()
             ->assertSee('running order', false)
-            ->assertSee('whose turn', false);
+            ->assertDontSee('out of turn', false); // 4 Dec 2026: turn markers removed
     }
 }

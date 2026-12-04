@@ -821,7 +821,9 @@ class BookingService
         // only, so the return was billed for a stop the driver never saw.
         $via = array_values(array_filter(Arr::get($data, 'via_stops', []) ?? []));
         if ($isReturn) {
-            $via = array_reverse($via);
+            // The office's own return stops win (4 Dec 2026); otherwise the outbound's, reversed.
+            $retVia = array_values(array_filter(array_map('trim', (array) Arr::get($data, 'return_via_stops', []))));
+            $via = $retVia ?: array_reverse($via);
         }
         foreach ($via as $i => $address) {
             $booking->stops()->create([
