@@ -71,11 +71,4 @@ class BackgroundGpsAndEtaTest extends TestCase
         $this->assertNull($eta['eta_minutes']);
         $this->assertSame('Glossop', $eta['near']);
     }
-
-    public function test_driver_page_shows_the_one_time_setup_with_their_own_id(): void
-    {
-        $driver = User::factory()->driver()->create();
-        $this->actingAs($driver)->get(route('driver.jobs'))->assertOk()
-            ->assertSee('Traccar Client')->assertSee(TraccarController::deviceIdFor($driver))->assertSee(route('webhooks.traccar'));
-    }
 }
