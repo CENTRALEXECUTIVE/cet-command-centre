@@ -48,4 +48,18 @@ class UnpaidBookingMarkerTest extends TestCase
         $this->assertNull($this->job(['status' => 'complete'])->unpaidCardAmount());
         $this->assertNull($this->job(['quoted_price' => null])->unpaidCardAmount());
     }
+
+    public function test_a_paid_job_whose_price_went_up_shows_the_balance_not_not_paid(): void
+    {
+        // Claire, 4 Dec 2026: paid £105, then a £10 stop was added.
+        $b = $this->job(['payment_status' => 'paid']);
+        $b->payments()->create(['method' => 'card', 'amount' => 105, 'status' => 'paid', 'paid_at' => now()]);
+        $b->forceFill(['quoted_price' => 115])->save();
+        $b = $b->fresh();
+        $this->assertEqualsWithDelta(10.0, (float) $b->unpaidCardAmount(), 0.01);
+
+        $this->actingAs(User::factory()->admin()->create())->get(route('bookings.show', $b))->assertOk()
+            ->assertSee('BALANCE OWED: £10.00')->assertSee('Paid £105.00 of £115.00')
+            ->assertSee('#email-payment-request', false)->assertDontSee('NOT PAID:');
+    }
 }

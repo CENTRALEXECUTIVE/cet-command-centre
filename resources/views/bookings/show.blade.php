@@ -97,13 +97,32 @@
     @endif
 
     {{-- 🛑 NOT PAID (directors, 4 Dec 2026): a card job with money still owed must never
-         be carried out by accident. Big, red, at the top of the page. --}}
-    @if(auth()->user()->isAdmin() && ($unpaidDue = $booking->unpaidCardAmount()))
-        @php $unpaidTrip = $booking->tripAmountDue(); @endphp
+         be carried out by accident. Big, red, at the top of the page. A trip that's
+         part-paid (e.g. a stop added after payment) shows the BALANCE instead, and the
+         button goes to the leg that owes it. --}}
+    @php
+        $unpaidTrip = auth()->user()->isAdmin() ? $booking->tripAmountDue() : ['total' => 0, 'legs' => []];
+        $tripLegs = $booking->tripBookings()->isNotEmpty() ? $booking->tripBookings() : collect([$booking]);
+        $owesCard = auth()->user()->isAdmin() && $tripLegs->contains(fn ($l) => $l->unpaidCardAmount());
+        $tripTotal = round($tripLegs->sum(fn ($l) => (float) ($l->amountPayable() ?? 0)), 2);
+        $tripPaid = round(max(0, $tripTotal - $unpaidTrip['total']), 2);
+        $owingLeg = count($unpaidTrip['legs']) === 1 ? $tripLegs->first(fn ($l) => ($l->external_reference ?: $l->reference) === $unpaidTrip['legs'][0]['ref']) : null;
+        // A part-paid leg (a balance after a change) is asked through "Email payment
+        // request" (charges just what's owed); an unpaid one through the card link.
+        $payHref = count($unpaidTrip['legs']) > 1 ? '#full-journey-payment'
+            : (($owingLeg && $owingLeg->id !== $booking->id) ? route('bookings.show', $owingLeg) : '').($tripPaid > 0.009 ? '#email-payment-request' : '#resend-payment-link');
+    @endphp
+    @if($owesCard && $unpaidTrip['total'] > 0.009 && $tripPaid > 0.009)
+        <div class="card" style="border:3px solid #c77700;background:#fff4e0;margin-bottom:16px">
+            <div style="font-size:20px;font-weight:900;color:#8a4b00">💷 BALANCE OWED: £{{ number_format($unpaidTrip['total'], 2) }}</div>
+            <div style="margin-top:4px;color:#6b4300">Paid £{{ number_format($tripPaid, 2) }} of £{{ number_format($tripTotal, 2) }}@if($owingLeg && count($tripLegs) > 1) · owed on the {{ $owingLeg->is_return_leg ? 'return' : 'outbound' }} ({{ $owingLeg->external_reference ?: $owingLeg->reference }})@endif. The price went up after they paid (e.g. a stop or change). Send them a payment link for the difference.</div>
+            <a href="{{ $payHref }}" class="btn" style="margin-top:10px;background:#c77700;color:#fff;padding:8px 16px">💳 Request £{{ number_format($unpaidTrip['total'], 2) }}</a>
+        </div>
+    @elseif($owesCard && $unpaidTrip['total'] > 0.009)
         <div class="card" style="border:3px solid #b32020;background:#fdecec;margin-bottom:16px">
-            <div style="font-size:20px;font-weight:900;color:#8f1f1f">🛑 NOT PAID: £{{ number_format(count($unpaidTrip['legs']) > 1 ? $unpaidTrip['total'] : $unpaidDue, 2) }} owed{{ count($unpaidTrip['legs']) > 1 ? ' for the whole trip' : '' }}</div>
+            <div style="font-size:20px;font-weight:900;color:#8f1f1f">🛑 NOT PAID: £{{ number_format($unpaidTrip['total'], 2) }} owed{{ count($unpaidTrip['legs']) > 1 ? ' for the whole trip' : '' }}</div>
             <div style="margin-top:4px;color:#7a2a2a">Don't carry out this job until it's paid. Send the payment request below, or take payment before the driver sets off.</div>
-            <a href="#{{ count($unpaidTrip['legs']) > 1 ? 'full-journey-payment' : 'resend-payment-link' }}" class="btn" style="margin-top:10px;background:#b32020;color:#fff;padding:8px 16px">💳 Request payment</a>
+            <a href="{{ $payHref }}" class="btn" style="margin-top:10px;background:#b32020;color:#fff;padding:8px 16px">💳 Request payment</a>
         </div>
     @endif
 
@@ -2203,7 +2222,7 @@
                  Not when the journey is paid and only an extra charge is owed — that
                  email is a booking confirmation; the charge goes from its own line. --}}
             @if(($amountDue ?? 0) > 0.009 && ! ($booking->fareIsPaid() && $extrasDue > 0.009))
-                <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+                <div id="email-payment-request" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
                     <a href="{{ route('bookings.confirmation-email.preview', $booking) }}" target="_blank" rel="noopener"
                        class="btn btn-light" style="padding:10px 16px"
                        title="See exactly what the customer's confirmation email will look like — nothing is sent">👁 Preview email</a>
