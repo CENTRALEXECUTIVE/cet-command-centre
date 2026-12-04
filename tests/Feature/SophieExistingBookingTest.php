@@ -75,7 +75,7 @@ class SophieExistingBookingTest extends TestCase
         $this->assertTrue($call->needs_action);
         $this->assertStringContainsString('CHANGE request for CET-SOPH01: Pickup at 07:00 instead', $call->message);
         $this->assertSame('06:30', $b->fresh()->pickup_at->format('H:i'), 'nothing changed');
-        $this->assertTrue(WatchdogEvent::where('event_type', 'ai_call')->where('severity', 'critical')->exists());
+        $this->assertTrue(WatchdogEvent::where('event_type', 'customer_request')->where('severity', 'critical')->exists());
     }
 
     public function test_the_prompt_and_setup_page_include_the_new_tools(): void

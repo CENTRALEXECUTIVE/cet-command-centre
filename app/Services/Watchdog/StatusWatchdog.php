@@ -136,6 +136,12 @@ class StatusWatchdog
         $sent += $this->remindersPass();
         $sent += $this->newBookingRepeatsPass();
         $sent += $this->awaitingPaymentPass();
+        // Customer change/cancel requests: re-alert until an admin taps Handled.
+        try {
+            $sent += app(\App\Services\CustomerRequests::class)->remindOpen();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[watchdog] customer request reminders failed: '.$e->getMessage());
+        }
 
         return $sent;
     }

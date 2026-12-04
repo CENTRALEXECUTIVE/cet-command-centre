@@ -146,24 +146,11 @@ class CustomerAccountController extends Controller
 
         $name = $booking->customer?->name ?? 'A customer';
         $what = $data['type'] === 'cancel' ? 'cancellation' : 'change';
-        $when = $booking->pickup_at?->format('D d M, H:i');
-        $body = $name.' requested a '.$what.' on '.$booking->reference.' ('.$when.')'
-            .(filled($data['message'] ?? null) ? ': '.$data['message'] : '').'. Handle it in the app.';
+        $when = $booking->pickup_at?->copy()->timezone(config('app.timezone'))->format('D d M, H:i');
 
-        \App\Models\WatchdogEvent::log('web_booking', 'Customer '.$what.' request — '.$booking->reference, 'warning', $booking);
-        $this->adminAlerts->notify('web_booking', '✏️ Customer '.$what.' request — '.$name, $body, 'warning', $booking);
-
-        // Time-sensitive — email the office too, not just push, so a cancel/change
-        // is never missed. Best-effort; a mail failure must not block the request.
-        if ($ops = config('cet.ops_email')) {
-            try {
-                \Illuminate\Support\Facades\Mail::to($ops)->send(
-                    new \App\Mail\CustomerRequestMail($booking, $data['type'], $data['message'] ?? null)
-                );
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('[CustomerRequest] office email failed: '.$e->getMessage());
-            }
-        }
+        // Never missed (directors, 4 Dec 2026): critical push to every admin, repeated
+        // until handled, office email, red banner on the booking.
+        app(\App\Services\CustomerRequests::class)->record($booking, $data['type'], $data['message'] ?? null, 'account');
 
         // Acknowledge to the customer so they know it reached us.
         if ($email = $booking->customer?->email) {
@@ -178,15 +165,6 @@ class CustomerAccountController extends Controller
                 \Illuminate\Support\Facades\Log::warning('[CustomerRequest] customer ack failed: '.$e->getMessage());
             }
         }
-
-        // Record it on the booking so the office sees it on the booking page too.
-        $booking->forceFill(['meta' => array_merge($booking->meta ?? [], [
-            'customer_requests' => array_merge($booking->meta['customer_requests'] ?? [], [[
-                'type' => $data['type'],
-                'message' => $data['message'] ?? null,
-                'at' => now()->toIso8601String(),
-            ]]),
-        ])])->save();
 
         return back()->with('account_status', 'Thanks — we’ve sent your '.$what.' request to the office. We’ll be in touch to confirm.');
     }

@@ -223,6 +223,7 @@
                             <div class="bk-side">
                                 <span class="badge badge-{{ $b->statusKey() }}">{{ $b->statusLabel() }}</span>
                                 @if($b->unpaidCardAmount())<span class="badge" style="background:#b32020;color:#fff;font-weight:800" title="Card job not paid yet: don't carry it out until it's paid">🛑 UNPAID £{{ number_format($b->unpaidCardAmount(), 0) }}</span>@endif
+                                @if(app(\App\Services\CustomerRequests::class)->open($b))<span class="badge" style="background:#b32020;color:#fff;font-weight:800" title="Customer asked for a change or cancellation: open the booking">✏️ CUSTOMER REQUEST</span>@endif
                                 @if($b->driverSettledByCustomer() && $b->driverPay() !== null)
                                     <span class="badge" style="background:#1f7a44;color:#fff" title="Cash job — the driver collected the cash from the customer, so the business owes nothing. Nothing to pay.">💷 Cash — settled with driver</span>
                                 @elseif($b->driverFullyPaid())

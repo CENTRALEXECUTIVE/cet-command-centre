@@ -78,6 +78,7 @@
                 @forelse($jobs as $b)
                     <div class="job-card s-{{ $b->status->value }}">
                         @if($b->unpaidCardAmount())<div style="background:#b32020;color:#fff;font-weight:800;border-radius:6px;padding:4px 8px;margin-bottom:6px;font-size:13px">🛑 UNPAID £{{ number_format($b->unpaidCardAmount(), 0) }}: don't carry out until paid</div>@endif
+                        @if(app(\App\Services\CustomerRequests::class)->open($b))<div style="background:#b32020;color:#fff;font-weight:800;border-radius:6px;padding:4px 8px;margin-bottom:6px;font-size:13px">✏️ Customer change/cancel request: open the booking</div>@endif
                         <div class="time">{{ $b->pickup_at->format('H:i') }}
                             <a href="{{ route('bookings.show', $b) }}" class="ref" title="Open booking">{{ $b->reference }}</a></div>
                         <div class="meta">

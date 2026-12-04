@@ -370,8 +370,8 @@ TXT
                     $call->status = 'message';
                     $call->say('system', $call->message);
                     try {
-                        app(\App\Services\Watchdog\AdminAlerts::class)->notifyDirectors('ai_call', '📞 '.ucfirst(strtolower($kind)).' request by phone: '.$ref,
-                            $call->message.' Caller: '.($call->from_number ?: 'unknown').'. Nothing has been changed: confirm with the customer.', 'critical', $b, null);
+                        app(\App\Services\CustomerRequests::class)->record($b, strtolower($kind), trim((string) ($in['details'] ?? '')),
+                            'phone', ($in['callback_number'] ?? null) ?: $call->from_number);
                     } catch (\Throwable $e) {
                         Log::warning('change request alert failed: '.$e->getMessage());
                     }

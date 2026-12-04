@@ -79,7 +79,7 @@ class CustomerAccountWidgetTest extends TestCase
             ])->assertRedirect();
 
         // Office alerted (feed + push + EMAIL), request recorded, status NOT changed.
-        $this->assertDatabaseHas('watchdog_events', ['booking_id' => $booking->id, 'event_type' => 'web_booking']);
+        $this->assertDatabaseHas('watchdog_events', ['booking_id' => $booking->id, 'event_type' => 'customer_request']);
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\CustomerRequestMail::class,
             fn ($m) => $m->booking->is($booking) && $m->requestType === 'cancel');
         $booking->refresh();

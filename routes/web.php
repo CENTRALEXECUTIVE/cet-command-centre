@@ -185,6 +185,8 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         // Turn number masking off / on for a single job (e.g. a return leg).
         Route::post('bookings/{booking}/toggle-masking', [BookingController::class, 'toggleMasking'])->middleware('throttle:20,1')->name('bookings.toggle-masking');
         // Per-booking masking timing: when the line goes live + when it closes.
+        // Customer change/cancel request: "Handled" stops the repeat alerts.
+        Route::post('bookings/{booking}/customer-requests/handled', [\App\Http\Controllers\Admin\CustomerRequestController::class, 'handled'])->middleware('throttle:30,1')->name('bookings.customer-requests.handled');
         Route::post('bookings/{booking}/masking-timing', [BookingController::class, 'maskingTiming'])->middleware('throttle:30,1')->name('bookings.masking-timing');
         // Admin-only per-pickup contacts for a shared/multi-pickup job — the
         // second party's number drives per-leg masking and is never shown to a driver.

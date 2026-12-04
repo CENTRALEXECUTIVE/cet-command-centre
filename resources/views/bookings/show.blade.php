@@ -107,6 +107,28 @@
         </div>
     @endif
 
+    {{-- ✏️ Customer change/cancel requests (4 Dec 2026): stays until someone taps Handled. --}}
+    @php $openRequests = auth()->user()->isAdmin() ? app(\App\Services\CustomerRequests::class)->open($booking) : []; @endphp
+    @if($openRequests)
+        <div id="customer-requests" class="card" style="border:3px solid #b32020;background:#fdecec;color:#3a0d0d;margin-bottom:16px">
+            <div style="font-size:20px;font-weight:800;color:#b32020">✏️ CUSTOMER {{ count($openRequests) > 1 ? 'REQUESTS' : 'REQUEST' }}: NOT HANDLED YET</div>
+            @foreach($openRequests as $r)
+                <div style="margin-top:8px">
+                    <strong>{{ $r['type'] === 'cancel' ? 'Cancel this booking' : 'Change this booking' }}</strong>
+                    · {{ ($r['via'] ?? '') === 'phone' ? 'by phone' : 'from My Account' }}
+                    · {{ \Illuminate\Support\Carbon::parse($r['at'])->timezone(config('app.timezone'))->format('D j M H:i') }}
+                    @if(!empty($r['contact'])) · call back {{ $r['contact'] }}@endif
+                    <div style="margin-top:2px">{{ $r['message'] ?? 'No details given: contact the customer.' }}</div>
+                </div>
+            @endforeach
+            <div style="margin-top:8px;color:#7a2a2a">Nothing has been changed. Make the change (or cancel), confirm with the customer, then tap Handled. Both directors are alerted every {{ \App\Services\CustomerRequests::REPEAT_MINUTES }} minutes until then.</div>
+            <form method="POST" action="{{ route('bookings.customer-requests.handled', $booking) }}" style="margin-top:10px">
+                @csrf
+                <button class="btn" style="background:#b32020;color:#fff;padding:8px 16px">✓ Handled</button>
+            </form>
+        </div>
+    @endif
+
     {{-- ⚠ Pickup postcode missing (3 Dec 2026): office marker only, nothing goes to the customer. --}}
     @if(auth()->user()->isAdmin() && ! $booking->status->isTerminal() && $booking->pickupPostcodeMissing())
         <div class="card" style="border-left:4px solid #d4a017;background:rgba(251,186,42,.10);margin-bottom:16px">
