@@ -721,6 +721,16 @@ class BookingController extends Controller
             if ($ret = $this->returnLegOf($booking)) {
                 $values = array_merge($values, $this->returnFormValues($booking, $ret));
             }
+            // "Review & apply" on a customer's own edit (4 Dec 2026): their changes go
+            // into the form for the office to check, price and save.
+            if ($request->boolean('customer_change') && ($proposal = app(\App\Services\CustomerRequests::class)->proposal($booking))) {
+                $values = array_merge($values, (array) ($proposal['values'] ?? []));
+                foreach (['via_stops', 'return_via_stops'] as $k) {
+                    if (isset($values[$k]) && $values[$k] === []) {
+                        $values[$k] = [''];
+                    }
+                }
+            }
             $request->session()->now('_old_input', $values);
         }
 
@@ -940,6 +950,12 @@ class BookingController extends Controller
         }
 
         [$payNote, $refundNote, $vatNote] = $this->afterLegEdit($request, $booking, null, null, $data);
+
+        // Saved from "Review & apply" on the customer's own edit: that request is done.
+        if ($request->boolean('apply_customer_change')) {
+            app(\App\Services\CustomerRequests::class)->markHandled($booking->fresh(), $request->user());
+            $tripNote .= ' The customer\'s changes are applied and the alerts have stopped: send them the updated confirmation.';
+        }
 
         return redirect()
             ->route('bookings.show', $booking)

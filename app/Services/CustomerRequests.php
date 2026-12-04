@@ -63,6 +63,44 @@ class CustomerRequests
         return $request;
     }
 
+    /**
+     * The customer reopened their booking and changed it (My Account → Edit). Nothing
+     * changes on the booking: the proposal waits for the office ("Review & apply" opens
+     * the office Edit form with these values filled in).
+     *
+     * @param  array<string, mixed>  $values  office-form field => new value (changed fields only)
+     * @param  array<int, array{label:string, from:string, to:string}>  $diff
+     */
+    public function proposeEdit(Booking $booking, array $values, array $diff, ?string $note, ?float $estimate, ?float $was): array
+    {
+        $meta = $booking->meta ?? [];
+        $meta['proposed_change'] = array_filter([
+            'values' => $values,
+            'diff' => $diff,
+            'note' => filled($note) ? mb_substr(trim($note), 0, 1000) : null,
+            'estimate' => $estimate,
+            'was' => $was,
+            'at' => now()->toIso8601String(),
+        ], fn ($v) => $v !== null);
+        $booking->forceFill(['meta' => $meta])->save();
+
+        $summary = collect($diff)->map(fn ($d) => $d['label'].': '.$d['from'].' → '.$d['to'])->implode('; ');
+        if ($estimate !== null) {
+            $summary .= '; price estimate £'.number_format($estimate, 2).($was !== null ? ' (was £'.number_format($was, 2).')' : '');
+        }
+        if (filled($note)) {
+            $summary .= '. Note: '.trim($note);
+        }
+
+        return $this->record($booking->fresh(), 'change', 'Edited the booking: '.$summary, 'account-edit');
+    }
+
+    /** The customer's proposed edit waiting for the office, if any. */
+    public function proposal(Booking $booking): ?array
+    {
+        return ! empty($booking->meta['proposed_change']) && $this->open($booking) ? $booking->meta['proposed_change'] : null;
+    }
+
     /** Requests nobody has marked handled yet. */
     public function open(Booking $booking): array
     {
@@ -81,7 +119,8 @@ class CustomerRequests
                 $n++;
             }
         }
-        if ($n) {
+        if ($n || isset($meta['proposed_change'])) {
+            unset($meta['proposed_change']);
             $booking->forceFill(['meta' => $meta])->save();
             WatchdogEvent::where('booking_id', $booking->id)->where('event_type', 'customer_request')
                 ->whereNull('acknowledged_at')->update(['acknowledged_at' => now()]);
@@ -127,9 +166,11 @@ class CustomerRequests
         $when = $b->pickup_at?->copy()->timezone(config('app.timezone'))->format('D j M H:i');
         $who = $b->customer?->name ?? 'A customer';
         $via = ($r['via'] ?? '') === 'phone' ? ' by phone' : '';
-        $title = ($reminder ? '⏰ Still open — ' : '✏️ ').'Customer '.$what.' request'.$via.': '.$ref;
+        $title = ($r['via'] ?? '') === 'account-edit'
+            ? ($reminder ? '⏰ Still open — ' : '✏️ ').'Customer EDITED their booking: '.$ref
+            : ($reminder ? '⏰ Still open — ' : '✏️ ').'Customer '.$what.' request'.$via.': '.$ref;
         $body = $who.' ('.$when.')'.(filled($r['message'] ?? null) ? ': "'.$r['message'].'"' : '')
-            .($reminder ? ' — tap Handled on the booking to stop these.' : '. Nothing has changed yet: open the booking.');
+            .($reminder ? ' — tap Handled (or Apply) on the booking to stop these.' : '. Nothing has changed yet: open the booking.');
 
         return [$title, $body];
     }

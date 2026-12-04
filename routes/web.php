@@ -814,6 +814,10 @@ Route::post('my-account/reset', [\App\Http\Controllers\Widget\CustomerPasswordCo
     ->middleware('throttle:10,1')->name('widget.account.reset');
 Route::post('my-account/logout', [\App\Http\Controllers\Widget\CustomerAccountController::class, 'logout'])
     ->middleware('throttle:30,1')->name('widget.account.logout');
+Route::get('my-account/booking/{booking}/edit', [\App\Http\Controllers\Widget\CustomerAccountController::class, 'editBooking'])
+    ->middleware('throttle:60,1')->name('widget.account.edit');
+Route::post('my-account/booking/{booking}/edit', [\App\Http\Controllers\Widget\CustomerAccountController::class, 'saveBookingEdit'])
+    ->middleware('throttle:20,1')->name('widget.account.edit.save');
 Route::post('my-account/booking/{booking}/request', [\App\Http\Controllers\Widget\CustomerAccountController::class, 'requestChange'])
     ->middleware('throttle:20,1')->name('widget.account.request');
 

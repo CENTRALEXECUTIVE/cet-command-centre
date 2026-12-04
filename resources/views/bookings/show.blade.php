@@ -112,19 +112,36 @@
     @if($openRequests)
         <div id="customer-requests" class="card" style="border:3px solid #b32020;background:#fdecec;color:#3a0d0d;margin-bottom:16px">
             <div style="font-size:20px;font-weight:800;color:#b32020">✏️ CUSTOMER {{ count($openRequests) > 1 ? 'REQUESTS' : 'REQUEST' }}: NOT HANDLED YET</div>
+            @php $proposal = app(\App\Services\CustomerRequests::class)->proposal($booking); @endphp
+            @if($proposal)
+                <div style="margin-top:10px;background:#fff;border-radius:10px;padding:10px 12px;overflow-x:auto">
+                    <strong>The customer edited the booking:</strong>
+                    <table style="width:100%;margin-top:6px;border-collapse:collapse;font-size:14px">
+                        <tr style="text-align:left;color:#7a2a2a"><th style="padding:4px 6px">What</th><th style="padding:4px 6px">Was</th><th style="padding:4px 6px">Now wants</th></tr>
+                        @foreach($proposal['diff'] ?? [] as $d)
+                            <tr style="border-top:1px solid #f1caca"><td style="padding:4px 6px;font-weight:700">{{ $d['label'] }}</td><td style="padding:4px 6px;text-decoration:line-through;color:#8a6a6a">{{ $d['from'] }}</td><td style="padding:4px 6px;font-weight:700">{{ $d['to'] }}</td></tr>
+                        @endforeach
+                    </table>
+                    @if(isset($proposal['estimate']))
+                        <div style="margin-top:6px">💷 Price estimate for the changed trip: <strong>£{{ number_format($proposal['estimate'], 2) }}</strong>@if(isset($proposal['was'])) (now £{{ number_format($proposal['was'], 2) }})@endif. You set the final price.</div>
+                    @endif
+                    @if(!empty($proposal['note']))<div style="margin-top:6px">📝 <strong>Their note:</strong> {{ $proposal['note'] }}</div>@endif
+                    <a href="{{ route('bookings.edit', ['booking' => $booking, 'customer_change' => 1]) }}" class="btn" style="margin-top:10px;background:#1f8b4c;color:#fff;padding:8px 16px;display:inline-block">Review &amp; apply changes</a>
+                </div>
+            @endif
             @foreach($openRequests as $r)
                 <div style="margin-top:8px">
                     <strong>{{ $r['type'] === 'cancel' ? 'Cancel this booking' : 'Change this booking' }}</strong>
-                    · {{ ($r['via'] ?? '') === 'phone' ? 'by phone' : 'from My Account' }}
+                    · {{ ($r['via'] ?? '') === 'phone' ? 'by phone' : (($r['via'] ?? '') === 'account-edit' ? 'edited in My Account' : 'from My Account') }}
                     · {{ \Illuminate\Support\Carbon::parse($r['at'])->timezone(config('app.timezone'))->format('D j M H:i') }}
                     @if(!empty($r['contact'])) · call back {{ $r['contact'] }}@endif
-                    <div style="margin-top:2px">{{ $r['message'] ?? 'No details given: contact the customer.' }}</div>
+                    @if(($r['via'] ?? '') !== 'account-edit')<div style="margin-top:2px">{{ $r['message'] ?? 'No details given: contact the customer.' }}</div>@endif
                 </div>
             @endforeach
             <div style="margin-top:8px;color:#7a2a2a">Nothing has been changed. Make the change (or cancel), confirm with the customer, then tap Handled. Both directors are alerted every {{ \App\Services\CustomerRequests::REPEAT_MINUTES }} minutes until then.</div>
             <form method="POST" action="{{ route('bookings.customer-requests.handled', $booking) }}" style="margin-top:10px">
                 @csrf
-                <button class="btn" style="background:#b32020;color:#fff;padding:8px 16px">✓ Handled</button>
+                <button class="btn" style="background:#b32020;color:#fff;padding:8px 16px">✓ Handled{{ $proposal ? ' (don\'t apply the edit)' : '' }}</button>
             </form>
         </div>
     @endif

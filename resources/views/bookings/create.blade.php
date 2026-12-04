@@ -55,6 +55,12 @@
             @method('PUT')
             <input type="hidden" name="external_reference" value="{{ old('external_reference') }}">
             <input type="hidden" name="payment_status" value="{{ old('payment_status') }}">
+            @if(request()->boolean('customer_change') || old('apply_customer_change'))
+                <input type="hidden" name="apply_customer_change" value="1">
+                <div class="card" style="grid-column:1/-1;border:3px solid #b32020;background:#fdecec;color:#3a0d0d">
+                    ✏️ <strong>The customer's changes are filled in below.</strong> Check them and the price, then save. Saving marks their request handled.
+                </div>
+            @endif
         @endif
         @if($quote)<input type="hidden" name="quote_id" value="{{ $quote->id }}">@endif
         @if(($enquiry ?? null))<input type="hidden" name="enquiry_id" value="{{ $enquiry->id }}">@endif
