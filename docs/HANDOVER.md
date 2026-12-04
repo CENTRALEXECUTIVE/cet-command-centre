@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- 4 Dec 2026: Unpaid marker (directors, Matt Carr): a live CARD job with money owed shows a big red "🛑 NOT PAID: £X owed — don't carry out this job until it's paid" banner on the booking page (whole-trip total on a return, Request payment button), and a red "🛑 UNPAID £X" badge in the bookings list and on the dispatch board. Cash/account/no-price/finished jobs never show it. Booking::unpaidCardAmount. Test: UnpaidBookingMarkerTest.
 - 4 Dec 2026: Booking page rotation order is now COMPLETE (Booking::rotationOrder): every live executive job on the route in the last 120 days, outbound AND return, matched by the address (not only "(MAN)"), newest first, up to 40. Shows Did it (driver on the job) and Turn (replayed strict Abdi/Maj order per car type; return legs follow the outbound) with ⚠ out of turn. Old logs with swapped from/to are no longer trusted for "whose turn". Test: RotationOrderCompleteTest.
 - 3 Dec 2026: Research round 2: Fellowes UK HQ (Doncaster iPort) and Symphony Group (Barnsley) added to batch K (loader 2026_12_03_000003). LinkedIn target list for big firms with no published email: docs/growth/sales/linkedin-targets-dec-2026.md.
 - 3 Dec 2026: Directors: missing pickup postcode = ADMIN marker only (banner on the booking page). No customer email notice, no ask-buttons.

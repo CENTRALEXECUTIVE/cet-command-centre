@@ -96,6 +96,17 @@
         <div class="alert alert-error">{{ session('error') }}</div>
     @endif
 
+    {{-- 🛑 NOT PAID (directors, 4 Dec 2026): a card job with money still owed must never
+         be carried out by accident. Big, red, at the top of the page. --}}
+    @if(auth()->user()->isAdmin() && ($unpaidDue = $booking->unpaidCardAmount()))
+        @php $unpaidTrip = $booking->tripAmountDue(); @endphp
+        <div class="card" style="border:3px solid #b32020;background:#fdecec;margin-bottom:16px">
+            <div style="font-size:20px;font-weight:900;color:#8f1f1f">🛑 NOT PAID: £{{ number_format(count($unpaidTrip['legs']) > 1 ? $unpaidTrip['total'] : $unpaidDue, 2) }} owed{{ count($unpaidTrip['legs']) > 1 ? ' for the whole trip' : '' }}</div>
+            <div style="margin-top:4px;color:#7a2a2a">Don't carry out this job until it's paid. Send the payment request below, or take payment before the driver sets off.</div>
+            <a href="#{{ count($unpaidTrip['legs']) > 1 ? 'full-journey-payment' : 'resend-payment-link' }}" class="btn" style="margin-top:10px;background:#b32020;color:#fff;padding:8px 16px">💳 Request payment</a>
+        </div>
+    @endif
+
     {{-- ⚠ Pickup postcode missing (3 Dec 2026): office marker only, nothing goes to the customer. --}}
     @if(auth()->user()->isAdmin() && ! $booking->status->isTerminal() && $booking->pickupPostcodeMissing())
         <div class="card" style="border-left:4px solid #d4a017;background:rgba(251,186,42,.10);margin-bottom:16px">

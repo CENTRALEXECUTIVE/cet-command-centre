@@ -3455,6 +3455,29 @@ class Booking extends Model
      * trip pay link, or see it in the trip total.
      */
     /**
+     * How much is still owed by CARD on a live job (directors, 4 Dec 2026: "unpaid
+     * bookings need a big marker so they aren't done without payment", e.g. Matt Carr).
+     * Null when nothing is owed, or the money isn't collected up front: cash (the driver
+     * collects), account (invoiced monthly), no price yet, or the job is finished.
+     */
+    public function unpaidCardAmount(): ?float
+    {
+        if ($this->status->isTerminal() || $this->amountPayable() === null) {
+            return null;
+        }
+        $method = $this->payment_method?->value ?? (string) $this->payment_method;
+        if (in_array($method, ['cash', 'account'], true)) {
+            return null;
+        }
+        $due = round((float) ($this->transactionsAmountDue() ?? 0), 2);
+        if ($due <= 0.009) {
+            return null;
+        }
+
+        return $due;
+    }
+
+    /**
      * A home/street pickup with no postcode anywhere (directors, 3 Dec 2026): the
      * website no longer blocks on it, so the office asks for it afterwards.
      */
