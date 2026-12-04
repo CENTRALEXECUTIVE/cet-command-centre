@@ -1274,7 +1274,7 @@
                         var d = document.getElementById(row.closest('#b-ret-stops') ? 'b-return-dropoff' : 'b-dropoff'), i = row.querySelector('input');
                         var dpc = row.closest('#b-ret-stops') ? null : document.getElementById('b-dropoff-pc');
                         if (d && i && dpc) { var pm = i.value.match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i); dpc.value = pm ? pm[1].toUpperCase() : ''; }
-                        if (d && i) { var v = d.value; d.value = i.value; i.value = v; [d, i].forEach(function (el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }); }
+                        if (d && i) { var v = d.value; d.value = i.value; i.value = v; [d, i].forEach(function (el) { el.dispatchEvent(new Event('change', { bubbles: true })); }); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
                     }
                     if (after) after();
                 });

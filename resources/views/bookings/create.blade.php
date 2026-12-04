@@ -854,7 +854,9 @@
                 var stop = input.value, drop = dest.value;
                 dest.value = stop; input.value = drop;
                 if (pc) { var m = stop.match(/\b([A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i); pc.value = m ? m[1].toUpperCase() : ''; }
-                [dest, input].forEach(function (el) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
+                // 'change' only: an 'input' event opens the address suggestions on both boxes.
+                [dest, input].forEach(function (el) { el.dispatchEvent(new Event('change', { bubbles: true })); });
+                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
             }
             ['via-stops', 'ret-via-stops'].forEach(function (id) {
                 var box = document.getElementById(id);

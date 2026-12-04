@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- 4 Dec 2026: ⇅ swap no longer pops open the Google address suggestions on both boxes (it fired an 'input' event; now 'change' only + blur).
 - 4 Dec 2026: Customer email: (1) "UPDATED" only on a leg that really changed (legFingerprint before/after the Edit save; editing the return used to stamp the untouched outbound too); migration 2026_12_04_000002 clears the wrong mark on CET-2B85BA. (2) Each trip price line says what it includes: "incl. extra stop £10.00 + VAT" (VAT trips list ex-VAT lines, then VAT).
 - 4 Dec 2026: ⇅ now shows on ANY stop with an address. With one stop it swaps the stop and the drop-off (stop first, or drop-off first; drop-off postcode follows); with 2+ stops it reorders them. Office (both legs), website and My Account.
 - 4 Dec 2026: REAL cause of "added a stop, price didn't change": a pick from the Google address list fires a NON-bubbling change, so return stops picked from the list never re-priced. Now caught in the capture phase. Stop rows: one small ⇅ button (first stop moves down, others up; only shown with 2+ stops) + small ✕, so the address box is full width (office, website, My Account).
