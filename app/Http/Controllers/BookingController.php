@@ -954,8 +954,9 @@ class BookingController extends Controller
             }
             $retPrevFare = $ret->fareAmount();
             $retPrevVehicle = $ret->vehicle_type_id;
+            $retBefore = $isNew ? null : $this->legFingerprint($ret->fresh());
             $this->bookings->updateFromForm($ret->fresh(), $retData);
-            $this->afterLegEdit($request, $ret->fresh(), $retPrevFare, $retPrevVehicle);
+            $this->afterLegEdit($request, $ret->fresh(), $retPrevFare, $retPrevVehicle, null, $retBefore);
             $tripNote = $isNew ? " Return leg {$ret->fresh()->reference} added." : " Return leg {$ret->reference} updated too.";
             $data = $outData;
         } elseif ($ret && ($data['journey_type'] ?? null) !== 'return') {
@@ -981,9 +982,10 @@ class BookingController extends Controller
      *
      * @return array{0:string,1:string,2:string}
      */
-    private function afterLegEdit(Request $request, Booking $booking, $previousFare = null, $previousVehicle = null, ?array $data = null): array
+    private function afterLegEdit(Request $request, Booking $booking, $previousFare = null, $previousVehicle = null, ?array $data = null, ?array $before = null): array
     {
         if ($data !== null) {
+            $before = $this->legFingerprint($booking);
             $previousFare = $booking->fareAmount();
             $previousVehicle = $booking->vehicle_type_id;
             $this->bookings->updateFromForm($booking, $data);
@@ -1027,7 +1029,11 @@ class BookingController extends Controller
         // Idempotent, and a no-op for admin drivers, unmasked jobs, missing
         // numbers or when masking is off.
         $booking->refresh()->loadMissing('customer', 'driver');
-        $this->stampEdited($booking);
+        // "UPDATED" only on a leg that really changed (4 Dec 2026: editing the return
+        // marked the untouched outbound UPDATED in the customer's email too).
+        if ($before === null || $before !== $this->legFingerprint($booking)) {
+            $this->stampEdited($booking);
+        }
         if ($booking->driver && ! $booking->status->isTerminal()) {
             app(\App\Services\Telephony\TwilioProxyService::class)->openSession($booking, $booking->driver);
         }
@@ -1122,6 +1128,17 @@ class BookingController extends Controller
      * prompt "Email the customer the updated booking" (a manual button — nothing is
      * ever sent automatically on an edit).
      */
+    /** What the customer sees of a leg: if this changes, the leg is "UPDATED". */
+    private function legFingerprint(Booking $b): array
+    {
+        $b = $b->fresh(['stops', 'customer']) ?? $b;
+        $v = $this->bookingFormValues($b);
+
+        return array_intersect_key($v, array_flip(['pickup_at', 'pickup_address', 'destination_address', 'via_stops', 'flight_number',
+            'vehicle_type_id', 'passengers', 'suitcases', 'hand_luggage', 'child_seats', 'booster_seats', 'infant_seats', 'meet_greet',
+            'quoted_price', 'payment_method', 'lead_name', 'customer_name', 'customer_phone', 'customer_email', 'special_requests', 'hours']));
+    }
+
     private function stampEdited(Booking $booking): void
     {
         $booking->forceFill(['meta' => array_merge($booking->meta ?? [], [

@@ -98,6 +98,7 @@ class BookingConfirmationMail extends Mailable
             // VAT trips list each journey EX-VAT, then VAT, then the total (directors,
             // 11 Nov 2026: "£300 and £290, then VAT, then the total").
             $vatSvc = app(VatService::class);
+            $stopRate = (float) (\App\Support\Surcharges::rates()['stopover'] ?? 0);
             $lineAmount = fn ($b) => (float) ($b->amountPayable() ?? 0);
             $lineNet = fn ($b) => $b->vatInvoiceRequested() ? (float) $vatSvc->fromGross($lineAmount($b))['net'] : $lineAmount($b);
             $trip = [
@@ -106,6 +107,10 @@ class BookingConfirmationMail extends Mailable
                 'lines' => $legs->map(fn ($b, $i) => [
                     'label' => ($isPair ? ($b->is_return_leg ? 'Return' : 'Outbound') : 'Journey '.($i + 1)).' — '.($b->pickup_at?->format('D d M, H:i') ?? 'time not set'),
                     'amount' => $vatAmt > 0 ? $lineNet($b) : $lineAmount($b),
+                    // Say what the price includes (4 Dec 2026: an added stop showed only as a bigger number).
+                    'note' => ($n = count($b->viaStops())) && $stopRate > 0
+                        ? 'incl. '.($n === 1 ? 'extra stop' : $n.' extra stops').' £'.number_format($n * $stopRate, 2).($vatAmt > 0 ? ' + VAT' : '')
+                        : null,
                 ])->all(),
                 'total' => round($legs->sum(fn ($b) => (float) ($b->amountPayable() ?? 0)), 2),
                 'due' => $due = round($legs->sum(fn ($b) => (float) ($b->transactionsAmountDue() ?? 0)), 2),

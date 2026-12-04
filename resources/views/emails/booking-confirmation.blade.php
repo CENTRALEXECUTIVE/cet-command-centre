@@ -199,7 +199,7 @@
                 {{-- Whole-trip money: each journey, the total, paid and what's left. --}}
                 <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;width:100%;max-width:380px">
                     @foreach($trip['lines'] as $line)
-                        <tr><td style="padding:4px 14px 4px 0;color:#666">{{ $line['label'] }}</td><td style="padding:4px 0;color:#111;text-align:right">£{{ number_format($line['amount'], 2) }}</td></tr>
+                        <tr><td style="padding:4px 14px 4px 0;color:#666">{{ $line['label'] }}@if(!empty($line['note']))<br><span style="font-size:12px;color:#888">{{ $line['note'] }}</span>@endif</td><td style="padding:4px 0;color:#111;text-align:right">£{{ number_format($line['amount'], 2) }}</td></tr>
                     @endforeach
                     @if(! empty($trip['vat']))
                         <tr><td style="padding:6px 14px 4px 0;color:#666;border-top:1px solid #eee">Subtotal (excl. VAT):</td><td style="padding:6px 0 4px;color:#111;text-align:right;border-top:1px solid #eee">£{{ number_format($trip['subtotal'], 2) }}</td></tr>
