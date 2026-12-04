@@ -823,6 +823,13 @@
                 x.setAttribute('aria-label', 'Remove this stop');
                 x.style.cssText = 'flex:0 0 auto;width:40px;height:40px;border:1px solid var(--line,#ddd);border-radius:10px;background:transparent;cursor:pointer;font-size:15px;margin-left:6px';
                 row.appendChild(x);
+                [['↑', 'up', 'Move stop up'], ['↓', 'down', 'Move stop down']].forEach(function (d) {
+                    var b = document.createElement('button');
+                    b.type = 'button'; b.className = 'stop-mv'; b.dataset.dir = d[1]; b.textContent = d[0];
+                    b.title = d[2]; b.setAttribute('aria-label', d[2]);
+                    b.style.cssText = x.style.cssText;
+                    row.insertBefore(b, x);
+                });
             }
             ['via-stops', 'ret-via-stops'].forEach(function (id) {
                 var box = document.getElementById(id);
@@ -830,6 +837,14 @@
                 box.querySelectorAll('.loc-row').forEach(addX);
                 new MutationObserver(function () { box.querySelectorAll('.loc-row').forEach(addX); }).observe(box, { childList: true });
                 box.addEventListener('click', function (e) {
+                    var mv = e.target.closest('.stop-mv');
+                    if (mv) {
+                        var r = mv.closest('.loc-row'), isStop = function (n) { return n && n.querySelector && n.querySelector('input[name$="via_stops[]"]'); };
+                        var sib = mv.dataset.dir === 'up' ? r.previousElementSibling : r.nextElementSibling;
+                        if (!isStop(sib)) return;
+                        if (mv.dataset.dir === 'up') r.parentNode.insertBefore(r, sib); else r.parentNode.insertBefore(sib, r);
+                        return;
+                    }
                     var x = e.target.closest('.stop-x'); if (!x) return;
                     var row = x.closest('.loc-row');
                     var rows = box.querySelectorAll('.loc-row input[name$="via_stops[]"]');

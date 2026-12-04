@@ -14,7 +14,7 @@
         .two { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
         .stop-row { display:flex; gap:8px; margin-bottom:8px; }
         .stop-row input { flex:1; }
-        .stop-x { flex:0 0 auto; width:44px; border:1px solid var(--line); border-radius:12px; background:var(--cream); cursor:pointer; font-size:16px; }
+        .stop-x { flex:0 0 auto; width:40px; border:1px solid var(--line); border-radius:12px; background:var(--cream); cursor:pointer; font-size:16px; }
         .add-stop { background:none; border:1px dashed var(--gold-deep); color:var(--gold-deep); border-radius:12px; padding:9px 14px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px; }
         .hint { font-size:12.5px; color:var(--muted); margin:-4px 0 12px; }
     </style>
@@ -52,7 +52,7 @@
                     <div class="cet-field"><label>Stops on the way</label>
                         <div class="stops" data-name="{{ $p }}via_stops[]">
                             @foreach(old($p.'via_stops', $values[$p.'via_stops']) as $stop)
-                                <div class="stop-row"><input name="{{ $p }}via_stops[]" value="{{ $stop }}" placeholder="Stop address"><button type="button" class="stop-x" aria-label="Remove stop">✕</button></div>
+                                <div class="stop-row"><input name="{{ $p }}via_stops[]" value="{{ $stop }}" placeholder="Stop address"><button type="button" class="stop-x stop-mv" data-dir="up" aria-label="Move stop up">↑</button><button type="button" class="stop-x stop-mv" data-dir="down" aria-label="Move stop down">↓</button><button type="button" class="stop-x" aria-label="Remove stop">✕</button></div>
                             @endforeach
                         </div>
                         <button type="button" class="add-stop">+ Add a stop</button>
@@ -96,10 +96,21 @@
             var r = document.createElement('div'); r.className = 'stop-row';
             var i = document.createElement('input'); i.name = wrap.dataset.name; i.placeholder = 'Stop address'; i.value = val || '';
             var x = document.createElement('button'); x.type = 'button'; x.className = 'stop-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove stop');
-            r.appendChild(i); r.appendChild(x); wrap.appendChild(r); return i;
+            r.appendChild(i);
+            [['↑', 'up', 'Move stop up'], ['↓', 'down', 'Move stop down']].forEach(function (d) {
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'stop-x stop-mv'; b.dataset.dir = d[1];
+                b.textContent = d[0]; b.setAttribute('aria-label', d[2]); r.appendChild(b);
+            });
+            r.appendChild(x); wrap.appendChild(r); return i;
         }
         add.addEventListener('click', function () { row('').focus(); });
-        wrap.addEventListener('click', function (e) { if (e.target.classList.contains('stop-x')) e.target.parentNode.remove(); });
+        wrap.addEventListener('click', function (e) {
+            var t = e.target, r = t.parentNode;
+            if (t.classList.contains('stop-mv')) {
+                var sib = t.dataset.dir === 'up' ? r.previousElementSibling : r.nextElementSibling;
+                if (sib) { if (t.dataset.dir === 'up') wrap.insertBefore(r, sib); else wrap.insertBefore(sib, r); }
+            } else if (t.classList.contains('stop-x')) { r.remove(); }
+        });
     });
     try { parent.postMessage({ cetWidgetHeight: document.getElementById('cet-widget').offsetHeight + 24 }, '*'); } catch (e) {}
 </script>

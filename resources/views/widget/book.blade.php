@@ -135,6 +135,7 @@
         .cet-stop-row { position:relative; display:flex; align-items:center; gap:8px; margin-bottom:8px; }
         .cet-stop-row .pin { position:absolute; left:13px; top:50%; transform:translateY(-50%); font-size:14px; pointer-events:none; }
         .cet-stop-row input { flex:1; padding-left:38px; }
+        .cet-stop-mv { color:#0b0b0c !important; width:34px !important; }
         .cet-stop-x { flex:0 0 auto; width:40px; height:44px; border:1px solid var(--line); border-radius:11px; background:#fff; color:var(--err,#c02626); font-size:16px; font-weight:800; cursor:pointer; }
         .cet-addstop { border:1px dashed var(--line); background:var(--cream,#fbfaf6); border-radius:11px; padding:10px 14px; font-weight:700; font-size:13px; cursor:pointer; color:var(--ink,#111); }
         .cet-addstop:disabled { opacity:.5; cursor:default; }
@@ -1261,6 +1262,21 @@
             }
             toggleJourney();
 
+            // ↑ ↓ to put the stops in the order they're driven (directors, 4 Dec 2026).
+            function cetStopArrows(row, after) {
+                [['↑', -1, 'Move stop up'], ['↓', 1, 'Move stop down']].forEach(function (d) {
+                    var b = document.createElement('button'); b.type = 'button'; b.className = 'cet-stop-x cet-stop-mv';
+                    b.textContent = d[0]; b.setAttribute('aria-label', d[2]); b.title = d[2];
+                    b.addEventListener('click', function () {
+                        var sib = d[1] < 0 ? row.previousElementSibling : row.nextElementSibling;
+                        if (!sib) return;
+                        if (d[1] < 0) row.parentNode.insertBefore(row, sib); else row.parentNode.insertBefore(sib, row);
+                        if (after) after();
+                    });
+                    row.appendChild(b);
+                });
+            }
+
             // "Add a stop" — via points on the main page. Each is a Google-autocomplete
             // address the driver must call at between pickup and drop-off; the count
             // drives the per-stop surcharge in the live total.
@@ -1287,7 +1303,7 @@
                     x.addEventListener('click', function () { row.remove(); refresh(); reportHeight(); });
                     input.addEventListener('input', refresh);
                     input.addEventListener('change', refresh);
-                    row.appendChild(pin); row.appendChild(input); row.appendChild(x);
+                    row.appendChild(pin); row.appendChild(input); cetStopArrows(row, refresh); row.appendChild(x);
                     wrap.appendChild(row);
                     if (window.CETattachPlaces) window.CETattachPlaces(input);
                     input.focus(); refresh(); reportHeight();
@@ -1311,7 +1327,7 @@
                     var x = document.createElement('button'); x.type = 'button'; x.className = 'cet-stop-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove stop');
                     x.addEventListener('click', function () { row.remove(); refresh(); reportHeight(); });
                     input.addEventListener('input', refresh); input.addEventListener('change', refresh);
-                    row.appendChild(pin); row.appendChild(input); row.appendChild(x);
+                    row.appendChild(pin); row.appendChild(input); cetStopArrows(row, refresh); row.appendChild(x);
                     wrap.appendChild(row);
                     if (window.CETattachPlaces) window.CETattachPlaces(input);
                     if (focus) input.focus();
