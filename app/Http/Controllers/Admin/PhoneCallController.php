@@ -86,8 +86,14 @@ class PhoneCallController extends Controller
         $data = $request->validate(['message' => ['required', 'string', 'max:500']]);
         $call = $this->testCall($request);
         $call->say('caller', $data['message']);
+        $agent->timeout = 30; // no phone-line limit here: let a slow answer through
         $reply = $agent->reply($call);
         $call->say('agent', $reply['say']);
+        // She fell back because the AI didn't answer: show the office WHY.
+        if (str_contains($reply['say'], 'trouble on the line') && ($why = \App\Services\Ai\AnthropicService::lastFailure())
+            && \Illuminate\Support\Carbon::parse($why['at'])->gt(now()->subMinute())) {
+            $call->say('system', '[TEST: the AI did not answer. Reason: '.$why['why'].']');
+        }
         $note = match ($reply['action']) {
             'transfer' => '[TEST: here she would put the caller through to a director. No real call placed.]',
             'dial_driver' => '[TEST: here she would ring the driver and connect the caller. No real call placed.]',

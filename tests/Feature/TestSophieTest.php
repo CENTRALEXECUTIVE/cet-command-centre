@@ -61,4 +61,13 @@ class TestSophieTest extends TestCase
     {
         $this->actingAs(User::factory()->driver()->create())->get(route('phone-calls.test'))->assertForbidden();
     }
+
+    public function test_when_the_ai_does_not_answer_the_test_page_says_why(): void
+    {
+        config(['services.anthropic.key' => null]);
+        $admin = \App\Models\User::factory()->admin()->create();
+        $this->actingAs($admin)->post(route('phone-calls.test.say'), ['message' => 'How much is a minibus to Manchester Airport'])->assertRedirect();
+        $this->actingAs($admin)->get(route('phone-calls.test'))
+            ->assertSee('trouble on the line')->assertSee('the AI did not answer. Reason: No AI key is set');
+    }
 }

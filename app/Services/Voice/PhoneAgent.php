@@ -38,6 +38,9 @@ class PhoneAgent
         return "{$part}, Central Executive Transfers. You're through to {$name}, the virtual assistant. How can I help?";
     }
 
+    /** Seconds to wait for the AI (null = the service default, 12). */
+    public ?int $timeout = null;
+
     /** @return array{say: string, action: string} */
     public function reply(PhoneCall $call): array
     {
@@ -49,6 +52,8 @@ class PhoneAgent
             $resp = $this->ai->chat($messages, $this->system($call), $tools, array_filter([
                 'model' => config('cet.ai_voice.model') ?: null,
                 'max_tokens' => 350,
+                // A live phone line must answer fast; Test Sophie can wait longer.
+                'timeout' => $this->timeout,
             ]));
             if (! $resp) {
                 return $this->fallback($call);

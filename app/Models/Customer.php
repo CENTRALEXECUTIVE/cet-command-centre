@@ -236,6 +236,34 @@ class Customer extends Model
         return $facts;
     }
 
+    /**
+     * Other records that look like this same person: same email, or same phone with the
+     * same surname (5 Dec 2026, Geoffrey Bowen on 3 records). Retired records excluded.
+     *
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public function lookalikes(): \Illuminate\Support\Collection
+    {
+        $digits = substr(preg_replace('/\D/', '', (string) $this->phone), -10);
+        $surname = strtolower((string) collect(preg_split('/\s+/', trim((string) $this->name)))->last());
+        if (blank($this->email) && strlen($digits) !== 10) {
+            return collect();
+        }
+
+        return static::query()->whereKeyNot($this->id)->where('name', 'not like', '%(merged into #%')
+            ->where(function ($q) use ($digits) {
+                if (filled($this->email)) {
+                    $q->orWhereRaw('lower(email) = ?', [strtolower(trim($this->email))]);
+                }
+                if (strlen($digits) === 10) {
+                    $q->orWhere('phone', 'like', '%'.substr($digits, -9));
+                }
+            })->get()
+            ->filter(fn (self $c) => (filled($this->email) && strcasecmp(trim((string) $c->email), trim($this->email)) === 0)
+                || strtolower((string) collect(preg_split('/\s+/', trim((string) $c->name)))->last()) === $surname)
+            ->values();
+    }
+
     public function corporateAccount(): BelongsTo
     {
         return $this->belongsTo(CorporateAccount::class);

@@ -14,3 +14,13 @@
         </span>
     @endforeach
 </div>
+@php $twins = $customer->lookalikes(); @endphp
+@if($twins->isNotEmpty())
+    @php $twinTrips = \App\Models\Booking::whereIn('customer_id', $twins->pluck('id'))->where('is_return_leg', false)->whereNotIn('status', ['cancelled', 'no_show'])->count(); @endphp
+    <div style="margin:6px 0 0;padding:8px 10px;border:1px solid rgba(214,140,0,.45);background:rgba(214,140,0,.10);border-radius:10px;font-size:13px">
+        ⚠ <strong>Same person on {{ $twins->count() + 1 }} records</strong>@if($twinTrips) with {{ $twinTrips }} more trip{{ $twinTrips === 1 ? '' : 's' }}@endif:
+        @foreach($twins as $t)<a href="{{ route('customers.show', $t->id) }}">{{ $t->name }} #{{ $t->id }}</a>@if(! $loop->last), @endif @endforeach
+        · <a href="{{ route('customers.duplicates') }}">Merge them</a>
+    </div>
+@endif
+

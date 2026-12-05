@@ -300,6 +300,9 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
             ->middleware('throttle:60,1')->name('customers.vat-details');
         // The top search box: everything, as you type.
         Route::get('quick-search', [\App\Http\Controllers\Admin\QuickSearchController::class, 'search'])->middleware('throttle:120,1')->name('quick-search');
+        // Same person on several records (5 Dec 2026): list + merge.
+        Route::get('customers-duplicates', [\App\Http\Controllers\Admin\CustomerDuplicatesController::class, 'index'])->name('customers.duplicates');
+        Route::post('customers-duplicates/merge', [\App\Http\Controllers\Admin\CustomerDuplicatesController::class, 'merge'])->middleware('throttle:30,1')->name('customers.duplicates.merge');
         Route::get('customers/{customer}', [\App\Http\Controllers\CustomerController::class, 'show'])->name('customers.show');
         // Call from office line: rings your mobile, the customer sees the landline (29 Nov 2026).
         Route::post('customers/{customer}/office-call', [\App\Http\Controllers\Admin\OfficeCallController::class, 'customer'])->middleware('throttle:20,1')->name('customers.office-call');

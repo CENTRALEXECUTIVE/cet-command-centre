@@ -4,6 +4,7 @@
 @section('content')
     <h1 class="page-title">Customers</h1>
     <p class="page-sub">Everyone who's travelled with CET — search, history and quick re-book.</p>
+    <p style="margin:-6px 0 14px"><a href="{{ route('customers.duplicates') }}">🔁 Possible duplicates: the same person on several records</a></p>
 
     <form method="GET" action="{{ route('customers.index') }}" class="toolbar" style="margin-bottom:16px">
         <input type="search" name="q" value="{{ $term }}" placeholder="Search name, phone or email…" style="max-width:340px">

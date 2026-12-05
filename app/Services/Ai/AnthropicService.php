@@ -73,6 +73,8 @@ class AnthropicService
     public function chat(array $messages, ?string $system = null, array $tools = [], array $options = []): ?array
     {
         if (! $this->configured()) {
+            self::noteFailure('No AI key is set (Settings / .env ANTHROPIC key).');
+
             return null;
         }
         try {
@@ -94,11 +96,35 @@ class AnthropicService
                 return $response->json();
             }
             Log::warning('Anthropic chat failed', ['status' => $response->status(), 'body' => $response->body()]);
+            self::noteFailure('AI service said '.$response->status().': '.((string) ($response->json('error.message') ?? mb_substr($response->body(), 0, 200))));
         } catch (\Throwable $e) {
             Log::warning('Anthropic chat exception', ['error' => $e->getMessage()]);
+            self::noteFailure(str_contains($e->getMessage(), 'timed out')
+                ? 'The AI took longer than '.($options['timeout'] ?? 12).' seconds to answer (timed out).'
+                : 'Could not reach the AI: '.mb_substr($e->getMessage(), 0, 200));
         }
 
         return null;
+    }
+
+    /**
+     * Why the last AI call failed, so the office can see it (Test Sophie) instead of it
+     * only being in the server log (5 Dec 2026: "trouble on the line" with no reason).
+     */
+    public static function noteFailure(string $why): void
+    {
+        try {
+            \App\Models\Setting::set('ai_last_error', json_encode(['at' => now()->toIso8601String(), 'why' => $why]), 'string', 'ai');
+        } catch (\Throwable) {
+        }
+    }
+
+    /** @return array{at: string, why: string}|null */
+    public static function lastFailure(): ?array
+    {
+        $v = json_decode((string) \App\Models\Setting::get('ai_last_error', ''), true);
+
+        return is_array($v) && isset($v['at'], $v['why']) ? $v : null;
     }
 
     /**
