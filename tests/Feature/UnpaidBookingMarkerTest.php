@@ -62,4 +62,13 @@ class UnpaidBookingMarkerTest extends TestCase
             ->assertSee('BALANCE OWED: £10.00')->assertSee('Paid £105.00 of £115.00')
             ->assertSee('#email-payment-request', false)->assertDontSee('NOT PAID:');
     }
+
+    public function test_a_cover_job_is_never_marked_not_paid(): void
+    {
+        // Silverline, 5 Dec 2026: the passenger paid the other company, which owes us.
+        $b = $this->job(['meta' => ['cover_for' => ['name' => 'Silverline Ltd', 'amount' => 60]]]);
+        $this->assertNull($b->unpaidCardAmount());
+        $this->actingAs(User::factory()->admin()->create())->get(route('bookings.show', $b))->assertOk()
+            ->assertDontSee('NOT PAID:')->assertDontSee('BALANCE OWED:');
+    }
 }

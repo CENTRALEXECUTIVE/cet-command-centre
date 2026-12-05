@@ -3465,6 +3465,11 @@ class Booking extends Model
         if ($this->status->isTerminal() || $this->amountPayable() === null) {
             return null;
         }
+        // A cover job: the passenger paid the other company; THAT company owes us, on
+        // the cover invoice. Never "NOT PAID, don't carry out" (5 Dec 2026, Silverline).
+        if ($this->isCoverJob()) {
+            return null;
+        }
         $method = $this->payment_method?->value ?? (string) $this->payment_method;
         if (in_array($method, ['cash', 'account'], true)) {
             return null;
