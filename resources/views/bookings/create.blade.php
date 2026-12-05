@@ -868,7 +868,11 @@
                     if (mv) {
                         var r = mv.closest('.loc-row'), isStop = function (n) { return n && n.querySelector && n.querySelector('input[name$="via_stops[]"]'); };
                         var prev = r.previousElementSibling;
-                        if (isStop(prev)) { r.parentNode.insertBefore(r, prev); }
+                        var destEl = document.getElementById(id === 'ret-via-stops' ? 'return_destination_address' : 'destination_address');
+                        var isLast = !isStop(r.nextElementSibling) || !r.nextElementSibling.querySelector('input').value.trim();
+                        // The last stop with no drop-off yet: it BECOMES the drop-off.
+                        if (isLast && destEl && !destEl.value.trim()) { swapWithDropoff(r.querySelector('input'), id === 'ret-via-stops'); var rows = box.querySelectorAll('.loc-row input[name$="via_stops[]"]'); if (rows.length > 1 && !r.querySelector('input').value.trim()) r.remove(); }
+                        else if (isStop(prev)) { r.parentNode.insertBefore(r, prev); }
                         else if (isStop(r.nextElementSibling) && r.nextElementSibling.querySelector('input').value.trim()) { r.parentNode.insertBefore(r.nextElementSibling, r); }
                         else { swapWithDropoff(r.querySelector('input'), id === 'ret-via-stops'); }
                         if (window.CETrequote) window.CETrequote();
@@ -1543,6 +1547,12 @@
                     // harmless while a CSS rule overrode [hidden], and made them vanish once
                     // that was fixed, 7 Nov 2026.)
                     strip.hidden = false;
+                    // Say why there's no price yet (5 Dec 2026: stops filled, drop-off left empty).
+                    var why = document.getElementById('price-why');
+                    if (!why && strip) { why = document.createElement('div'); why.id = 'price-why'; why.className = 'price-nudge'; strip.parentNode.insertBefore(why, strip); }
+                    var isHourly = journeyEl && journeyEl.value === 'hourly';
+                    var need = p.length < 4 ? 'Add the pickup address to see prices.' : (d.length < 4 && !isHourly ? 'Add a drop-off address to see prices.' : '');
+                    if (why) { why.textContent = need ? '💷 ' + need : ''; why.hidden = !need; }
                     if (p.length < 4 || d.length < 4) { return; }
                     var when = whenEl ? (whenEl.value || '') : '';
                     var journey = journeyEl ? (journeyEl.value || 'one_way') : 'one_way';
