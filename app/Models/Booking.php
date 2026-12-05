@@ -1384,8 +1384,23 @@ class Booking extends Model
     public function coverForAmount(): ?float
     {
         $amt = $this->meta['cover_for']['amount'] ?? null;
+        $base = ($amt !== null && $amt !== '') ? (float) $amt : $this->fareGross();
+        if ($base === null) {
+            return null;
+        }
 
-        return ($amt !== null && $amt !== '') ? (float) $amt : $this->fareGross();
+        // Waiting the driver recorded is billed to the operator on top (5 Dec 2026).
+        return round($base + $this->coverWaitingCharge(), 2);
+    }
+
+    /** Waiting time billed to the operator on a cover job (0 when none). */
+    public function coverWaitingCharge(): float
+    {
+        try {
+            return max(0.0, (float) $this->waitingCharge());
+        } catch (\Throwable) {
+            return 0.0;
+        }
     }
 
     /**

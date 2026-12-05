@@ -111,6 +111,9 @@ class InvoicePdf
             // Head each line with the PASSENGER name so the operator we're billing
             // can see exactly which of their jobs we covered.
             $title = 'Cover transfer — '.($b->displayName() ?: 'passenger');
+            if (($w = $b->coverWaitingCharge()) > 0) {
+                $title .= ' (incl. waiting £'.number_format($w, 2).')';
+            }
 
             return ['title' => $title, 'detail' => $this->legDetail($b),
                 'net' => $amount, 'vat' => 0.0, 'total' => $amount, 'paid' => false];
@@ -212,7 +215,7 @@ class InvoicePdf
             // A cover job is a simple invoice to the operator for the agreed amount.
             $amount = (float) ($booking->coverForAmount() ?? 0);
             $lines = [[
-                'title' => 'Cover transfer',
+                'title' => 'Cover transfer'.(($w = $booking->coverWaitingCharge()) > 0 ? ' (incl. waiting £'.number_format($w, 2).')' : ''),
                 'detail' => $this->legDetail($booking),
                 'net' => $amount, 'vat' => 0.0, 'total' => $amount, 'paid' => false,
             ]];

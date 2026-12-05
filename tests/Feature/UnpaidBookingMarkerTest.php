@@ -71,4 +71,15 @@ class UnpaidBookingMarkerTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())->get(route('bookings.show', $b))->assertOk()
             ->assertDontSee('NOT PAID:')->assertDontSee('BALANCE OWED:');
     }
+
+    public function test_waiting_on_a_cover_job_goes_on_the_operators_invoice(): void
+    {
+        $b = $this->job(['status' => 'complete', 'meta' => ['cover_for' => ['name' => 'Silverline Ltd', 'amount' => 60],
+            'waiting' => ['billable_minutes' => 30, 'grace_minutes' => 0, 'recorded_at' => now()->toIso8601String()]]]);
+        $wait = $b->waitingCharge();
+        $this->assertGreaterThan(0, $wait);
+        $this->assertEqualsWithDelta(60 + $wait, (float) $b->coverForAmount(), 0.01);
+        // No waiting: just the agreed £60.
+        $this->assertEqualsWithDelta(60.0, (float) $this->job(['meta' => ['cover_for' => ['name' => 'Silverline Ltd', 'amount' => 60]]])->coverForAmount(), 0.01);
+    }
 }
