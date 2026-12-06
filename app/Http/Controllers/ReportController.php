@@ -283,10 +283,10 @@ class ReportController extends Controller
 
             return response()->streamDownload(function () use ($data) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Date', 'Reference', 'Customer', 'VAT invoice', 'How paid', 'Price £', 'Received into Ltd £', 'VAT to pay £', 'Status']);
+                fputcsv($out, ['Booked', 'Reference', 'Customer', 'VAT invoice', 'How paid', 'Price £', 'Received into Ltd £', 'VAT to pay £', 'Status']);
                 foreach ($data['rows'] as $r) {
                     fputcsv($out, [
-                        $r['date']?->format('Y-m-d H:i'), $r['reference'], $r['company'], $r['vat_invoice'] ? 'Yes' : 'No', $r['how'].($r['by_hand'] ? ' (check)' : ''),
+                        $r['date']?->timezone(config('app.timezone'))->format('Y-m-d H:i'), $r['reference'], $r['company'], $r['vat_invoice'] ? 'Yes' : 'No', $r['how'].($r['by_hand'] ? ' (check)' : ''),
                         number_format($r['gross'], 2, '.', ''), number_format($r['received'], 2, '.', ''), number_format($r['vat_due'], 2, '.', ''),
                         ['paid' => 'Paid', 'paid_no_vat' => 'Paid without VAT', 'part' => 'Part paid', 'unpaid' => 'Not paid yet', 'no_vat_invoice' => 'VAT taken from payment'][$r['status']],
                     ]);

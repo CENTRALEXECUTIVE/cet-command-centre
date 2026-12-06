@@ -50,9 +50,15 @@ class VatReportTest extends TestCase
         $credit = Booking::factory()->create(['quoted_price' => 50, 'pickup_at' => now()->subDays(2)]);
         $credit->payments()->create(['method' => 'account', 'amount' => 50, 'status' => 'paid', 'paid_at' => now(), 'meta' => ['credit' => true]]);
 
+        // Booked BEFORE the period (journey inside it): not on this report.
+        $early = Booking::factory()->create(['quoted_price' => 100, 'pickup_at' => now()->subDays(2)]);
+        $early->payments()->create(['method' => 'card', 'amount' => 100, 'status' => 'paid', 'paid_at' => now()]);
+        $early->forceFill(['created_at' => now()->subMonths(3)])->save();
+
         $data = app(ReportService::class)->vatInvoices(now()->subMonth(), now());
         $rows = $data['rows']->keyBy('id');
 
+        $this->assertArrayNotHasKey($early->id, $rows->all());
         $this->assertSame('paid', $rows[$full->id]['status']);
         $this->assertEqualsWithDelta(36.0, $rows[$full->id]['vat_due'], 0.01);
         $this->assertSame('paid_no_vat', $rows[$short->id]['status']);

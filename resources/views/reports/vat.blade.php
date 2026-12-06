@@ -17,7 +17,7 @@
 
 @section('content')
     <h1 class="page-title" style="margin-bottom:2px">🧾 VAT report</h1>
-    <p class="page-sub">Everything that landed in Central Executive Transfers Ltd's account in the period, from every customer, and the VAT inside it. Use it for the VAT return (check the figures with your accountant).</p>
+    <p class="page-sub">Everything that landed in Central Executive Transfers Ltd's account for bookings that came through in the period (by booking date), from every customer, and the VAT inside it. Use it for the VAT return (check the figures with your accountant).</p>
 
     <div class="card" style="margin:10px 0;padding:12px 16px">
         <form method="GET" action="{{ route('reports.vat') }}" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
@@ -66,7 +66,7 @@
                 <table style="width:100%;border-collapse:collapse;font-size:14px">
                     <thead>
                         <tr style="text-align:left;border-bottom:2px solid var(--line)">
-                            <th style="padding:6px 8px">Date</th>
+                            <th style="padding:6px 8px">Booked</th>
                             <th style="padding:6px 8px">Ref</th>
                             <th style="padding:6px 8px">Customer</th>
                             <th style="padding:6px 8px">How paid</th>
@@ -79,7 +79,7 @@
                     <tbody>
                         @foreach($data['rows'] as $r)
                             <tr style="border-bottom:1px solid var(--line)">
-                                <td style="padding:6px 8px;white-space:nowrap">{{ $r['date']?->format('d/m/Y') }}</td>
+                                <td style="padding:6px 8px;white-space:nowrap">{{ $r['date']?->timezone(config('app.timezone'))->format('d/m/Y') }}<div class="muted" style="font-size:11px">journey {{ $r['journey']?->timezone(config('app.timezone'))->format('d/m') }}</div></td>
                                 <td style="padding:6px 8px;white-space:nowrap"><a href="{{ route('bookings.show', $r['id']) }}">{{ $r['reference'] }}</a></td>
                                 <td style="padding:6px 8px">{{ $r['company'] }}@if($r['vat_invoice']) <span class="badge">VAT invoice</span>@endif</td>
                                 <td style="padding:6px 8px">{{ $r['how'] }}@if($r['by_hand']) <span title="Marked paid by hand: check how they paid">⚠</span>@endif</td>

@@ -878,9 +878,11 @@ class ReportService
 
         $rows = Booking::query()
             ->where('payment_status', '!=', 'refunded')
-            ->whereBetween('pickup_at', [$start, $end])
+            // By the date the booking CAME THROUGH (directors, 6 Dec 2026), not the
+            // journey date. ETO imports keep ETO's own "Created at" as created_at.
+            ->whereBetween('created_at', [$start, $end])
             ->with(['customer.corporateAccount', 'corporateAccount', 'payments'])
-            ->orderBy('pickup_at')
+            ->orderBy('created_at')
             ->get()
             ->map(function (Booking $b) use ($inside) {
                 [$ltd, $how, $byHand] = $this->moneyIntoLtd($b);
@@ -899,7 +901,8 @@ class ReportService
                 return [
                     'id' => $b->id,
                     'reference' => $b->reference,
-                    'date' => $b->pickup_at,
+                    'date' => $b->created_at,
+                    'journey' => $b->pickup_at,
                     'company' => $b->customer?->corporateAccount?->name ?: $b->bookerName(),
                     'vat_invoice' => $isVat,
                     'how' => $how,
