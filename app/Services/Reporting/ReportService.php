@@ -860,12 +860,16 @@ class ReportService
      * @return array{rows: \Illuminate\Support\Collection, net: float, vat: float, gross: float, vat_received: float, vat_outstanding: float, count: int}
      */
     /**
-     * VAT report (directors, 6 Dec 2026): everything paid into the Ltd from a VAT
-     * customer INCLUDES VAT. VAT owed = the VAT inside the money actually received
-     * (received × rate / (1 + rate)). A customer who paid only the net price "got away
-     * with it": the job is settled, and the VAT comes out of what they paid (we take
-     * the hit); it is never "outstanding". Only a job still waiting for money has VAT
-     * outstanding, on the part not yet paid.
+     * VAT report (directors, 6 Dec 2026): VAT is owed on EVERYTHING that landed in the
+     * Ltd's account (Tide) — every customer, VAT invoice or not. It's the VAT inside
+     * the money received: received × rate / (1 + rate) (1/6 at 20%).
+     *
+     * Counted as landing in the Ltd: card payments taken by the Ltd (Square, Tide link),
+     * invoice / bank payments, deposits, and jobs marked paid by hand (flagged so the
+     * office can check them). NOT counted: money the PVT LTD took (Stripe), cash the
+     * driver collected, and account credit (that money was counted when first paid).
+     * A VAT customer who paid without the VAT added is settled ("Paid without VAT"):
+     * the VAT comes out of what they paid. Only unpaid VAT invoices have VAT to come.
      */
     public function vatInvoices(CarbonInterface $start, CarbonInterface $end): array
     {
@@ -873,55 +877,113 @@ class ReportService
         $inside = fn (float $gross) => round($gross * $rate / (1 + $rate), 2);
 
         $rows = Booking::query()
-            ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
+            ->where('payment_status', '!=', 'refunded')
             ->whereBetween('pickup_at', [$start, $end])
             ->with(['customer.corporateAccount', 'corporateAccount', 'payments'])
             ->orderBy('pickup_at')
             ->get()
-            ->filter(fn (Booking $b) => $b->vatInvoiceRequested() && $b->fareGross() !== null)
             ->map(function (Booking $b) use ($inside) {
-                $vb = $b->fareVatBreakdown() ?? ['net' => 0.0, 'vat' => 0.0, 'gross' => 0.0];
-                $gross = round((float) $vb['gross'], 2);
-                $paid = $b->transactionsPaidTotal()
-                    + ($b->payments->isEmpty() ? $b->depositPaidAmount() : 0.0)
-                    + ($b->vatSettled() ? $b->vatOnTopAmount() : 0.0);
-                $received = round(min($gross, max(0.0, $paid)), 2);
-                $full = $received >= $gross - 0.01;
-                $settled = $full || $b->fareIsPaid();
-                $status = $full ? 'paid' : ($settled ? 'paid_no_vat' : ($received > 0 ? 'part' : 'unpaid'));
-                $owed = $settled ? 0.0 : round($gross - $received, 2);
+                [$ltd, $how, $byHand] = $this->moneyIntoLtd($b);
+                $isVat = $b->vatInvoiceRequested();
+                $cancelled = in_array($b->status, [BookingStatus::Cancelled, BookingStatus::NoShow], true);
+                if ($ltd <= 0.009 && (! $isVat || $cancelled || $b->fareGross() === null)) {
+                    return null; // nothing landed in the Ltd and nothing VAT still to come
+                }
+                $gross = $isVat ? round((float) (($b->fareVatBreakdown() ?? [])['gross'] ?? 0), 2) : round((float) ($b->amountPayable() ?? 0), 2);
+                $full = $ltd >= $gross - 0.01;
+                $settled = $full || $b->fareIsPaid() || $cancelled;
+                $status = ! $isVat ? 'no_vat_invoice'
+                    : ($full ? 'paid' : ($settled ? 'paid_no_vat' : ($ltd > 0 ? 'part' : 'unpaid')));
+                $owed = ($isVat && ! $settled) ? round($gross - $ltd, 2) : 0.0;
 
                 return [
                     'id' => $b->id,
                     'reference' => $b->reference,
                     'date' => $b->pickup_at,
                     'company' => $b->customer?->corporateAccount?->name ?: $b->bookerName(),
-                    'net' => round((float) $vb['net'], 2),
-                    'vat' => round((float) $vb['vat'], 2),
+                    'vat_invoice' => $isVat,
+                    'how' => $how,
+                    'by_hand' => $byHand,
+                    'net' => $isVat ? round((float) (($b->fareVatBreakdown() ?? [])['net'] ?? 0), 2) : round($gross - $inside($gross), 2),
+                    'vat' => $isVat ? round((float) (($b->fareVatBreakdown() ?? [])['vat'] ?? 0), 2) : $inside($gross),
                     'gross' => $gross,
-                    'received' => $received,
-                    'vat_due' => $inside($received),          // VAT inside the money received: owed to HMRC
-                    'absorbed' => $status === 'paid_no_vat' ? round($gross - $received, 2) : 0.0,
+                    'received' => $ltd,
+                    'vat_due' => $inside($ltd),
+                    'absorbed' => $status === 'paid_no_vat' ? round($gross - $ltd, 2) : 0.0,
                     'still_owed' => $owed,
                     'vat_outstanding' => $inside($owed),
                     'status' => $status,
-                    'paid' => $status === 'paid' || $status === 'paid_no_vat',
+                    'paid' => in_array($status, ['paid', 'paid_no_vat', 'no_vat_invoice'], true),
                 ];
             })
+            ->filter()
             ->values();
+
+        $vatRows = $rows->where('vat_invoice', true);
 
         return [
             'rows' => $rows,
-            'net' => round($rows->sum('net'), 2),
-            'vat' => round($rows->sum('vat'), 2),
-            'gross' => round($rows->sum('gross'), 2),
+            'net' => round($vatRows->sum('net'), 2),
+            'vat' => round($vatRows->sum('vat'), 2),
+            'gross' => round($vatRows->sum('gross'), 2),
             'received' => round($rows->sum('received'), 2),
+            'received_vat_customers' => round($vatRows->sum('received'), 2),
+            'received_other_customers' => round($rows->where('vat_invoice', false)->sum('received'), 2),
             'vat_received' => round($rows->sum('vat_due'), 2),
             'vat_outstanding' => round($rows->sum('vat_outstanding'), 2),
             'absorbed' => round($rows->sum('absorbed'), 2),
             'absorbed_count' => $rows->where('status', 'paid_no_vat')->count(),
+            'by_hand_count' => $rows->where('by_hand', true)->count(),
             'still_owed' => round($rows->sum('still_owed'), 2),
             'count' => $rows->count(),
         ];
+    }
+
+    /**
+     * Money from this booking that landed in the Ltd: [amount, how, marked-by-hand].
+     *
+     * @return array{0: float, 1: string, 2: bool}
+     */
+    private function moneyIntoLtd(Booking $b): array
+    {
+        $history = (array) ($b->meta['square_payment']['history'] ?? (! empty($b->meta['square_payment']) ? [$b->meta['square_payment']] : []));
+        $entity = collect($history)->pluck('entity')->filter()->last() ?? ($b->meta['billing_entity'] ?? 'transfers');
+        if ($entity === 'chauffeurs') {
+            return [0.0, 'Stripe (PVT LTD)', false]; // the sister company took it
+        }
+
+        // The itemised ledger, when there is one: card / invoice lines, never cash or credit.
+        if ($b->payments->isNotEmpty()) {
+            $lines = $b->payments->where('status', 'paid')
+                ->reject(fn ($p) => $p->method === 'cash' || ! empty($p->meta['credit']));
+            $hows = $lines->map(fn ($p) => $p->method === 'account' ? 'Invoice / bank' : ($p->tide_payment_link ? 'Tide link' : 'Card'))->unique()->implode(' + ');
+
+            return [round((float) $lines->sum('amount'), 2), $hows ?: '—', false];
+        }
+
+        $online = collect($history)->reject(fn ($h) => str_starts_with((string) ($h['id'] ?? ''), 'MANUAL-'));
+        $manual = collect($history)->filter(fn ($h) => str_starts_with((string) ($h['id'] ?? ''), 'MANUAL-'));
+        $amount = (float) $online->sum('amount');
+        $how = $amount > 0 ? 'Card (Square, Ltd)' : '';
+        $byHand = false;
+        if ($manual->isNotEmpty()) {
+            $amount += (float) $manual->sum('amount');
+            $how = trim($how.' + marked paid by hand', ' +');
+            $byHand = true;
+        }
+        $deposit = ! empty($b->meta['deposit']['paid']) && empty($b->meta['deposit']['from_credit']) ? $b->depositPaidAmount() : 0.0;
+        if ($deposit > 0) {
+            $amount += $deposit;
+            $how = trim($how.' + deposit', ' +');
+        }
+        // Marked paid with no amount recorded, on a non-cash job: the fare, flagged to check.
+        $method = $b->payment_method?->value ?? (string) $b->payment_method;
+        if ($amount <= 0.009 && $b->payment_status === 'paid' && $method !== 'cash') {
+            $amount = (float) ($b->fareGross() ?? 0);
+            $how = 'Marked paid by hand';
+            $byHand = true;
+        }
+
+        return [round(min($amount, (float) ($b->amountPayable() ?? $amount) + (float) $b->extraChargesTotal()), 2), $how ?: '—', $byHand];
     }
 }

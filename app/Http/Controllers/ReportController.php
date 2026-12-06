@@ -272,6 +272,10 @@ class ReportController extends Controller
     public function vat(Request $request): View|\Symfony\Component\HttpFoundation\StreamedResponse
     {
         [$start, $end] = $this->range($request);
+        // Everything that landed in the Ltd from 1 October 2026 (directors, 6 Dec 2026).
+        if (! $request->filled('start')) {
+            $start = \Illuminate\Support\Carbon::parse('2026-10-01')->startOfDay();
+        }
         $data = $this->reports->vatInvoices($start, $end);
 
         if ($request->boolean('csv')) {
@@ -279,17 +283,16 @@ class ReportController extends Controller
 
             return response()->streamDownload(function () use ($data) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Date', 'Reference', 'Company', 'Net £', 'VAT £', 'Gross £', 'Received £', 'VAT to pay £', 'Status']);
+                fputcsv($out, ['Date', 'Reference', 'Customer', 'VAT invoice', 'How paid', 'Price £', 'Received into Ltd £', 'VAT to pay £', 'Status']);
                 foreach ($data['rows'] as $r) {
                     fputcsv($out, [
-                        $r['date']?->format('Y-m-d H:i'), $r['reference'], $r['company'],
-                        number_format($r['net'], 2, '.', ''), number_format($r['vat'], 2, '.', ''),
+                        $r['date']?->format('Y-m-d H:i'), $r['reference'], $r['company'], $r['vat_invoice'] ? 'Yes' : 'No', $r['how'].($r['by_hand'] ? ' (check)' : ''),
                         number_format($r['gross'], 2, '.', ''), number_format($r['received'], 2, '.', ''), number_format($r['vat_due'], 2, '.', ''),
-                        ['paid' => 'Paid', 'paid_no_vat' => 'Paid without VAT', 'part' => 'Part paid', 'unpaid' => 'Not paid yet'][$r['status']],
+                        ['paid' => 'Paid', 'paid_no_vat' => 'Paid without VAT', 'part' => 'Part paid', 'unpaid' => 'Not paid yet', 'no_vat_invoice' => 'VAT taken from payment'][$r['status']],
                     ]);
                 }
                 fputcsv($out, []);
-                fputcsv($out, ['Totals', '', '', number_format($data['net'], 2, '.', ''), number_format($data['vat'], 2, '.', ''), number_format($data['gross'], 2, '.', ''), number_format($data['received'], 2, '.', ''), number_format($data['vat_received'], 2, '.', ''), '']);
+                fputcsv($out, ['Totals', '', '', '', '', '', number_format($data['received'], 2, '.', ''), number_format($data['vat_received'], 2, '.', ''), '']);
                 fputcsv($out, ['VAT to pay (inside money received)', '', '', '', '', '', '', number_format($data['vat_received'], 2, '.', ''), '']);
                 fputcsv($out, ['VAT on money still to come', '', '', '', '', '', '', number_format($data['vat_outstanding'], 2, '.', ''), '']);
                 fputcsv($out, ['Paid without VAT (short by)', '', '', '', '', '', number_format($data['absorbed'], 2, '.', ''), '', '']);
