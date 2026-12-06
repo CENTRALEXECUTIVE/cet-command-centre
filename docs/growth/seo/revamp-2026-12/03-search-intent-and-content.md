@@ -97,7 +97,7 @@ Redirect risk: the checklist says `/airport-transfer-company-sheffield` once nee
 
 ## 4. Rewritten page (copy and paste)
 
-Notes for the developer: copy only; use the site's existing layout classes. Items marked CONFIRM must be settled before going live. Fares as supplied: Manchester Executive £105; London area Executive £320. Other airports say "instant quote" because no confirmed fare was given.
+Notes for the developer: copy only; use the site's existing layout classes. Items marked CONFIRM must be settled before going live. Fares (directors, 6 Dec 2026): Sheffield → Manchester Airport, Executive £105 (the fare depends on the pickup area: £105 is from Sheffield; there is no £100 fare any more); London area Executive £320. Other airports say "instant quote" because no confirmed fare was given.
 
 ```
 TITLE: Airport Transfers Sheffield | Fixed Fares, Licensed Operator
@@ -130,14 +130,14 @@ A V-Class (up to 7 passengers) or a minibus costs more. Choose the vehicle on th
 
 H2: Which airport should you use from Sheffield?
 
-Doncaster Sheffield Airport (formerly Robin Hood) is closed to passengers, so Sheffield travellers now fly from other airports. Most people use Manchester Airport, around 45 miles away and about 1 hour 15 minutes by road in normal traffic. East Midlands Airport and Leeds Bradford Airport are closer for some routes, and Heathrow, Gatwick, Stansted, Luton and Birmingham are all regular bookings. Peak traffic, weather or a closed Snake Pass can add time, so we plan extra for early flights. We cover all of them.
+Doncaster Sheffield Airport (formerly Robin Hood) is currently closed to passengers (plans are in place to reopen it), so for now Sheffield travellers fly from other airports. Most people use Manchester Airport, around 45 miles away and about 1 hour 15 minutes by road in normal traffic. East Midlands Airport and Leeds Bradford Airport are closer for some routes, and Heathrow, Gatwick, Stansted, Luton and Birmingham are all regular bookings. Peak traffic, weather or a closed Snake Pass can add time, so we plan extra for early flights. We cover all of them.
 
 H2: What is included in every transfer
 
 - Fixed price, agreed before you travel
 - Meet and greet in arrivals, with a name sign and help with luggage
 - Flight tracking, so your driver adjusts to the real landing time
-- Free waiting time at the airport on arrivals [CONFIRM: state the number of minutes, then keep it identical in the FAQ]
+- 1 hour's free waiting at the airport after your flight lands
 - Driver details and a live tracking link before pickup
 - Private calls and texts with your driver, without sharing your real phone number
 - Pay by card or payment link; VAT invoices for business customers
@@ -182,10 +182,10 @@ Q2. How long does it take to get from Sheffield to Manchester Airport?
 A. About 1 hour 15 minutes in normal traffic. Rush hour, weather or a closed Snake Pass can add time, so we leave extra for early flights.
 
 Q3. Is there still an airport in Sheffield?
-A. No. Doncaster Sheffield Airport (formerly Robin Hood Airport) has closed to passengers. Most Sheffield travellers use Manchester, East Midlands or Leeds Bradford, and we collect for all of them and for the London airports.
+A. Not at the moment. Doncaster Sheffield Airport (formerly Robin Hood Airport) is closed to passengers for now, with plans to reopen. Most Sheffield travellers use Manchester, East Midlands or Leeds Bradford, and we collect for all of them and for the London airports.
 
 Q4. What happens if my flight is delayed?
-A. We track your flight on airport pickups, so your driver adjusts to the actual landing time and meets you in arrivals. [CONFIRM: waiting time included and any charge after it.]
+A. We track your flight on airport pickups, so your driver adjusts to the actual landing time and meets you in arrivals. Waiting is free for the first hour after you land; after that it's charged at a fair hourly rate.
 
 Q5. Do you offer meet and greet?
 A. Yes. Your driver waits in arrivals with a name sign and helps with your luggage to the car.

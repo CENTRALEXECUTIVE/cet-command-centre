@@ -35,15 +35,20 @@ Sheffield to London, arrival-direction pages…) from 05, and re-measure in Sear
 - www → non-www and http → https already redirect in one hop; the www rows in Search Console are
   leftovers that will fade.
 
-## Please confirm before publishing (the agents wouldn't guess)
-1. Manchester Airport Executive price: **£105** (the system) or **£100** (an old draft)?
-2. How many **minutes of free waiting** at the airport do we promise?
-3. Are all drivers **DBS-checked**? (the live executive page says so)
-4. Remove the hard-coded **5.0 / 104 reviews** from the site and schema? (recommended)
-5. Which address to show everywhere: **32 Eyre Street, S1 4QZ** (Companies House registered
-   office) or none (service-area business)? It must be identical on every listing. Any listing
-   still under the old names (Swyft Transport / Central Travels) needs updating.
-6. Doncaster Sheffield Airport closed in 2022: remove it from the GBP and pages.
+## Directors' answers (6 Dec 2026) — use these everywhere
+1. **Manchester Airport, Executive: £105 from Sheffield.** Fares depend on the pickup area; there is
+   no £100 fare any more. Say "from £105 (Sheffield)" and "get an instant quote" for other areas.
+2. **Free waiting at the airport: 1 hour** after the flight lands (then charged hourly).
+3. **All drivers are DBS-checked** — OK to say so.
+4. **5.0 / 104 reviews:** KEEP it visible on the page (it builds trust) as long as it matches the
+   real Google reviews, ideally linked to them and kept up to date. REMOVE it from the hidden
+   schema code: Google doesn't show stars for a business's own rating and can penalise
+   unverifiable rating markup.
+5. **Address: none on the website or directories.** Service-area business; the address lives only
+   on the Google Business Profile (set to hidden/service area). Use name + phone + website +
+   areas served everywhere else, identically.
+6. **Doncaster Sheffield Airport:** describe it as closed to passengers for now, with plans to
+   reopen in a few years (not "closed for good"). Keep a short FAQ so the searches still land on us.
 
 ## Files
 - 01-technical-audit.md — favicon, orphan pages, titles, duplicates, speed, fixes with code
