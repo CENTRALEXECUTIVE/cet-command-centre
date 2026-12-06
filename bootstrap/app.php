@@ -12,6 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Keep the Command Centre out of Google (6 Dec 2026, Search Console).
+        $middleware->append(\App\Http\Middleware\NoSearchIndexing::class);
         // Role-based access control alias (principle of least privilege).
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
