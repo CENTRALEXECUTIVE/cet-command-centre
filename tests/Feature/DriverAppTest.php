@@ -167,7 +167,8 @@ class DriverAppTest extends TestCase
 
         $this->actingAs($this->driver)->get(route('driver.job', $job))
             ->assertOk()
-            ->assertSee('Waiting at stop')
+            ->assertDontSee('Waiting at stop') // no counter for the driver (6 Dec 2026); the office sees it
+            ->assertSee('Arrived at this stop')
             ->assertSee('Picked up — leave stop 1')
             ->assertDontSee('Completed (final drop-off)');
 

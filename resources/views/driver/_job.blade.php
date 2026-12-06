@@ -458,10 +458,10 @@
              Black is forced so the label is always readable on the gold button. --}}
         <a class="btn btn-dark" style="display:block;text-align:center;font-weight:800;color:#000"
            href="https://waze.com/ul?q={{ urlencode($nextStop) }}&navigate=yes" target="_blank" rel="noopener">🧭 Navigate to this stop (Waze)</a>
+        {{-- No waiting counter for the driver (directors, 6 Dec 2026: "all hidden, the office
+             sees it all"). The stop's arrive → continue times are still recorded. --}}
         @if($stopArrivedAt)
-            <div style="margin-top:10px;text-align:center;font-weight:700;font-size:15px">
-                ⏱ Waiting at stop · <span class="stop-wait-live" data-since="{{ $stopArrivedAt->toIso8601String() }}">0m 00s</span>
-            </div>
+            <div style="margin-top:10px;text-align:center;font-weight:700;font-size:15px">✅ Arrived at this stop</div>
         @endif
     </div>
     <div class="da-actionbar">
