@@ -859,6 +859,41 @@ class Booking extends Model
             ->sortByDesc('created_at')->first()?->created_at;
     }
 
+    /**
+     * What actually happened on the ground, for the OFFICE (directors, 6 Dec 2026: "make
+     * sure waiting time is recorded on all bookings so admin can see"). Straight from the
+     * driver's taps, whether or not anything is charged: arrived at the pickup → passenger
+     * on board, and each stop's arrive → continue. Times are UK local.
+     *
+     * @return list<array{where: string, from: ?string, to: ?string, minutes: ?int, open: bool}>
+     */
+    public function waitingLog(): array
+    {
+        $tz = config('app.timezone');
+        $fmt = fn ($t) => $t?->copy()->timezone($tz)->format('H:i');
+        $history = $this->relationLoaded('statusHistory') ? $this->statusHistory : $this->statusHistory()->get();
+        $rows = [];
+        $arrived = $this->arrivedAt();
+        if ($arrived) {
+            $pob = $history->where('to_status', BookingStatus::Collected->value)
+                ->filter(fn ($h) => $h->created_at && $h->created_at->gte($arrived))->sortBy('created_at')->first()?->created_at;
+            $end = $pob ?? ($this->status === BookingStatus::Arrived ? now() : null);
+            $rows[] = ['where' => 'Pickup', 'from' => $fmt($arrived), 'to' => $fmt($pob),
+                'minutes' => $end ? (int) floor($arrived->diffInSeconds($end, true) / 60) : null, 'open' => $pob === null && $end !== null];
+        }
+        foreach ($this->viaStops() as $i => $stop) {
+            $in = $this->stopArrivedAt($i);
+            if (! $in) {
+                continue;
+            }
+            $out = $this->stopPickedUpAt($i);
+            $rows[] = ['where' => 'Stop '.($i + 1).': '.\Illuminate\Support\Str::limit((string) $stop, 40), 'from' => $fmt($in), 'to' => $fmt($out),
+                'minutes' => (int) floor(($this->stopWaitSeconds($i) ?? 0) / 60), 'open' => $out === null];
+        }
+
+        return $rows;
+    }
+
     /** Geocoded pickup coordinates [lat, lng] from meta['geo'], or null. */
     public function pickupCoords(): ?array
     {

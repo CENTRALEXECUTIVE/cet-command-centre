@@ -42,6 +42,12 @@
             @if($waited !== null && $waited > 0)
                 <span class="bh-chip warn" title="Driver waited about {{ $totalWaited }} min at the pickup — {{ $waited }} min past the free {{ $booking->waitingGraceMinutes() }} min{{ $booking->waitingIncludedMinutes() > 0 ? ' + '.$booking->waitingIncludedMinutes().' min paid for' : '' }}{{ $booking->recordedWaitingMinutes() === null ? ' (still waiting)' : '' }}">⏱ {{ $totalWaited }} min waited · {{ $waited }} chargeable</span>
             @endif
+            {{-- ⏱ Waiting log (6 Dec 2026): what the driver's taps show, on EVERY job, charged or not. Office only. --}}
+            @if(auth()->user()->isAdmin())
+                @foreach($booking->waitingLog() as $w)
+                    <span class="bh-chip" title="From the driver's taps: {{ $w['where'] === 'Pickup' ? 'Arrived → Passenger on board' : 'arrived at the stop → continued' }}">⏱ {{ $w['where'] }}: {{ $w['from'] }} → {{ $w['to'] ?? ($w['open'] ? 'still waiting' : '—') }}@if($w['minutes'] !== null) · {{ $w['minutes'] }} min waited @endif</span>
+                @endforeach
+            @endif
             @if($booking->waitingCharge() > 0)
                 @php
                     $wcTitle = $booking->waitingChargeableMinutes().' chargeable min at £'
