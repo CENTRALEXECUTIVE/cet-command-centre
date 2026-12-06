@@ -859,17 +859,37 @@ class ReportService
      *
      * @return array{rows: \Illuminate\Support\Collection, net: float, vat: float, gross: float, vat_received: float, vat_outstanding: float, count: int}
      */
+    /**
+     * VAT report (directors, 6 Dec 2026): everything paid into the Ltd from a VAT
+     * customer INCLUDES VAT. VAT owed = the VAT inside the money actually received
+     * (received × rate / (1 + rate)). A customer who paid only the net price "got away
+     * with it": the job is settled, and the VAT comes out of what they paid (we take
+     * the hit); it is never "outstanding". Only a job still waiting for money has VAT
+     * outstanding, on the part not yet paid.
+     */
     public function vatInvoices(CarbonInterface $start, CarbonInterface $end): array
     {
+        $rate = (float) app(\App\Services\Payments\VatService::class)->rate();
+        $inside = fn (float $gross) => round($gross * $rate / (1 + $rate), 2);
+
         $rows = Booking::query()
             ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
             ->whereBetween('pickup_at', [$start, $end])
-            ->with(['customer.corporateAccount', 'corporateAccount'])
+            ->with(['customer.corporateAccount', 'corporateAccount', 'payments'])
             ->orderBy('pickup_at')
             ->get()
             ->filter(fn (Booking $b) => $b->vatInvoiceRequested() && $b->fareGross() !== null)
-            ->map(function (Booking $b) {
+            ->map(function (Booking $b) use ($inside) {
                 $vb = $b->fareVatBreakdown() ?? ['net' => 0.0, 'vat' => 0.0, 'gross' => 0.0];
+                $gross = round((float) $vb['gross'], 2);
+                $paid = $b->transactionsPaidTotal()
+                    + ($b->payments->isEmpty() ? $b->depositPaidAmount() : 0.0)
+                    + ($b->vatSettled() ? $b->vatOnTopAmount() : 0.0);
+                $received = round(min($gross, max(0.0, $paid)), 2);
+                $full = $received >= $gross - 0.01;
+                $settled = $full || $b->fareIsPaid();
+                $status = $full ? 'paid' : ($settled ? 'paid_no_vat' : ($received > 0 ? 'part' : 'unpaid'));
+                $owed = $settled ? 0.0 : round($gross - $received, 2);
 
                 return [
                     'id' => $b->id,
@@ -878,8 +898,14 @@ class ReportService
                     'company' => $b->customer?->corporateAccount?->name ?: $b->bookerName(),
                     'net' => round((float) $vb['net'], 2),
                     'vat' => round((float) $vb['vat'], 2),
-                    'gross' => round((float) $vb['gross'], 2),
-                    'paid' => $b->vatSettled(),
+                    'gross' => $gross,
+                    'received' => $received,
+                    'vat_due' => $inside($received),          // VAT inside the money received: owed to HMRC
+                    'absorbed' => $status === 'paid_no_vat' ? round($gross - $received, 2) : 0.0,
+                    'still_owed' => $owed,
+                    'vat_outstanding' => $inside($owed),
+                    'status' => $status,
+                    'paid' => $status === 'paid' || $status === 'paid_no_vat',
                 ];
             })
             ->values();
@@ -889,8 +915,12 @@ class ReportService
             'net' => round($rows->sum('net'), 2),
             'vat' => round($rows->sum('vat'), 2),
             'gross' => round($rows->sum('gross'), 2),
-            'vat_received' => round($rows->where('paid', true)->sum('vat'), 2),
-            'vat_outstanding' => round($rows->where('paid', false)->sum('vat'), 2),
+            'received' => round($rows->sum('received'), 2),
+            'vat_received' => round($rows->sum('vat_due'), 2),
+            'vat_outstanding' => round($rows->sum('vat_outstanding'), 2),
+            'absorbed' => round($rows->sum('absorbed'), 2),
+            'absorbed_count' => $rows->where('status', 'paid_no_vat')->count(),
+            'still_owed' => round($rows->sum('still_owed'), 2),
             'count' => $rows->count(),
         ];
     }

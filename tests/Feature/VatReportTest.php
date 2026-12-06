@@ -28,22 +28,33 @@ class VatReportTest extends TestCase
         return $b->fresh();
     }
 
-    public function test_it_totals_net_vat_gross_and_splits_paid_outstanding(): void
+    public function test_vat_is_the_vat_inside_the_money_received(): void
     {
-        // £180 net → £36 VAT → £216 gross. One paid, one outstanding.
-        $this->vatBooking(180, true, now()->subDays(5)->toDateTimeString());
+        // £180 net → £36 VAT → £216 gross (directors, 6 Dec 2026).
+        $full = $this->vatBooking(180, false, now()->subDays(6)->toDateTimeString());
+        $full->payments()->create(['method' => 'card', 'amount' => 216, 'status' => 'paid', 'paid_at' => now()]);
+        // Paid only the net £180 (no VAT added) and the job is settled: VAT comes out of it.
+        $short = $this->vatBooking(180, false, now()->subDays(5)->toDateTimeString());
+        $short->payments()->create(['method' => 'card', 'amount' => 180, 'status' => 'paid', 'paid_at' => now()]);
+        $short->forceFill(['payment_status' => 'paid'])->save();
+        // Nothing paid yet.
         $this->vatBooking(180, false, now()->subDays(3)->toDateTimeString());
-        // A non-VAT booking in range must be ignored.
+        // A non-VAT booking in range is ignored.
         Booking::factory()->create(['quoted_price' => 100, 'pickup_at' => now()->subDays(2)]);
 
         $data = app(ReportService::class)->vatInvoices(now()->subMonth(), now());
+        $rows = $data['rows']->keyBy('id');
 
-        $this->assertSame(2, $data['count']);
-        $this->assertEqualsWithDelta(360.0, $data['net'], 0.01);
-        $this->assertEqualsWithDelta(72.0, $data['vat'], 0.01);
-        $this->assertEqualsWithDelta(432.0, $data['gross'], 0.01);
-        $this->assertEqualsWithDelta(36.0, $data['vat_received'], 0.01);
-        $this->assertEqualsWithDelta(36.0, $data['vat_outstanding'], 0.01);
+        $this->assertSame(3, $data['count']);
+        $this->assertSame('paid', $rows[$full->id]['status']);
+        $this->assertEqualsWithDelta(36.0, $rows[$full->id]['vat_due'], 0.01);
+        $this->assertSame('paid_no_vat', $rows[$short->id]['status']);
+        $this->assertEqualsWithDelta(30.0, $rows[$short->id]['vat_due'], 0.01);   // £180 / 6
+        $this->assertEqualsWithDelta(36.0, $rows[$short->id]['absorbed'], 0.01);
+        $this->assertEqualsWithDelta(0.0, $rows[$short->id]['vat_outstanding'], 0.01);
+        $this->assertEqualsWithDelta(396.0, $data['received'], 0.01);
+        $this->assertEqualsWithDelta(66.0, $data['vat_received'], 0.01);           // £396 / 6
+        $this->assertEqualsWithDelta(36.0, $data['vat_outstanding'], 0.01);        // only the unpaid job
     }
 
     public function test_the_page_and_csv_render_for_an_admin(): void

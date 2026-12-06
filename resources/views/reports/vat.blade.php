@@ -46,9 +46,15 @@
             <div><div class="muted" style="font-size:12px">Net total</div><div style="{{ $money }};font-size:20px">£{{ number_format($data['net'], 2) }}</div></div>
             <div><div class="muted" style="font-size:12px">VAT total</div><div style="{{ $money }};font-size:20px;color:var(--gold-dark)">£{{ number_format($data['vat'], 2) }}</div></div>
             <div><div class="muted" style="font-size:12px">Gross total</div><div style="{{ $money }};font-size:20px">£{{ number_format($data['gross'], 2) }}</div></div>
-            <div><div class="muted" style="font-size:12px">VAT received</div><div style="{{ $money }};font-size:20px;color:#1f7a44">£{{ number_format($data['vat_received'], 2) }}</div></div>
-            <div><div class="muted" style="font-size:12px">VAT outstanding</div><div style="{{ $money }};font-size:20px;color:#b32020">£{{ number_format($data['vat_outstanding'], 2) }}</div></div>
+            <div><div class="muted" style="font-size:12px">Money received</div><div style="{{ $money }};font-size:20px">£{{ number_format($data['received'], 2) }}</div></div>
+            <div><div class="muted" style="font-size:12px">VAT to pay (inside money received)</div><div style="{{ $money }};font-size:20px;color:#1f7a44">£{{ number_format($data['vat_received'], 2) }}</div></div>
+            <div><div class="muted" style="font-size:12px">VAT on money still to come</div><div style="{{ $money }};font-size:20px;color:#b32020">£{{ number_format($data['vat_outstanding'], 2) }}</div></div>
         </div>
+        <p class="hint" style="margin:10px 0 0">Everything a VAT customer paid into the Ltd includes VAT: the VAT to pay is 1/6 of what was received (at 20%).
+            @if($data['absorbed_count'] > 0)
+                <strong>{{ $data['absorbed_count'] }}</strong> {{ $data['absorbed_count'] === 1 ? 'job was' : 'jobs were' }} paid without the VAT added, £{{ number_format($data['absorbed'], 2) }} short: the VAT comes out of what they paid, so it isn't counted as outstanding.
+            @endif
+        </p>
     </div>
 
     <div class="card">
@@ -65,7 +71,9 @@
                             <th style="padding:6px 8px;text-align:right">Net</th>
                             <th style="padding:6px 8px;text-align:right">VAT</th>
                             <th style="padding:6px 8px;text-align:right">Gross</th>
-                            <th style="padding:6px 8px">VAT</th>
+                            <th style="padding:6px 8px;text-align:right">Received</th>
+                            <th style="padding:6px 8px;text-align:right">VAT to pay</th>
+                            <th style="padding:6px 8px">Status</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -77,12 +85,15 @@
                                 <td style="padding:6px 8px;text-align:right;{{ $money }}">£{{ number_format($r['net'], 2) }}</td>
                                 <td style="padding:6px 8px;text-align:right;{{ $money }};color:var(--gold-dark)">£{{ number_format($r['vat'], 2) }}</td>
                                 <td style="padding:6px 8px;text-align:right;{{ $money }}">£{{ number_format($r['gross'], 2) }}</td>
+                                <td style="padding:6px 8px;text-align:right;{{ $money }}">£{{ number_format($r['received'], 2) }}</td>
+                                <td style="padding:6px 8px;text-align:right;{{ $money }};color:#1f7a44">£{{ number_format($r['vat_due'], 2) }}</td>
                                 <td style="padding:6px 8px;white-space:nowrap">
-                                    @if($r['paid'])
-                                        <span class="badge" style="background:#1f7a44;color:#fff">✓ received</span>
-                                    @else
-                                        <span class="badge" style="background:#b32020;color:#fff">Outstanding</span>
-                                    @endif
+                                    @switch($r['status'])
+                                        @case('paid')<span class="badge" style="background:#1f7a44;color:#fff">✓ Paid</span>@break
+                                        @case('paid_no_vat')<span class="badge" style="background:#a86b00;color:#fff" title="Paid £{{ number_format($r['received'], 2) }} without the VAT added; the VAT comes out of it">Paid without VAT (−£{{ number_format($r['absorbed'], 2) }})</span>@break
+                                        @case('part')<span class="badge" style="background:#b32020;color:#fff">Part paid · £{{ number_format($r['still_owed'], 2) }} to come</span>@break
+                                        @default<span class="badge" style="background:#b32020;color:#fff">Not paid yet</span>
+                                    @endswitch
                                 </td>
                             </tr>
                         @endforeach

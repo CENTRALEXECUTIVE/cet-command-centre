@@ -279,18 +279,20 @@ class ReportController extends Controller
 
             return response()->streamDownload(function () use ($data) {
                 $out = fopen('php://output', 'w');
-                fputcsv($out, ['Date', 'Reference', 'Company', 'Net £', 'VAT £', 'Gross £', 'VAT status']);
+                fputcsv($out, ['Date', 'Reference', 'Company', 'Net £', 'VAT £', 'Gross £', 'Received £', 'VAT to pay £', 'Status']);
                 foreach ($data['rows'] as $r) {
                     fputcsv($out, [
                         $r['date']?->format('Y-m-d H:i'), $r['reference'], $r['company'],
                         number_format($r['net'], 2, '.', ''), number_format($r['vat'], 2, '.', ''),
-                        number_format($r['gross'], 2, '.', ''), $r['paid'] ? 'VAT received' : 'Outstanding',
+                        number_format($r['gross'], 2, '.', ''), number_format($r['received'], 2, '.', ''), number_format($r['vat_due'], 2, '.', ''),
+                        ['paid' => 'Paid', 'paid_no_vat' => 'Paid without VAT', 'part' => 'Part paid', 'unpaid' => 'Not paid yet'][$r['status']],
                     ]);
                 }
                 fputcsv($out, []);
-                fputcsv($out, ['Totals', '', '', number_format($data['net'], 2, '.', ''), number_format($data['vat'], 2, '.', ''), number_format($data['gross'], 2, '.', ''), '']);
-                fputcsv($out, ['VAT received', '', '', '', number_format($data['vat_received'], 2, '.', ''), '', '']);
-                fputcsv($out, ['VAT outstanding', '', '', '', number_format($data['vat_outstanding'], 2, '.', ''), '', '']);
+                fputcsv($out, ['Totals', '', '', number_format($data['net'], 2, '.', ''), number_format($data['vat'], 2, '.', ''), number_format($data['gross'], 2, '.', ''), number_format($data['received'], 2, '.', ''), number_format($data['vat_received'], 2, '.', ''), '']);
+                fputcsv($out, ['VAT to pay (inside money received)', '', '', '', '', '', '', number_format($data['vat_received'], 2, '.', ''), '']);
+                fputcsv($out, ['VAT on money still to come', '', '', '', '', '', '', number_format($data['vat_outstanding'], 2, '.', ''), '']);
+                fputcsv($out, ['Paid without VAT (short by)', '', '', '', '', '', number_format($data['absorbed'], 2, '.', ''), '', '']);
                 fclose($out);
             }, $filename, ['Content-Type' => 'text/csv']);
         }
