@@ -626,7 +626,9 @@ class BookingController extends Controller
         // Self-heal the Payment history ledger: if the fare is paid but an older
         // "Pay now" card transaction was left reading "Pending" (paid before this
         // was wired), bring it into line on view. Cheap and idempotent.
-        if ($request->user()->isAdmin() && $booking->fareIsPaid()) {
+        // Also when card money came in but the job still reads pending (CET-2B85BB: a £12
+        // balance paid with no open line to tick kept showing as owed).
+        if ($request->user()->isAdmin() && ($booking->fareIsPaid() || filled($booking->meta['square_payment'] ?? null))) {
             try { $booking->reconcileLedgerFromFarePaid(); } catch (\Throwable) {
             }
         }

@@ -30,4 +30,22 @@ class BalancePaidWithNoOpenLineTest extends TestCase
         $this->assertSame(1, $b->fresh()->payments()->where('method', 'card')->count());
         $this->assertNull($b->fresh()->unpaidCardAmount());
     }
+
+    public function test_opening_a_still_pending_job_with_card_money_settles_it(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+        // Credit first (as on CET-2B85BB), then the £12 card payment recorded on the booking.
+        $b = Booking::factory()->create(['payment_method' => 'card', 'quoted_price' => 138, 'final_price' => 138, 'payment_status' => 'pending']);
+        $b->payments()->create(['method' => 'account', 'amount' => 126, 'status' => 'paid', 'paid_at' => now()->subDay()]);
+        $b->forceFill(['meta' => array_merge($b->fresh()->meta ?? [], ['square_payment' => ['id' => 'sq12', 'amount' => 12, 'at' => now()->toIso8601String(), 'history' => [['id' => 'sq12', 'amount' => 12]]],
+            'paid_email_sent' => now()->toIso8601String(), 'paid_email_for' => 'sq12',
+            'office_email_paid_sent' => now()->toIso8601String(), 'office_email_paid_for' => 'sq12', 'payment_alert_for' => 'sq12'])])->save();
+        $this->assertEqualsWithDelta(12.0, $b->fresh()->transactionsAmountDue(), 0.001);
+
+        $this->actingAs($admin)->get(route('bookings.show', $b))->assertOk()->assertDontSee('Balance owed £');
+
+        $this->assertEqualsWithDelta(0.0, $b->fresh()->transactionsAmountDue(), 0.001);
+        \Illuminate\Support\Facades\Mail::assertNothingSent(); // nothing goes out for an already-handled payment
+    }
 }
