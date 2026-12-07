@@ -1446,9 +1446,20 @@
                             cardHtml += '<div class="row">' + row + '</div>';
                             totalHtml += '<div class="row">' + row + '</div>';
                         });
-                        var tot = '<span>Total</span><span>£' + total.toFixed(2) + '</span>';
-                        cardHtml += '<div class="row total">' + tot + '</div>';
-                        totalHtml += '<div class="row total">' + tot + '</div>';
+                        // A price the office set (Edit, a deal, a quote request priced by hand)
+                        // stays: say so, instead of a "Total" that contradicts the big figure
+                        // (CET-34EEF9: £330 kept, breakdown said Total £570).
+                        var kept = priceEl ? parseFloat(priceEl.value) : NaN;
+                        if (!isNaN(kept) && Math.abs(kept - total) >= 0.01) {
+                            var liveRow = '<span>Live quote for this route</span><span>£' + total.toFixed(2) + '</span>';
+                            var keptRow = '<span>Your price (kept)</span><span>£' + kept.toFixed(2) + '</span>';
+                            cardHtml += '<div class="row">' + liveRow + '</div><div class="row total">' + keptRow + '</div>';
+                            totalHtml += '<div class="row">' + liveRow + '</div><div class="row total">' + keptRow + '</div>';
+                        } else {
+                            var tot = '<span>Total</span><span>£' + total.toFixed(2) + '</span>';
+                            cardHtml += '<div class="row total">' + tot + '</div>';
+                            totalHtml += '<div class="row total">' + tot + '</div>';
+                        }
                     }
                     if (breakdownEl) { breakdownEl.hidden = !ok; breakdownEl.innerHTML = cardHtml; }
                     if (totalBreakdownEl) { totalBreakdownEl.hidden = !ok; totalBreakdownEl.innerHTML = totalHtml; }
@@ -1602,7 +1613,7 @@
                 if (vcEl) vcEl.addEventListener('change', function () { applyFit(); if (rawOptions.length) render(rawOptions); });
                 // Choosing a vehicle, or editing the price, re-checks the drift nudge.
                 if (vehSel) vehSel.addEventListener('change', function () { nudge(); showBreakdown(); });
-                if (priceEl) { priceEl.addEventListener('input', nudge); priceEl.addEventListener('change', nudge); }
+                if (priceEl) { priceEl.addEventListener('input', function () { nudge(); showBreakdown(); }); priceEl.addEventListener('change', function () { nudge(); showBreakdown(); }); }
                 // Reflect the preselected vehicle + grey any that don't fit, on load.
                 selectCard(vehSel.value);
                 applyFit();
