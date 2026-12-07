@@ -23,6 +23,8 @@ class UnpaidBookingMarkerTest extends TestCase
 
     public function test_an_unpaid_card_job_shows_the_marker_on_page_list_and_board(): void
     {
+        // Midday, so "2 hours from now" is still today on the dispatch board (it failed after 22:00).
+        $this->travelTo(now()->setTime(12, 0));
         $b = $this->job();
         $this->assertSame(105.0, $b->unpaidCardAmount());
         $admin = User::factory()->admin()->create();
