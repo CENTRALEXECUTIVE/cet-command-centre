@@ -1983,10 +1983,27 @@ class Booking extends Model
                 ->first(fn ($p) => $p->paid_at && $p->paid_at->equalTo($at));
             if ($settled) {
                 $settled->forceFill(['amount' => round((float) $settled->amount + ($target - $paid), 2)])->save();
+            } else {
+                // No open line for it at all: the money still came in, so it goes in the
+                // ledger as its own line. CET-2B85BB (7 Dec 2026): the first £138 was paid
+                // from account credit, then £12 by card for an added stop; with no card
+                // line to tick, the £12 never counted and the page kept saying £12 owed.
+                $sp = $this->meta['square_payment'] ?? [];
+                $this->payments()->create([
+                    'method' => 'card',
+                    'amount' => round($target - $paid, 2),
+                    'status' => 'paid',
+                    'paid_at' => $at,
+                    'tide_reference' => $sp['id'] ?? null,
+                    'meta' => ['name' => 'Paid online', 'online_seed' => true],
+                ]);
             }
         }
 
         $this->load('payments');
+        if ($this->payment_status !== 'paid' && ($this->transactionsAmountDue() ?? 1) <= 0.009) {
+            $this->forceFill(['payment_status' => 'paid'])->save();
+        }
     }
 
     public function messages(): HasMany

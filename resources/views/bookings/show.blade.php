@@ -119,10 +119,11 @@
             : (($owingLeg && $owingLeg->id !== $booking->id) ? route('bookings.show', $owingLeg) : '').($tripPaid > 0.009 ? '#email-payment-request' : '#resend-payment-link');
     @endphp
     @if($owesCard && $unpaidTrip['total'] > 0.009 && $tripPaid > 0.009)
-        <div class="card" style="border:3px solid #c77700;background:#fff4e0;margin-bottom:16px">
-            <div style="font-size:20px;font-weight:900;color:#8a4b00">💷 BALANCE OWED: £{{ number_format($unpaidTrip['total'], 2) }}</div>
-            <div style="margin-top:4px;color:#6b4300">Paid £{{ number_format($tripPaid, 2) }} of £{{ number_format($tripTotal, 2) }}@if($owingLeg && count($tripLegs) > 1) · owed on the {{ $owingLeg->is_return_leg ? 'return' : 'outbound' }} ({{ $owingLeg->external_reference ?: $owingLeg->reference }})@endif. The price went up after they paid (e.g. a stop or change). Send them a payment link for the difference.</div>
-            <a href="{{ $payHref }}" class="btn" style="margin-top:10px;background:#c77700;color:#fff;padding:8px 16px">💳 Request £{{ number_format($unpaidTrip['total'], 2) }}</a>
+        {{-- A thin strip, not a shouting box (directors, 7 Dec 2026). --}}
+        <div style="display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;border:1px solid #e3a94f;border-left:4px solid #c77700;background:#fff8ec;border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:14px;color:#6b4300">
+            <strong style="color:#8a4b00">💷 Balance owed £{{ number_format($unpaidTrip['total'], 2) }}</strong>
+            <span>Paid £{{ number_format($tripPaid, 2) }} of £{{ number_format($tripTotal, 2) }}@if($owingLeg && count($tripLegs) > 1) · on the {{ $owingLeg->is_return_leg ? 'return' : 'outbound' }} ({{ $owingLeg->external_reference ?: $owingLeg->reference }})@endif</span>
+            <a href="{{ $payHref }}" class="btn" style="margin-left:auto;background:#c77700;color:#fff;padding:4px 12px;font-size:13px">Request £{{ number_format($unpaidTrip['total'], 2) }}</a>
         </div>
     @elseif($owesCard && $unpaidTrip['total'] > 0.009)
         <div class="card" style="border:3px solid #b32020;background:#fdecec;margin-bottom:16px">

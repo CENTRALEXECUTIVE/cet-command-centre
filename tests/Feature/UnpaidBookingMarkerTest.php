@@ -59,7 +59,7 @@ class UnpaidBookingMarkerTest extends TestCase
         $this->assertEqualsWithDelta(10.0, (float) $b->unpaidCardAmount(), 0.01);
 
         $this->actingAs(User::factory()->admin()->create())->get(route('bookings.show', $b))->assertOk()
-            ->assertSee('BALANCE OWED: £10.00')->assertSee('Paid £105.00 of £115.00')
+            ->assertSee('Balance owed £10.00')->assertSee('Paid £105.00 of £115.00')
             ->assertSee('#email-payment-request', false)->assertDontSee('NOT PAID:');
     }
 
@@ -69,7 +69,7 @@ class UnpaidBookingMarkerTest extends TestCase
         $b = $this->job(['meta' => ['cover_for' => ['name' => 'Silverline Ltd', 'amount' => 60]]]);
         $this->assertNull($b->unpaidCardAmount());
         $this->actingAs(User::factory()->admin()->create())->get(route('bookings.show', $b))->assertOk()
-            ->assertDontSee('NOT PAID:')->assertDontSee('BALANCE OWED:');
+            ->assertDontSee('NOT PAID:')->assertDontSee('Balance owed £');
     }
 
     public function test_waiting_on_a_cover_job_goes_on_the_operators_invoice(): void
