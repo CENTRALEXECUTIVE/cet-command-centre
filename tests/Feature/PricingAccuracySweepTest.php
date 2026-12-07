@@ -233,12 +233,12 @@ class PricingAccuracySweepTest extends TestCase
         $pricer = app(FreeRoamPricer::class);
         foreach (self::OUT_OF_AREA as $address) {
             $q = $quotes->quote($address, 'Manchester Airport', $this->exec());
-            // Both ends away: drag to the FAR end (same price both ways) — the far address or
-            // the airport (stubbed at 40 mi). But when the nearer end is within 35 mi
-            // (Huddersfield 27), only those extra miles are dragged (directors, 11 Nov 2026).
-            // Every mile, £1, to £5.
+            // Both ends away: drag to the end that ISN'T an airport we cover, so only the run
+            // out to the far address (directors, 7 Dec 2026: Langar Hall → Heathrow must not
+            // drag to Heathrow and back). When the nearer end is within 35 mi (Huddersfield
+            // 27), only those extra miles are dragged (directors, 11 Nov 2026). £1/£2 bands, to £5.
             $near = min($this->miles($address), 40.0);
-            $miles = $near <= 35 ? $near : max($this->miles($address), 40.0);
+            $miles = $near <= 35 ? $near : $this->miles($address);
             $this->assertEqualsWithDelta($pricer->deadMileageCharge($miles), $q['dead_mileage'], 0.01, "drag for {$address}");
             $banded = $miles <= 15 ? 0 : (min($miles, 30) - 15) + max(0, $miles - 30) * 2;
             $this->assertEqualsWithDelta($q['dead_mileage'], round($banded / 5) * 5, 0.01, "{$address}: drag in bands over {$miles} mi");

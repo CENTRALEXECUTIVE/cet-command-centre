@@ -237,6 +237,7 @@ class QuoteService
         $nearest = null;
         if ($price !== null && filled($base = (string) config('cet.base.address'))) {
             $deadMiles = 0.0;
+            $legMiles = [];
             foreach ([$pickup, $destination] as $end) {
                 // Cached per address per day (base is fixed; the widget re-quotes often).
                 $leg = \Illuminate\Support\Facades\Cache::remember(
@@ -248,6 +249,7 @@ class QuoteService
                 if (($leg['source'] ?? null) === 'estimate' && $this->distance->configured()) {
                     return $this->officeToConfirm();
                 }
+                $legMiles[] = (float) ($leg['miles'] ?? 0);
                 $deadMiles = max($deadMiles, (float) ($leg['miles'] ?? 0));
                 $nearest = min($nearest ?? INF, (float) ($leg['miles'] ?? 0));
             }
@@ -261,7 +263,16 @@ class QuoteService
                 $deadMiles = $nearest;
                 $dead = $this->freeRoam->deadMileageCharge($deadMiles);
             } else {
-                // Both ends genuinely away (Kidderminster → MAN): drag to the furthest end.
+                // Both ends genuinely away (Kidderminster → MAN): drag to the furthest end,
+                // EXCEPT that an airport/destination we already cover (Heathrow, MAN, London…)
+                // never carries the drag: we work there anyway, so only the run out to the
+                // OTHER end counts (directors, 7 Dec 2026: Langar Hall → Heathrow dragged to
+                // Heathrow and back, £570 instead of ~£330). Kidderminster → MAN is unchanged:
+                // Kidderminster is the far end either way.
+                $covered = [$this->airportKeyIn($pickup) !== null, $this->airportKeyIn($destination) !== null];
+                if ($covered[0] xor $covered[1]) {
+                    $deadMiles = $covered[0] ? $legMiles[1] : $legMiles[0];
+                }
                 $dead = $this->freeRoam->deadMileageCharge($deadMiles);
             }
             $price += $dead;

@@ -411,7 +411,9 @@ Hard-won from live incidents. Each has a regression test; keep them green.
 - **Out-of-area pricing ("drag") — Nov 2026 misquote.** Local fixed airport fares are
   ONLY for the home catchment; they skip the drag. A far pickup must be distance-priced
   + drag: measured from base to whichever END of the journey is furthest (same price both
-  ways — directors, Nov 2026); inside the free radius (15 mi) no drag; beyond it drag is charged **in bands** (directors,
+  ways — directors, Nov 2026), EXCEPT that an airport/destination we already cover (Heathrow, MAN,
+  London…) never carries the drag: only the run to the OTHER end counts (directors, 7 Dec 2026:
+  Langar Hall → Heathrow was £570 dragging to Heathrow and back); inside the free radius (15 mi) no drag; beyond it drag is charged **in bands** (directors,
   20 Nov 2026): miles 15–30 at £1, every mile after 30 at £2, rounded to £5 (40 mi = £35).
   Kidderminster→MAN and MAN→Kidderminster both = £215 + £185 = £400 (+£10 meet & greet on
   the airport pickup). Manual "Mark paid" emails the
