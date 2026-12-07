@@ -141,7 +141,7 @@ class BookingStatusService
             }
             $fresh = $fresh->fresh();
 
-            $name = $fresh->customer?->name ?? 'Web customer';
+            $name = $fresh->bookerName();
             \App\Models\WatchdogEvent::log('web_booking_paid', 'Web booking PAID — '.$name, 'info', $fresh);
             $this->adminAlerts->notify('web_booking',
                 '💳 Web booking PAID — '.$name,
@@ -414,12 +414,15 @@ class BookingStatusService
         }
         $booking->forceFill(['meta' => array_merge($booking->meta ?? [], ['payment_alert_for' => $paymentId])])->save();
 
-        $name = $booking->displayCustomerName() ?? $booking->customer?->name ?? 'Customer';
+        // The PAYER is whoever booked (Claire pays for Guillaume's trip), not the passenger.
+        $name = $booking->bookerName();
+        $pax = $booking->displayName();
+        $paxPart = filled($pax) && strcasecmp(trim((string) $pax), trim($name)) !== 0 ? $pax.', ' : '';
         $amount = '£'.number_format((float) ($last['amount'] ?? 0), 2);
         $due = (float) ($booking->transactionsAmountDue() ?? 0);
         $title = '💳 Payment received — '.$amount.' from '.$name;
         $body = $name.' paid '.$amount.' by card for '.$booking->reference
-            .($booking->pickup_at ? ' ('.$booking->pickup_at->format('D d M, H:i').')' : '').'. '
+            .($booking->pickup_at || $paxPart ? ' ('.$paxPart.($booking->pickup_at?->format('D d M, H:i') ?? '').')' : '').'. '
             .($due > 0.009 ? '£'.number_format($due, 2).' still due.' : 'Fully paid.');
 
         try {

@@ -45,4 +45,28 @@ class PaymentReceivedAlertTest extends TestCase
         app(BookingStatusService::class)->onFarePaid($b->fresh());
         $this->assertSame(0, WatchdogEvent::where('event_type', 'payment_received')->count());
     }
+
+    public function test_the_alert_names_the_booker_who_paid_not_the_passenger(): void
+    {
+        // CET-2B85BB, 7 Dec 2026: Claire paid for Guillaume's trip, the alert said Guillaume.
+        $claire = \App\Models\Customer::create(['name' => 'Claire Green', 'email' => 'claire@jw.example']);
+        $b = Booking::factory()->create(['customer_id' => $claire->id, 'source' => 'office', 'payment_method' => 'card',
+            'quoted_price' => 12, 'final_price' => 12, 'meta' => ['lead_name' => 'Guillaume Woringer']]);
+        $this->pay($b, 'cs_test_cg', 12);
+
+        $alert = WatchdogEvent::where('event_type', 'payment_received')->first();
+        $this->assertStringContainsString('from Claire Green', $alert->title);
+        $this->assertStringContainsString('Claire Green paid £12.00', (string) $alert->body);
+        $this->assertStringContainsString('(Guillaume Woringer, ', (string) $alert->body);
+    }
+
+    public function test_an_old_job_filed_under_the_passenger_names_the_booker_from_meta(): void
+    {
+        $g = \App\Models\Customer::create(['name' => 'Guillaume Woringer']);
+        $b = Booking::factory()->create(['customer_id' => $g->id, 'source' => 'office', 'payment_method' => 'card',
+            'quoted_price' => 50, 'final_price' => 50, 'meta' => ['booked_by' => 'Claire Green', 'lead_name' => 'Guillaume Woringer']]);
+        $this->pay($b, 'cs_test_old', 50);
+
+        $this->assertStringContainsString('from Claire Green', WatchdogEvent::where('event_type', 'payment_received')->first()->title);
+    }
 }
