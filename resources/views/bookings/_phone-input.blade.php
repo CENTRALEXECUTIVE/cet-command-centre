@@ -29,11 +29,14 @@
         .sort(function (a, b) { return b.code.length - a.code.length; });
 
     function digits(v) { return (v || '').replace(/\D/g, ''); }
+    // Read a pasted number like ETO did: "+…" / "00…" anywhere in the paste, or 11+
+    // digits with no leading 0 (it already carries its country code: 33664200656).
     function international(v) {
-        v = (v || '').trim();
+        v = window.cetPhoneClean ? window.cetPhoneClean(v) : (v || '').trim();
         if (v.charAt(0) === '+') return digits(v);
         var d = digits(v);
-        return d.indexOf('00') === 0 ? d.slice(2) : null;
+        if (d.indexOf('00') === 0) return d.slice(2);
+        return (d.length >= 11 && d.charAt(0) !== '0') ? d : null;
     }
     function detect() {
         var d = international(box.value);

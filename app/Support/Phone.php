@@ -123,6 +123,11 @@ class Phone
         if ($raw === '') {
             return null;
         }
+        // A pasted "Tel: +33 6 …" is read as the number inside it.
+        $clean = self::cleanPaste($raw);
+        if ($clean !== $raw && preg_match('/\d{7}/', preg_replace('/\D/', '', $clean))) {
+            $raw = $clean;
+        }
         if (preg_match('/[a-z]/i', $raw)) {
             return 'Please enter numbers only in the phone number.';
         }
@@ -140,6 +145,16 @@ class Phone
         }
         if (str_starts_with($d, '44') && strlen($d) >= 11) {
             return self::ukProblem('0'.ltrim(substr($d, 2), '0'));
+        }
+        // Written the American way, or 11+ digits with no leading 0: it carries its
+        // own country code (12162009800, 33664200656), so it isn't a UK number.
+        if (self::looksNorthAmerican($raw)) {
+            return null;
+        }
+        if (! str_starts_with($d, '0') && strlen($d) >= 11) {
+            return strlen($d) > 15
+                ? 'This international number doesn\'t look complete. Please check it, including the country code.'
+                : null;
         }
         if (! str_starts_with($d, '0')) {
             return strlen($d) === 10 && $d[0] === '7'
@@ -183,7 +198,7 @@ class Phone
      */
     public static function normalise(?string $number, ?string $region = 'GB'): ?string
     {
-        $raw = trim((string) $number);
+        $raw = self::cleanPaste($number);
         if ($raw === '') {
             return null;
         }
@@ -232,6 +247,21 @@ class Phone
      * "(216) 200-9800", "216.200.9800", optionally with a leading "1". UK numbers
      * are never written like this (they start 0, or 7 for a mobile, in 4/5-6 groups).
      */
+    /**
+     * The number out of whatever was pasted ("Tel: +33 6 64 20 06 56", "Mob 07700
+     * 900123 (work)"): the first run that looks like a phone number, else the text
+     * as typed. ETO read pasted numbers like this (directors, 7 Dec 2026).
+     */
+    public static function cleanPaste(?string $raw): string
+    {
+        $raw = trim((string) $raw);
+        if (preg_match('/\+?\(?\d[\d\s().\-]{5,}\d/', $raw, $m)) {
+            return trim($m[0]);
+        }
+
+        return $raw;
+    }
+
     public static function looksNorthAmerican(?string $raw): bool
     {
         return (bool) preg_match('/^\s*(?:\+?1[\s.\-]?)?\(?[2-9]\d{2}\)?[\s.\-]\s*[2-9]\d{2}[\s.\-]\d{4}\s*$/', (string) $raw);

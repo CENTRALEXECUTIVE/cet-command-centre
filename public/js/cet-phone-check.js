@@ -14,8 +14,15 @@
     if (/^0(\d)\1{8,}$/.test(n)) return 'This phone number doesn’t look real. Please check it.';
     return '';
   }
+  var NANP = /^\s*(?:\+?1[\s.\-]?)?\(?[2-9]\d{2}\)?[\s.\-]\s*[2-9]\d{2}[\s.\-]\d{4}\s*$/;
+  // The number inside whatever was pasted ("Tel: +33 6 64 20 06 56").
+  function clean(v) {
+    var raw = String(v || '').trim(), m = raw.match(/\+?\(?\d[\d\s().\-]{5,}\d/);
+    return m ? m[0].trim() : raw;
+  }
+  window.cetPhoneClean = clean;
   function problem(v) {
-    var raw = String(v || '').trim();
+    var raw = clean(v);
     if (!raw) return '';
     if (/[a-z]/i.test(raw)) return 'Please enter numbers only in the phone number.';
     var d = raw.replace(/\D/g, '');
@@ -26,6 +33,8 @@
       return (d.length < 8 || d.length > 15) ? 'This international number doesn’t look complete. Please check it, including the country code.' : '';
     }
     if (d.indexOf('44') === 0 && d.length >= 11) return uk('0' + d.slice(2).replace(/^0+/, ''));
+    if (NANP.test(raw)) return '';
+    if (d.charAt(0) !== '0' && d.length >= 11) return d.length > 15 ? 'This international number doesn’t look complete. Please check it, including the country code.' : '';
     if (d.charAt(0) !== '0') {
       return (d.length === 10 && d.charAt(0) === '7') ? '' :
         'Please check your phone number. UK numbers start with 0, for example 07700 900123. For a number abroad, start with + and the country code.';

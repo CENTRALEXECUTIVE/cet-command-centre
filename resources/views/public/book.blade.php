@@ -275,7 +275,7 @@
     window.CET_ADDRESSES_URL = "{{ route('public.book.addresses') }}";
         window.CET_RESOLVE_URL = "{{ route('public.book.resolve') }}";</script>
 <script src="{{ asset('js/cet-forms.js') }}?v=39" defer></script>
-<script src="{{ asset('js/cet-phone-check.js') }}?v=3" defer></script>
+<script src="{{ asset('js/cet-phone-check.js') }}?v=4" defer></script>
 
 <script>
 (function(){

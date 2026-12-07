@@ -433,6 +433,6 @@
     })();
 </script>
 @include('partials.picker-js')
-<script src="{{ asset('js/cet-phone-check.js') }}?v=3" defer></script>
+<script src="{{ asset('js/cet-phone-check.js') }}?v=4" defer></script>
 </body>
 </html>
