@@ -149,7 +149,7 @@
     @endif
 
     {{-- Notes (office / customer / calendar) — highlighted, because they matter --}}
-    @php $notes = $booking->driverReadNotes(); @endphp
+    @php $notes = $booking->officeNotes(); @endphp
     @if(filled($notes))
     <tr><td style="padding:20px 28px 0">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff8e8;border:1px solid #f3e4bc;border-left:4px solid {{ $accent }};border-radius:10px">

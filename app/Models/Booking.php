@@ -4832,15 +4832,50 @@ class Booking extends Model
      */
     public function driverReadNotes(): ?string
     {
-        if (($notes = $this->driverNotes()) !== null) {
-            return $notes;
-        }
-        $special = trim((string) ($this->special_requests ?? ''));
-        if ($special !== '') {
-            return $special;
+        // First source with something the DRIVER needs (admin-only lines don't count).
+        foreach ([$this->driverNotes(), $this->special_requests, $this->calendarNotes()] as $src) {
+            if (($text = $this->driverFacing($src)) !== null) {
+                return $text;
+            }
         }
 
-        return $this->calendarNotes();
+        return null;
+    }
+
+    /** The full note for the OFFICE (nothing stripped): first source that has one. */
+    public function officeNotes(): ?string
+    {
+        foreach ([$this->driverNotes(), $this->special_requests, $this->calendarNotes()] as $src) {
+            if (trim((string) $src) !== '') {
+                return trim((string) $src);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A note with the office-only lines taken out, or null if nothing is left. Who
+     * booked it, the passenger line (name + phone) and discount codes are admin
+     * information; the driver's notes are only about the pickup and drop-off
+     * (directors, 7 Dec 2026). The passenger's name is on the job sheet already.
+     */
+    public function driverFacing(?string $text): ?string
+    {
+        $lines = [];
+        foreach (preg_split('/\R/', (string) $text) as $line) {
+            if (preg_match('/^\s*(Passenger:|Discount code:)/i', $line)) {
+                continue;
+            }
+            // "Booked by X." / "· Booked by X" anywhere in a line.
+            $line = preg_replace('/\s*(?:·\s*)?\bBooked by [^.·\n]+\.?/iu', '', $line) ?? $line;
+            if (trim($line) !== '') {
+                $lines[] = rtrim($line);
+            }
+        }
+        $out = trim(implode("\n", $lines));
+
+        return $out !== '' ? $out : null;
     }
 
     /**
@@ -4897,7 +4932,7 @@ class Booking extends Model
     /** Text with every phone number replaced, safe to show a DRIVER (masking). */
     public function driverSafeText(?string $text): string
     {
-        $text = (string) $text;
+        $text = (string) $this->driverFacing($text);
         foreach ($this->notePhoneNumbers() as $num) {
             $text = str_replace($num, '(number via the office)', $text);
         }

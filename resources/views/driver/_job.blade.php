@@ -376,8 +376,8 @@
             <tr><th>Contact</th><td><span class="muted">Via the office — tap "Message the office" below</span></td></tr>
         @endif
         {{-- Numbers are blanked out (masking) but the rest of the note still reaches the driver. --}}
-        @if($booking->special_requests)<tr><th>Special requests</th><td style="white-space:pre-wrap">{!! \App\Support\NoteText::linkify($booking->driverSafeText($booking->special_requests)) !!}</td></tr>@endif
-        @if($booking->driverNotes())<tr><th>Notes</th><td style="white-space:pre-wrap">{!! \App\Support\NoteText::linkify($booking->driverSafeText($booking->driverNotes())) !!}</td></tr>@endif
+        @if($booking->driverFacing($booking->special_requests))<tr><th>Special requests</th><td style="white-space:pre-wrap">{!! \App\Support\NoteText::linkify($booking->driverSafeText($booking->special_requests)) !!}</td></tr>@endif
+        @if($booking->driverFacing($booking->driverNotes()))<tr><th>Notes</th><td style="white-space:pre-wrap">{!! \App\Support\NoteText::linkify($booking->driverSafeText($booking->driverNotes())) !!}</td></tr>@endif
     </table>
 </div>
 
