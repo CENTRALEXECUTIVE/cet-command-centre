@@ -1036,7 +1036,7 @@
     {{-- Free Google website translation, driven by the styled switcher in the hero.
          Google's own widget is hidden; our <select> sets the language. --}}
     <div id="google_translate_element" translate="no"></div>
-    <script src="{{ asset('js/cet-phone-check.js') }}?v=2"></script>
+    <script src="{{ asset('js/cet-phone-check.js') }}?v=3"></script>
     <script>
         window.googleTranslateElementInit = function () {
             try { new google.translate.TranslateElement({ pageLanguage: 'en', autoDisplay: false }, 'google_translate_element'); } catch (e) {}

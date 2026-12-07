@@ -34,22 +34,34 @@
   }
   window.cetPhoneProblem = problem;
 
+  // The note goes UNDER the whole number row (flag + box), never beside the box:
+  // squeezed into the row it crushed the number to "216-" (7 Dec 2026).
+  function anchor(input) {
+    return (input.closest && input.closest('.cet-phone')) || input;
+  }
+  function existing(input) {
+    var a = anchor(input), n = a.nextElementSibling;
+    return (n && n.classList && n.classList.contains('cet-phone-note')) ? n : null;
+  }
   function note(input) {
-    var el = input.parentNode.querySelector('.cet-phone-note');
+    var el = existing(input);
     if (!el) {
       el = document.createElement('div');
       el.className = 'cet-phone-note';
       el.setAttribute('role', 'alert');
       el.style.cssText = 'font-size:13px;margin-top:6px;line-height:1.4;color:#b3261e';
-      input.insertAdjacentElement('afterend', el);
+      anchor(input).insertAdjacentElement('afterend', el);
     }
     return el;
   }
-  function check(input) {
-    // Admin numbers typed for another country (country picker) aren't UK-checked.
+  // Numbers typed for another country (country picker not on the UK) aren't UK-checked.
+  function messageFor(input) {
     var cid = input.getAttribute('data-phone-country');
     var csel = cid ? document.getElementById(cid) : null;
-    var msg = (csel && csel.value && csel.value !== 'GB' && String(input.value).trim().charAt(0) !== '+') ? '' : problem(input.value);
+    return (csel && csel.value && csel.value !== 'GB' && String(input.value).trim().charAt(0) !== '+') ? '' : problem(input.value);
+  }
+  function check(input) {
+    var msg = messageFor(input);
     var mode = input.getAttribute('data-phone-check');
     var el = note(input);
     el.textContent = msg ? (mode === 'warn' ? '⚠ ' + msg + ' (You can still save.)' : msg) : '';
@@ -73,7 +85,7 @@
     var t = e.target;
     if (t && t.getAttribute && t.getAttribute('data-name-required') && String(t.value).trim()) {
       var f = t.closest('.cet-field'); if (f) f.classList.remove('bad');
-      var el = t.parentNode.querySelector('.cet-phone-note'); if (el) el.hidden = true;
+      var el = existing(t) || t.parentNode.querySelector('.cet-phone-note'); if (el) el.hidden = true;
     }
   });
   document.addEventListener('blur', function (e) {
@@ -82,12 +94,21 @@
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t && t.matches && t.matches('[data-phone-check]')) {
-      var el = t.parentNode.querySelector('.cet-phone-note');
-      if (!problem(t.value)) {
+      var el = existing(t);
+      if (!messageFor(t)) {
         if (el) el.hidden = true;
         var f = t.closest && t.closest('.cet-field'); if (f) f.classList.remove('bad');
       }
     }
+  });
+  // Picking another country re-checks the number straight away (a US number stopped
+  // showing the "UK numbers start with 0" warning only after retyping it).
+  document.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel || !sel.id) return;
+    document.querySelectorAll('[data-phone-country="' + sel.id + '"]').forEach(function (i) {
+      if (String(i.value).trim()) check(i);
+    });
   });
   // Customer forms (non-AJAX): stop the submit while a blocking number is wrong.
   document.addEventListener('submit', function (e) {

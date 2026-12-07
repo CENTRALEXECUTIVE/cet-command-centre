@@ -16,7 +16,7 @@
     <input id="customer_phone" name="customer_phone" data-phone-check="warn" data-phone-country="customer_phone_country" type="tel" inputmode="tel" autocomplete="off"
            value="{{ $phoneValue }}" placeholder="07… or +1…" style="flex:1 1 auto;min-width:0">
 </div>
-<div class="muted" id="customer_phone_hint" style="font-size:12px;margin-top:4px"></div>
+<div class="muted" id="customer_phone_hint" style="font-size:12px;margin:4px 0 10px"></div>
 <script>
 (function () {
     var sel = document.getElementById('customer_phone_country');
