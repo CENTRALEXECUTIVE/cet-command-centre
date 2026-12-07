@@ -797,11 +797,15 @@ class BookingWidgetController extends Controller
         // passenger becomes the LEAD passenger (shown on the job, greeted, etc.).
         $leadName = null;
         $passengerLine = null;
+        // The booker is the person who TYPED the form, not the name on the matched
+        // record: a PA's email can sit on her boss's customer record (Abi Atkin booking
+        // on TJ Curran's LB Foster record, 7 Dec 2026), and the job must say Abi booked it.
+        $bookerName = trim((string) ($data['customer_name'] ?? '')) ?: $customer->name;
         if (! empty($data['booking_for_other']) && filled($data['lead_passenger_name'] ?? null)) {
             $leadName = trim($data['lead_passenger_name']);
             $passengerLine = 'Passenger: '.$leadName
                 .(filled($data['lead_passenger_phone'] ?? null) ? ' ('.trim($data['lead_passenger_phone']).')' : '')
-                .' · Booked by '.$customer->name;
+                .' · Booked by '.$bookerName;
         }
 
         // ETO-style extras — captured for the office and folded into the notes the
@@ -924,7 +928,7 @@ class BookingWidgetController extends Controller
                 'web_booking' => true,
                 'contact_override' => $typedContact,
                 'lead_name' => $leadName,
-                'booked_by' => $leadName ? $customer->name : null,
+                'booked_by' => $leadName ? $bookerName : null,
                 'suitcases' => (int) ($data['suitcases'] ?? 0),
                 'hand_luggage' => (int) ($data['hand_luggage'] ?? 0),
                 'driver_notes' => $composedNotes,
@@ -1011,7 +1015,7 @@ class BookingWidgetController extends Controller
                     'contact_override' => $typedContact,
                     'flight_landing_at' => $retFlightLandingAt,
                     'lead_name' => $leadName,
-                    'booked_by' => $leadName ? $customer->name : null,
+                    'booked_by' => $leadName ? $bookerName : null,
                     'suitcases' => (int) ($data['return_suitcases'] ?? $data['suitcases'] ?? 0),
                     'hand_luggage' => (int) ($data['return_hand_luggage'] ?? $data['hand_luggage'] ?? 0),
                     'driver_notes' => $returnNotes,

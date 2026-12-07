@@ -967,6 +967,28 @@ class BookingWidgetTest extends TestCase
         $this->assertStringContainsString('Booked by The Booker', (string) $b->special_requests);
     }
 
+    public function test_a_pa_booking_on_her_bosss_record_says_she_booked_it(): void
+    {
+        // Abi (PA) books with her email, which sits on TJ's customer record (7 Dec 2026).
+        $tj = \App\Models\Customer::create(['name' => 'TJ Curran', 'email' => 'pa@lbf.example', 'phone' => '07111222333']);
+        $exec = VehicleType::where('slug', 'executive')->first();
+
+        $this->post(route('widget.book.store'), [
+            'pickup_address' => 'Sheffield S1 2HH', 'pickup_postcode' => 'S1 2HH',
+            'destination_address' => 'Manchester Airport',
+            'pickup_at' => now()->addDay()->format('Y-m-d\TH:i'),
+            'vehicle_type_id' => $exec->id, 'passengers' => 1,
+            'customer_name' => 'Abi Atkin', 'customer_email' => 'pa@lbf.example', 'customer_phone' => '07464905385',
+            'booking_for_other' => 1, 'lead_passenger_name' => 'Jason Bowlin', 'lead_passenger_phone' => '07999888777',
+        ])->assertOk();
+
+        $b = \App\Models\Booking::firstWhere('source', 'web');
+        $this->assertSame($tj->id, $b->customer_id); // stays on the account record
+        $this->assertSame('Abi Atkin', $b->meta['booked_by']);
+        $this->assertStringContainsString('Booked by Abi Atkin', (string) $b->special_requests);
+        $this->assertStringNotContainsString('TJ Curran', (string) $b->special_requests);
+    }
+
     public function test_child_seats_are_capped_at_two_in_total(): void
     {
         $exec = VehicleType::where('slug', 'executive')->first();
