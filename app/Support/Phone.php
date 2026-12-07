@@ -202,6 +202,13 @@ class Phone
         $region = strtoupper((string) $region) ?: 'GB';
         $code = self::COUNTRIES[$region][1] ?? '44';
 
+        // Written the American way ("216-200-9800", "(216) 200-9800") with the picker
+        // left on the UK default: that's a US/Canada number, never +44 216… (7 Dec
+        // 2026, Forged Solutions' Cleveland office saved as +442162009800).
+        if ($code === '44' && self::looksNorthAmerican($raw)) {
+            return '+1'.substr($digits, -10);
+        }
+
         if ($code === '44') {
             $wa = self::wa($digits);
 
@@ -218,6 +225,16 @@ class Phone
         }
 
         return '+'.$code.$digits;
+    }
+
+    /**
+     * A number typed in the North American 3-3-4 pattern: "216-200-9800",
+     * "(216) 200-9800", "216.200.9800", optionally with a leading "1". UK numbers
+     * are never written like this (they start 0, or 7 for a mobile, in 4/5-6 groups).
+     */
+    public static function looksNorthAmerican(?string $raw): bool
+    {
+        return (bool) preg_match('/^\s*(?:\+?1[\s.\-]?)?\(?[2-9]\d{2}\)?[\s.\-]\s*[2-9]\d{2}[\s.\-]\d{4}\s*$/', (string) $raw);
     }
 
     /**

@@ -37,6 +37,11 @@
     }
     function detect() {
         var d = international(box.value);
+        // "216-200-9800" / "(216) 200-9800": written the American way, so it's a
+        // US/Canada number, not +44 216… (7 Dec 2026). Only switches from the UK default.
+        if (!d && sel.value === 'GB' && /^\s*(?:1[\s.\-]?)?\(?[2-9]\d{2}\)?[\s.\-]\s*[2-9]\d{2}[\s.\-]\d{4}\s*$/.test(box.value)) {
+            sel.value = 'US'; sel.dataset.auto = '1'; return;
+        }
         if (!d) {
             // Typed "+1 …" then corrected to a UK "07…": the country we picked
             // automatically goes back to the UK (QA 25 Nov 2026: it stayed US and the
