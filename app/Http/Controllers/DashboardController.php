@@ -41,7 +41,7 @@ class DashboardController extends Controller
             // Headline figures AND the upcoming list come STRAIGHT from the
             // calendar (the operator's source of truth) so they always match it;
             // fall back to the database when the calendar isn't reachable.
-            $revenue = 'COALESCE(final_price, quoted_price, 0)';
+            $revenue = Booking::revenueSql(); // cover jobs count only our margin
 
             // The DATABASE is the source of truth now the office is off the Google
             // Calendar. Today's job list drives the headline count so the dashboard

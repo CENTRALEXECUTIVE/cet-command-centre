@@ -16,7 +16,11 @@ use Illuminate\Support\Facades\DB;
  */
 class ReportService
 {
-    private const REVENUE = 'COALESCE(final_price, quoted_price, 0)';
+    // What a job EARNS: the fare, or only our margin on a cover job (Booking::revenueSql).
+    private static function revenue(): string
+    {
+        return Booking::revenueSql();
+    }
 
     /**
      * Revenue-earning jobs in the period: every booking whose pickup falls in the
@@ -67,7 +71,7 @@ class ReportService
                     'customer' => $group->first()->customer,
                     'name' => $group->first()->customer?->name ?? 'Unknown',
                     'bookings' => $group->count(),
-                    'revenue' => round($group->sum(fn (Booking $b) => (float) ($b->final_price ?? $b->quoted_price ?? 0)), 2),
+                    'revenue' => round($group->sum(fn (Booking $b) => $b->earnedRevenue()), 2),
                     'last_booking' => $lastAt?->format('d M Y'),
                     'repeat' => $group->count() >= 2,
                 ];
@@ -358,7 +362,7 @@ class ReportService
             ->whereBetween('created_at', [$start, $end]);
 
         $jobs = (clone $base)->count();
-        $revenue = (float) (clone $base)->sum(DB::raw(self::REVENUE));
+        $revenue = (float) (clone $base)->sum(DB::raw(self::revenue()));
 
         return [
             'revenue' => round($revenue, 2),
@@ -372,7 +376,7 @@ class ReportService
     {
         $base = $this->completed($start, $end);
         $jobs = (clone $base)->count();
-        $revenue = (float) (clone $base)->sum(DB::raw(self::REVENUE));
+        $revenue = (float) (clone $base)->sum(DB::raw(self::revenue()));
 
         return [
             'revenue' => round($revenue, 2),
@@ -393,7 +397,7 @@ class ReportService
         $base = $this->scheduled($start, $end);
 
         return [
-            'revenue' => round((float) (clone $base)->sum(DB::raw(self::REVENUE)), 2),
+            'revenue' => round((float) (clone $base)->sum(DB::raw(self::revenue())), 2),
             'jobs' => (clone $base)->count(),
         ];
     }
@@ -403,7 +407,7 @@ class ReportService
     {
         return $this->completed($start, $end)
             ->whereNotNull('driver_id')
-            ->selectRaw('driver_id, COUNT(*) as jobs, SUM('.self::REVENUE.') as revenue')
+            ->selectRaw('driver_id, COUNT(*) as jobs, SUM('.self::revenue().') as revenue')
             ->groupBy('driver_id')
             ->with('driver:id,name')
             ->orderByDesc('revenue')
@@ -414,7 +418,7 @@ class ReportService
     public function byVehicleType(CarbonInterface $start, CarbonInterface $end): Collection
     {
         return $this->completed($start, $end)
-            ->selectRaw('vehicle_type_id, COUNT(*) as jobs, SUM('.self::REVENUE.') as revenue')
+            ->selectRaw('vehicle_type_id, COUNT(*) as jobs, SUM('.self::revenue().') as revenue')
             ->groupBy('vehicle_type_id')
             ->with('vehicleType:id,name')
             ->orderByDesc('jobs')
@@ -425,7 +429,7 @@ class ReportService
     public function topCustomers(CarbonInterface $start, CarbonInterface $end, int $limit = 10): Collection
     {
         return $this->completed($start, $end)
-            ->selectRaw('customer_id, COUNT(*) as jobs, SUM('.self::REVENUE.') as revenue')
+            ->selectRaw('customer_id, COUNT(*) as jobs, SUM('.self::revenue().') as revenue')
             ->groupBy('customer_id')
             ->with('customer:id,name')
             ->orderByDesc('revenue')
@@ -465,7 +469,7 @@ class ReportService
             ->with(['customer:id,name,email,phone,corporate_account_id'])
             ->get(['id', 'customer_id', 'corporate_account_id', 'final_price', 'quoted_price', 'meta']);
 
-        $rev = fn (Collection $g) => round($g->sum(fn (Booking $b) => (float) ($b->final_price ?? $b->quoted_price ?? 0)), 2);
+        $rev = fn (Collection $g) => round($g->sum(fn (Booking $b) => $b->earnedRevenue()), 2);
 
         // Split corporate bookings (rolled under their business) from private ones.
         $corporate = [];
@@ -626,7 +630,7 @@ class ReportService
     public function topRoutes(CarbonInterface $start, CarbonInterface $end, int $limit = 10): Collection
     {
         return $this->completed($start, $end)
-            ->selectRaw('pickup_address, destination_address, COUNT(*) as jobs, SUM('.self::REVENUE.') as revenue')
+            ->selectRaw('pickup_address, destination_address, COUNT(*) as jobs, SUM('.self::revenue().') as revenue')
             ->groupBy('pickup_address', 'destination_address')
             ->orderByDesc('jobs')
             ->limit($limit)
@@ -722,7 +726,7 @@ class ReportService
         // Pull ALL non-cancelled jobs (incl. upcoming) so each month can show both
         // earned (run) and reserved (booked) figures.
         return $this->scheduled($start, $end)
-            ->selectRaw('pickup_at, '.self::REVENUE.' as revenue')
+            ->selectRaw('pickup_at, '.self::revenue().' as revenue')
             ->get()
             ->groupBy(fn ($b) => $b->pickup_at->format('Y-m'))
             ->map(function ($group, $ym) use ($now) {
@@ -813,13 +817,13 @@ class ReportService
 
         $collected = (float) (clone $base)
             ->where(fn ($q) => $q->where('payment_status', 'paid')->orWhere('pickup_at', '<', $now))
-            ->sum(DB::raw(self::REVENUE));
+            ->sum(DB::raw(self::revenue()));
 
         // Unpaid AND still in the future = a cash fare yet to be collected.
         $outstanding = (float) (clone $base)
             ->where('payment_status', '!=', 'paid')
             ->where('pickup_at', '>=', $now)
-            ->sum(DB::raw(self::REVENUE));
+            ->sum(DB::raw(self::revenue()));
 
         return ['collected' => round($collected, 2), 'outstanding' => round($outstanding, 2)];
     }

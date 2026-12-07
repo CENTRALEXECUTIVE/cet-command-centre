@@ -1413,6 +1413,40 @@ class Booking extends Model
     }
 
     /** True when this is a cover job we invoice another operator for. */
+    /**
+     * What this job EARNS us. A normal job: its fare. A cover job: only our margin,
+     * what the operator pays us minus the driver's pay, never below 0. We made nothing
+     * on a £130 cover job with £130 driver pay, so it must not show as £130 earned
+     * (directors, 7 Dec 2026). Mirrors revenueSql() for the database totals.
+     */
+    public function earnedRevenue(): float
+    {
+        if ($this->isCoverJob()) {
+            $amt = $this->meta['cover_for']['amount'] ?? null;
+            $in = ($amt !== null && $amt !== '') ? (float) $amt : (float) ($this->final_price ?? $this->quoted_price ?? 0);
+
+            return round(max(0.0, $in - (float) ($this->meta['payroll']['pay'] ?? 0)), 2);
+        }
+
+        return (float) ($this->final_price ?? $this->quoted_price ?? 0);
+    }
+
+    /** The same rule as earnedRevenue() as an SQL expression (MySQL and SQLite). */
+    public static function revenueSql(): string
+    {
+        // MySQL returns a JSON string with its quotes ("130"), so unquote there.
+        $mysql = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'mysql';
+        $j = fn (string $path) => $mysql ? "JSON_UNQUOTE(JSON_EXTRACT(meta, '{$path}'))" : "json_extract(meta, '{$path}')";
+        $cover = $j('$.cover_for.name').' IS NOT NULL';
+        $margin = '(COALESCE('.$j('$.cover_for.amount').', final_price, quoted_price, 0) - COALESCE('.$j('$.payroll.pay').', 0))';
+
+        $fare = 'COALESCE(final_price, quoted_price, 0)';
+        $sql = "(CASE WHEN {$cover} THEN (CASE WHEN {$margin} > 0 THEN {$margin} ELSE 0 END) ELSE {$fare} END)";
+
+        // Never let one row with broken meta take a whole report down on MySQL.
+        return $mysql ? "(CASE WHEN meta IS NOT NULL AND JSON_VALID(meta) THEN {$sql} ELSE {$fare} END)" : $sql;
+    }
+
     public function isCoverJob(): bool
     {
         return $this->coverFor() !== null;
