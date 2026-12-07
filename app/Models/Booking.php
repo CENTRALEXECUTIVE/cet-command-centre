@@ -841,6 +841,12 @@ class Booking extends Model
     /** Minutes of free waiting the customer gets once the driver is at pickup. */
     public function waitingGraceMinutes(): int
     {
+        // Airport pickups get 1 hour free after landing (directors, 7 Dec 2026, matching
+        // what the website promises); every other pickup keeps the standard grace.
+        if ($this->airport_id || \App\Support\AirportMatcher::isAirport((string) $this->pickup_address)) {
+            return max(0, (int) config('cet.waiting_airport_grace_minutes', 60));
+        }
+
         return max(0, (int) config('cet.waiting_grace_minutes', 15));
     }
 

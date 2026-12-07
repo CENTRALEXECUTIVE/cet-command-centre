@@ -140,6 +140,8 @@ return [
     // pickup. The waiting timer on the driver's job screen only starts counting
     // billable time AFTER this grace period elapses.
     'waiting_grace_minutes' => (int) env('CET_WAITING_GRACE_MINUTES', 15),
+    // Airport pickups: free waiting after the flight lands (directors, 7 Dec 2026: 1 hour, as the website says).
+    'waiting_airport_grace_minutes' => (int) env('CET_WAITING_AIRPORT_GRACE_MINUTES', 60),
 
     // Free waiting at each VIA STOP before it starts billing (a multi-drop job
     // waits at each stop until the driver continues). Default 0 — the meter runs

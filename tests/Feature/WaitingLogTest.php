@@ -29,4 +29,12 @@ class WaitingLogTest extends TestCase
             ->assertSee('Pickup: 20:36 → 21:08 · 32 min waited')
             ->assertSee('Stop 1: 9 Celandine Gardens S17 4JJ: 21:40 → 21:52 · 12 min waited');
     }
+
+    public function test_airport_pickups_get_an_hour_free_others_fifteen_minutes(): void
+    {
+        $air = Booking::factory()->create(['pickup_address' => 'Manchester Airport Terminal 2, M90 1QX', 'airport_id' => null]);
+        $home = Booking::factory()->create(['pickup_address' => '10 Cardoness Drive, Sheffield S10 5RW', 'airport_id' => null]);
+        $this->assertSame(60, $air->waitingGraceMinutes());
+        $this->assertSame(15, $home->waitingGraceMinutes());
+    }
 }
