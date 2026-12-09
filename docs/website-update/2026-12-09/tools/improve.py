@@ -187,6 +187,36 @@ def fix_body(page, h):
     if page == 'corporate-travel-sheffield':
         h = h.replace('<h1>Corporate Travel Sheffield <span>Seamless Business Travel</span></h1>',
                       '<h1>Corporate Travel Sheffield <span>Business Travel Made Simple</span></h1>')
+    # Compliance (review/round2-compliance.md)
+    # 1. company details in every footer (Companies Trading Disclosures Regs 2015; E-Commerce Regs 2002)
+    legal = ('<br><span class="cet-legal" style="display:block;font-size:12px;line-height:1.5;margin-top:4px">'
+             'Registered in England and Wales, company no. 15749931. Private hire operator licence OP037, Sheffield City Council.'
+             ' <a href="#" data-cet-cookies style="color:inherit;text-decoration:underline">Cookie settings</a></span>')
+    if 'class="cet-legal"' not in h:
+        h = h.replace('&copy; 2026 Central Executive Transfers Ltd. All rights reserved.', '&copy; 2026 Central Executive Transfers Ltd. All rights reserved.' + legal, 1)
+    # 3. cookie consent: Google tags stay in "denied" mode until the visitor accepts (PECR reg 6)
+    consent = ("<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+               "gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});"
+               "try{if(localStorage.getItem('cet_cookies')==='yes'){gtag('consent','update',{analytics_storage:'granted'});}}catch(e){}</script>")
+    if "gtag('consent','default'" not in h:
+        h = h.replace('<head>', '<head>\n' + consent, 1)
+    bar = ('<div id="cet-cookie" role="region" aria-label="Cookies" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;'
+           'max-width:640px;margin:0 auto;background:#0b0f19;color:#f2f2f2;border:1px solid rgba(251,186,42,.45);border-radius:12px;'
+           'padding:12px 14px;font:14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-wrap:wrap;gap:10px;align-items:center">'
+           '<span style="flex:1 1 260px">We use analytics cookies to see how the site is used. '
+           '<a href="https://centralexecutivetransfers.co.uk/privacy-policy#cookies" style="color:#FBBA2A;text-decoration:underline">Details</a></span>'
+           '<button type="button" data-c="yes" style="flex:0 0 auto;min-width:96px;min-height:40px;border-radius:8px;border:1px solid #FBBA2A;background:#FBBA2A;color:#111;font-weight:600;cursor:pointer">Accept</button>'
+           '<button type="button" data-c="no" style="flex:0 0 auto;min-width:96px;min-height:40px;border-radius:8px;border:1px solid #FBBA2A;background:#FBBA2A;color:#111;font-weight:600;cursor:pointer">Reject</button></div>\n'
+           "<script>(function(){var b=document.getElementById('cet-cookie'),v;if(!b)return;try{v=localStorage.getItem('cet_cookies')}catch(e){}"
+           "if(!v)b.hidden=false;b.style.display=b.hidden?'none':'flex';"
+           "b.addEventListener('click',function(e){var c=e.target.getAttribute('data-c');if(!c)return;try{localStorage.setItem('cet_cookies',c)}catch(x){}"
+           "if(c==='yes'&&window.gtag)gtag('consent','update',{analytics_storage:'granted'});b.hidden=true;b.style.display='none';});"
+           "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-cet-cookies]');if(!a)return;e.preventDefault();"
+           "b.hidden=false;b.style.display='flex';});})();</script>")
+    if 'id="cet-cookie"' not in h:
+        h = h.replace('</body>', bar + '\n</body>', 1)
+    if page == 'privacy-policy':
+        h = h.replace('<h2>8. Cookies</h2>', '<h2 id="cookies">8. Cookies</h2>', 1)
     return h
 
 

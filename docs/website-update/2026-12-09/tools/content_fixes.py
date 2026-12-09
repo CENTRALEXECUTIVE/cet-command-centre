@@ -18,7 +18,7 @@ AREAS = {  # postcode-annotated "Areas we cover" lines (checked against postcode
     'chesterfield': 'Areas we cover: Chesterfield town centre (S40, S41), Wingerworth (S42), Brimington and Staveley (S43), Bolsover (S44), Clay Cross (S45), Dronfield (S18).',
 }
 TOWN_META = {'rotherham': 'Airport transfers and chauffeurs from Rotherham, Wickersley, Maltby and Dinnington to Manchester, Leeds Bradford and East Midlands. Fixed prices, 24/7.', 'doncaster': 'Chauffeur service and airport transfers from Doncaster, Bessacarr, Thorne and Bawtry to Leeds Bradford, East Midlands and Manchester. Fixed prices, 24/7.', 'barnsley': 'Chauffeur hire and airport transfers from Barnsley, Penistone, Royston and Wombwell to Leeds Bradford, Manchester and East Midlands. Fixed prices, 24/7.', 'chesterfield': 'Chauffeur service and airport transfers from Chesterfield, Dronfield, Staveley and Clay Cross to East Midlands, Manchester and Birmingham. Fixed prices.'}
-CHILD_SEAT = 'Yes, on request when you book. Tell us the age of each child so we can bring the right seat.'
+CHILD_SEAT = 'Yes, &pound;10 per seat, on request when you book. Tell us the age of each child so we can bring the right seat.'
 WAIT_LINE = 'You get 1 hour of free waiting after landing.'
 
 EVERYWHERE = [
@@ -57,9 +57,21 @@ EVERYWHERE = [
     ('and all UK airports. Fixed prices', 'and other major UK airports. Fixed prices'),
     # round 2 (review/round2-seo-technical.md): terms charge waiting/tolls/parking, so no "no hidden charges"
     ('There is no surge pricing, no meter, and no hidden charges regardless of the time of day or night.', 'There is no surge pricing and no meter, day or night.'),
-    ('All prices are fixed at the time of booking with no hidden charges or surcharges.', 'Your price is confirmed when you book.'),
+    ('All prices are fixed at the time of booking with no hidden charges or surcharges.', 'Your price is fixed when you book. Set holiday dates (Christmas, New Year, Halloween) carry a surcharge, which is included in your quote.'),
     ('All prices are fixed at the time of booking with no hidden charges.', 'Your price is confirmed when you book.'),
     ('All journeys are fixed-price with no hidden charges, and we include', 'Your price is confirmed when you book, and we include'),
+    # round 2 compliance (review/round2-compliance.md)
+    ('&middot; Verified Google review', '&middot; Google review'),
+    ('<b>VAT</b> registered</span>', '<b>VAT</b> invoices available</span>'),
+    ('VAT registered</div>', 'VAT invoices available</div>'),
+    ('Your price is fixed when you book. No meters and no surge pricing.', 'Your price is fixed when you book. No meters.'),
+    ('There is no surge pricing and no meter, day or night.', 'Your price is fixed when you book, with no meter. Set holiday dates (Christmas, New Year, Halloween) carry a surcharge, which is included in your quote.'),
+    ('then waiting is charged.', 'then waiting is &pound;20 an hour (&pound;30 for larger vehicles), charged by the minute.'),
+    ('Your price is confirmed at booking. No surge pricing, no meter, no surprises after the event.', 'Your price is confirmed at booking, with no meter and no surprises after the event.'),
+    ('After that, waiting is charged.', 'After that, waiting is &pound;20 an hour (&pound;30 for larger vehicles), charged by the minute.'),
+    ('<b>Fixed</b> prices, no hidden fees</span>', '<b>Fixed</b> prices, extras shown before you book</span>'),
+    ('Sheffield to Edinburgh (approximately 3 to 3.5 hours), and Sheffield to Cardiff (approximately 2.5 to 3 hours)', 'Sheffield to Edinburgh (about 4.5 to 5 hours), and Sheffield to Cardiff (about 3 to 3.5 hours)'),
+    ('Yes. Central Executive Transfers runs 24 hours a day, every day of the year,', 'Yes. Central Executive Transfers runs pre-booked journeys 24 hours a day, every day of the year,'),
     # ". Book online." keeps route metas within 160 characters
     (', 24/7. Book online."', ', 24/7."'),
 ]
@@ -95,6 +107,8 @@ PAGE = {
         ('No hidden fees &mdash; the price you see is the price you pay.', 'Your price is fixed when you book.'),
     ],
     'airport-transfers-sheffield': [
+        ('<p>Other areas and vehicles: enter your postcode in the booking form for an instant price.',
+         '<p>Prices are to the airport. Collections from the airport add &pound;10 for meet and greet. Need a VAT invoice? 20% VAT is added at checkout. Other areas and vehicles: enter your postcode in the booking form for an instant price.'),
         ('<h2 class="sec">Airport Transfers from Sheffield</h2>', '<h2 class="sec">Airport Taxis and Executive Airport Transfers from Sheffield</h2>'),
         ('Is Doncaster Sheffield Airport open to passengers?', 'Is there an airport in Sheffield?'),
         ('No. Doncaster Sheffield Airport is closed to passengers for now, with plans to reopen in a few years. We serve Manchester, Leeds Bradford and East Midlands instead.',
@@ -142,6 +156,8 @@ PAGE = {
         ('Executive Car Hire Sheffield | Our Luxury Fleet | CET', 'Our Fleet | Mercedes E-Class, V-Class and Rolls-Royce | CET'),
     ],
     'prom-wedding-chauffeur-sheffield': [
+        ('Rolls Royce Ghost</strong> - the most prestigious', 'Rolls-Royce Ghost</strong> (or a similar Rolls-Royce if ours is unavailable), the most prestigious'),
+        ('Rolls Royce Ghost', 'Rolls-Royce Ghost'),
         ('with our immaculate Mercedes fleet', 'with our Mercedes fleet and a Rolls-Royce'),
         ('with immaculate executive Mercedes cars', 'with executive Mercedes cars or a Rolls-Royce'),
         ('Prom Car Hire Sheffield | Wedding &amp; Prom Chauffeurs | CET', 'Prom &amp; Wedding Chauffeur Sheffield | Rolls-Royce | CET'),
@@ -229,7 +245,7 @@ def apply(page, h):
         price = ROUTE_PRICE.get(key)
         if price:
             h = h.replace('<p class="hero-sub">Fixed prices &bull; Flight tracking &bull; 24/7 service</p>',
-                          f'<p class="hero-sub">From &pound;{price} fixed &bull; Flight tracking &bull; 1 hour free waiting &bull; 24/7</p>')
+                          f'<p class="hero-sub">From &pound;{price} fixed to the airport &bull; Flight tracking &bull; 1 hour free waiting &bull; 24/7</p>')
             # self-contained price answer (quotable on its own)
             def price_answer(m):
                 nums = re.findall(r'(?:£|&pound;|&#163;)(\d+)', m.group(0))
@@ -238,7 +254,7 @@ def apply(page, h):
                 name = re.search(r'How much does a (Sheffield to [^<?]+?) transfer cost\?', h)
                 route = name.group(1) if name else 'This'
                 return (f'<div class="faq-a">A {route} transfer costs &pound;{nums[0]} in an Executive Saloon, &pound;{nums[1]} in an 8 Seater Minibus '
-                        f'and &pound;{nums[2]} in a Mercedes V-Class. Prices are fixed when you book.</div>')
+                        f'and &pound;{nums[2]} in a Mercedes V-Class. Collections from the airport add &pound;10 for meet and greet in arrivals. Prices are fixed when you book.</div>')
             h = re.sub(r'<div class="faq-a">(?:Our fixed prices are: )?Executive Saloon (?:£|&#163;)\d+, 8 Seater Minibus (?:£|&#163;)\d+, Executive V-Class (?:£|&#163;)\d+\.[^<]*</div>', price_answer, h)
         h = link_towns(h)
     if town in TOWN_META:
