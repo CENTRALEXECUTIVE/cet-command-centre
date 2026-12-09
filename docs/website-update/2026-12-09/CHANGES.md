@@ -43,9 +43,23 @@ Rebuild everything from scratch: `python3 tools/restore.py && python3 tools/impr
 6. `php artisan view:clear`, then open the homepage, the airport page, one town page and one route page on a phone.
 7. Google Search Console: submit `sitemap.xml`, then request indexing for the homepage, airport-transfers-sheffield and the four town pages.
 
+## Round 2 (9 Dec 2026, from review/round2-*.md)
+
+- Homepage: proper side margins; one "Ready to travel" block (the page had two); fare table Manchester first, then cheapest to dearest.
+- Wording that clashed with our terms or pricing: no "no hidden charges" / "no surcharges"; holiday surcharges (Christmas, New Year, Halloween) mentioned where prices are promised; route prices say "to the airport" and that collections add £10 meet and greet; waiting £20/hr (£30 larger vehicles); child seats £10; "VAT registered" badge now "VAT invoices available"; reviews say "Google review" (not "Verified").
+- Every footer: "Registered in England and Wales, company no. 15749931. Private hire operator licence OP037, Sheffield City Council." plus a Cookie settings link.
+- Cookie bar (Accept / Reject, same size) on every page. Google tags stay in no-cookie mode until Accept.
+- Banned hype words removed (prom, V-Class, gallery); Edinburgh/Cardiff journey times corrected; Rolls-Royce "or similar" on the prom page.
+- Town pages: Google data names the same airports as the page. Social cards get title + image. Home URL in one form.
+
 ## Waiting on the directors (not done on purpose)
 
-- Show the company number (15749931) and operator licence (OP037) in the footer? (trust signal)
-- Is meet and greet free on every fixed-fare route? Copy no longer says "free of charge" until confirmed.
 - Worksop and Wakefield are named on route pages: keep (they're served) or remove to match the Google Business Profile service area?
 - Real client sectors for the corporate page (now says manufacturing and engineering firms to offices).
+- **Registered office address, Ltd VAT number and PVT LTD company number** for the footer line (the law needs the registered office on the site; an accountant's or registered-office service address is fine, kept out of Google's data).
+- **Two-company set-up:** check with Sheffield City Council licensing (or a licensing solicitor) that PVT LTD taking payment for non-VAT bookings is fine under OP037. Then the Terms/Privacy/Cancellation pages say which company you contract with (wording in review/round2-compliance.md item 2).
+- **Privacy policy rewrite** (who we share data with, retention, ICO complaint, cookies): draft in review/round2-compliance.md item 4; needs the ICO registration number(s) and your retention periods.
+- **Terms updates** (drafts in review/round2-compliance.md items 7, 9, 11-13, 17, 18, 21): VAT wording, the surcharge list, waiting rates, flight tracking, assistance dogs at no extra charge, complaints contact, and softening clauses that are likely unenforceable (chargebacks, 24h amendments, "regardless of cause", "howsoever caused", 7-day complaints).
+- **"Taxi" wording** (Manchester title, hub heading): check OP037's licence conditions allow it.
+- **Booking widget (Command Centre, needs a deploy):** final button "Book and pay £X"; replace "I accept the Privacy Policy" tick with a short notice.
+- **Google Tag Manager:** remove the Conversion Linker / Ads tags now that ads have stopped.
