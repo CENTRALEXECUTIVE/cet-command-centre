@@ -245,6 +245,16 @@ def apply(page, h):
                 r = re.sub(r'from (?:£|&pound;)\d+', f'from £{ROUTE_PRICE[key]}', r)
                 extra += r
             h = h.replace(row.group(0), row.group(0) + extra, 1)
+    if page == 'airport-transfers-sheffield':
+        # Manchester first (the most-booked route), then cheapest to dearest (directors, 9 Dec 2026)
+        tb = re.search(r'(<tbody>)(.*?)(</tbody>)', h, re.S)
+        if tb:
+            rows = re.findall(r'<tr>.*?</tr>', tb.group(2), re.S)
+            def key(r):
+                price = int(re.search(r'from (?:£|&pound;)(\d+)', r).group(1))
+                return (0 if 'Manchester Airport' in r else 1, price)
+            if rows and all(re.search(r'from (?:£|&pound;)\d+', r) for r in rows):
+                h = h.replace(tb.group(0), tb.group(1) + ''.join(sorted(rows, key=key)) + tb.group(3), 1)
     if page in EXTRA_FAQ:
         h = add_faq(h, *EXTRA_FAQ[page])
     if page.startswith('sheffield-to-'):

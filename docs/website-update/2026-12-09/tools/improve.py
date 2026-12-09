@@ -155,6 +155,14 @@ def fix_body(page, h):
                       '<div class="hero-bg"><img src="/assets/images/home_page/hero-airport-night.webp" alt="Executive chauffeur airport transfers Sheffield" width="1600" height="1066" decoding="async" fetchpriority="high">')
         h = re.sub(r'(<div class="fleet-img"><img [^>]*?)( decoding="async")(>)', lambda m: m.group(1) + m.group(2) + ('' if 'loading=' in m.group(1) else ' loading="lazy"') + m.group(3), h)
         h = re.sub(r'(<img src="https://centralexecutivetransfers\.co\.uk/assets/icons/WhatsApp\.svg\.webp"(?![^>]*loading=)[^>]*?)(\s*/?>)', r'\1 loading="lazy"\2', h)
+    if page == 'index':
+        # hero text had no side margin on phones (.hero-in's padding overrode .wrap's)
+        if 'id="cet-home-fix"' not in h:
+            h = h.replace('</head>', '<style id="cet-home-fix">.hero-in.wrap{padding-left:1.5rem;padding-right:1.5rem}'
+                                     '@media(min-width:768px){.hero-in.wrap{padding-left:1.75rem;padding-right:1.75rem}}</style>\n</head>', 1)
+        # the page's own "Ready when you are." block sat straight above the footer's
+        # "Ready to travel in comfort?" block: keep one (the footer's, shared by all pages)
+        h = re.sub(r'\s*<section class="cta alt">\s*<div class="wrap">\s*<h2 class="sec-h"[^>]*>Ready when you are\.</h2>.*?</section>', '', h, count=1, flags=re.S)
     if page == 'gallery':
         h = re.sub(r'(<h1 [^>]*>Our Executive Fleet) (?:&|&amp;) Luxury Transfer Gallery</h1>', r'\1 &amp; Gallery</h1>', h)
         h = h.replace('<h3>Ready to travel in comfort?</h3>', '<h2 class="h3">Ready to travel in comfort?</h2>')

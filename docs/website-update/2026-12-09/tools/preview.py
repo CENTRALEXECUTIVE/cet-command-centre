@@ -14,6 +14,10 @@ for d in ['assets', 'build']:
 for f in (ROOT / 'files').iterdir():
     if f.suffix in ('.png', '.ico', '.svg'):
         shutil.copy(f, OUT / f.name)
+# Livewire (with Alpine) and Flux, served locally so x-show/x-data work as on the real site
+(OUT / 'vendor/livewire').mkdir(parents=True, exist_ok=True); (OUT / 'flux').mkdir(exist_ok=True)
+shutil.copy(BK / 'vendor/livewire/livewire.min.js?id=a9012fca', OUT / 'vendor/livewire/livewire.min.js')
+shutil.copy(BK / 'flux/flux.min.js?id=a81ab97b', OUT / 'flux/flux.min.js')
 js = OUT / 'build/assets/app-kBlbfp2O.js'
 if js.exists():
     js.write_text(js.read_text(encoding='utf-8').replace('�', '\\uFFFD'), encoding='utf-8')
@@ -34,7 +38,9 @@ def bar(page, live):
 
 def localise(h, page, live):
     h = h.replace('https://centralexecutivetransfers.co.uk/', '/')
-    h = re.sub(r'<script[^>]*(googletagmanager|livewire|flux)[^>]*>.*?</script>', '', h, flags=re.S | re.I)
+    h = re.sub(r'<script[^>]*googletagmanager[^>]*>.*?</script>', '', h, flags=re.S | re.I)
+    h = re.sub(r'src="/vendor/livewire/livewire\.min\.js\?id=[^"]*"', 'src="vendor/livewire/livewire.min.js"', h)
+    h = re.sub(r'src="/flux/flux\.min\.js\?id=[^"]*"', 'src="flux/flux.min.js"', h)
     h = re.sub(r'<script>\s*\(function\(w,d,s,l,i\).*?</script>', '', h, flags=re.S)
     h = re.sub(r'<noscript><iframe[^>]*googletagmanager.*?</noscript>', '', h, flags=re.S)
     h = re.sub(r'(src|href)="/((?:assets|build)/[^"]+|favicon[^"]*|apple-touch-icon\.png|web-app-manifest[^"]*)"', r'\1="\2"', h)
