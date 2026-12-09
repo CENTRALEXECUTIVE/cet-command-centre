@@ -1,0 +1,9 @@
+# Add to public_html/public/.htaccess, ABOVE the Laravel rewrite block
+# (inside <IfModule mod_rewrite.c>, right after "RewriteEngine On").
+# Retired pages -> their stronger replacement (301 = permanent, keeps ranking value).
+RewriteRule ^airport-transfer-company-sheffield/?$ /airport-transfers-sheffield [R=301,L]
+RewriteRule ^vip-chauffeur-sheffield/?$ /executive-chauffeur-sheffield [R=301,L]
+RewriteRule ^corporate-chauffeur-sheffield/?$ /corporate-travel-sheffield [R=301,L]
+# /index.php shows a duplicate homepage today -> send it to the real one.
+RewriteCond %{THE_REQUEST} \s/+index\.php[\s?] [NC]
+RewriteRule ^index\.php$ / [R=301,L]
