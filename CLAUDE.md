@@ -94,6 +94,9 @@ There were no server backups. This must never happen again.
   "deploy", then push. Commit with clear messages (`git push -u origin <branch>`).
   Never push elsewhere without permission. Only open a PR if explicitly asked.
   (The older `claude/cet-command-centre-phase-1-e0jtio` branch is history.)
+- **Unfinished work that isn't approved to deploy yet goes on `backup/work-in-progress`** (staging
+  never deploys it), never only on local disk: on 9 Dec 2026 a container swap wiped the unpushed
+  website-update commits. Push WIP there at least at the end of every working stretch.
 - **Tests:** `php artisan test`. Every feature gets a PHPUnit feature test
   (`RefreshDatabase`). Keep the suite green before committing.
 - **Deploy — to `~/cet-staging` ONLY** (see the production-off-limits rule above;

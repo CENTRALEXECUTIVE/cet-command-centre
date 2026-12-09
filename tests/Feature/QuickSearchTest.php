@@ -38,4 +38,24 @@ class QuickSearchTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'driver']))
             ->getJson(route('quick-search', ['q' => 'justin']))->assertForbidden();
     }
+
+    public function test_any_piece_of_a_reference_finds_it_first(): void
+    {
+        $admin = User::factory()->admin()->create();
+        // Seven other jobs whose ADDRESS contains "65a" must not push the right one off the list.
+        foreach (range(1, 7) as $i) {
+            Booking::factory()->create(['pickup_address' => "Unit 65A{$i} Park, Sheffield", 'pickup_at' => now()->addDays($i)]);
+        }
+        Booking::factory()->create(['reference' => 'CET-65A731', 'pickup_at' => now()->subDays(3)]);
+        $c = Customer::create(['name' => 'Jason Bowlin']);
+        Booking::factory()->create(['customer_id' => $c->id, 'meta' => ['lead_name' => 'JWave']]);
+
+        $first = fn (string $q) => collect($this->actingAs($admin)->getJson(route('quick-search', ['q' => $q]))->json('groups'))
+            ->firstWhere('label', 'Bookings')['items'][0]['title'] ?? '';
+
+        foreach (['65A7', '65a731', 'cet65a', 'CET-65A', 'a731'] as $q) {
+            $this->assertStringContainsString('CET-65A731', $first($q), $q);
+        }
+        $this->assertStringContainsString('JWave', $first('jwave'));
+    }
 }

@@ -4533,6 +4533,32 @@ class Booking extends Model
     }
 
     /**
+     * The rotation group this job is counted in. A job linked to another leg follows
+     * the FIRST leg of the pair (directors, 9 Dec 2026): a local job with a Heathrow
+     * return sits in the free-roam rotation with its partner, and the Heathrow leg
+     * never shows in (or counts towards) the Heathrow order. $pool lets a caller that
+     * has already loaded the jobs avoid a query per row.
+     */
+    public function rotationGroupKey(?\Illuminate\Support\Collection $pool = null): string
+    {
+        $partner = null;
+        if ($this->linked_booking_id) {
+            $partner = $pool?->firstWhere('id', $this->linked_booking_id) ?? static::find($this->linked_booking_id);
+        } else {
+            $partner = $pool?->firstWhere('linked_booking_id', $this->id);
+            if (! $partner && $this->exists && ! $pool) {
+                $partner = static::where('linked_booking_id', $this->id)->first();
+            }
+        }
+        if ($partner && $partner->pickup_at && $this->pickup_at && $partner->pickup_at->lt($this->pickup_at)
+            && ! in_array($partner->status, [BookingStatus::Cancelled, BookingStatus::NoShow], true)) {
+            return $partner->routeGroupKey();
+        }
+
+        return $this->routeGroupKey();
+    }
+
+    /**
      * Base query for OTHER jobs on the same route as this one — used to show the
      * rotation order (which job came before, and who it was assigned to). An
      * AIRPORT route narrows cheaply in SQL (the linked airport, or the "(CODE)" in
@@ -4545,7 +4571,7 @@ class Booking extends Model
         if (! $this->pickup_at) {
             return null;
         }
-        $key = $this->routeGroupKey();
+        $key = $this->rotationGroupKey();
 
         $q = static::query()
             ->where('id', '!=', $this->id)
@@ -4604,13 +4630,13 @@ class Booking extends Model
      */
     public function routeSequence(int $limit = 12, bool $rotationOnly = false): \Illuminate\Support\Collection
     {
-        $key = $this->routeGroupKey();
+        $key = $this->rotationGroupKey();
         $q = $this->sameRouteQuery();
         if (! $q) {
             return collect();
         }
 
-        $keep = fn (self $b) => $b->routeGroupKey() === $key
+        $keep = fn (self $b) => $b->rotationGroupKey() === $key
             && (! $rotationOnly || (bool) $b->vehicleType?->affects_rotation);
 
         // Eager-load each row's driver (with callsign) and its rotation log + both
@@ -4640,7 +4666,7 @@ class Booking extends Model
      */
     public function rotationOrder(int $days = 120, int $limit = 40): \Illuminate\Support\Collection
     {
-        $key = $this->routeGroupKey();
+        $key = $this->rotationGroupKey();
         $since = now()->subDays($days);
         $rows = static::query()
             ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
@@ -4648,9 +4674,8 @@ class Booking extends Model
             ->whereHas('vehicleType', fn ($v) => $v->where('affects_rotation', true))
             ->with(['driver.driverProfile', 'vehicleType', 'rotationLogs.fromDriver.driverProfile', 'rotationLogs.toDriver.driverProfile'])
             ->orderBy('created_at')->orderBy('id')
-            ->get()
-            ->filter(fn (self $b) => $b->routeGroupKey() === $key)
-            ->values();
+            ->get();
+        $rows = $rows->filter(fn (self $b) => $b->rotationGroupKey($rows) === $key)->values();
 
         $drivers = app(\App\Services\RotationService::class)->order()->values();
         $other = function (?\App\Models\User $u) use ($drivers) {
@@ -5883,10 +5908,22 @@ class Booking extends Model
     {
         // Keep the office's own wording ("2 Suitcases"), not the normalised
         // "2 bags" — prefer the calendar/booking text, fall back to the breakdown.
-        $luggage = trim((string) ($this->calendarField('Luggage')
-            ?: ($this->meta['luggage_text'] ?? '')
-            ?: $this->luggage
-            ?: $this->luggageBreakdown()));
+        // But once the luggage was changed on the booking (office edit or an applied
+        // customer change), the booking's own counts win, the same rule as the job page
+        // header: CET-FC1A88 said "2 cases" on the page but "3 Suitcases" in the offer.
+        [$cases, $hand] = $this->luggageCounts();
+        if (! $this->calendarLuggageWins() && ($cases !== null || $hand !== null)) {
+            $bits = array_filter([
+                (int) $cases > 0 ? (int) $cases.' '.((int) $cases === 1 ? 'Suitcase' : 'Suitcases') : null,
+                (int) $hand > 0 ? (int) $hand.' Hand Luggage' : null,
+            ]);
+            $luggage = $bits ? implode(' + ', $bits) : 'No luggage';
+        } else {
+            $luggage = trim((string) ($this->calendarField('Luggage')
+                ?: ($this->meta['luggage_text'] ?? '')
+                ?: $this->luggage
+                ?: $this->luggageBreakdown()));
+        }
         $haystack = strtolower(($this->special_requests ?? '').' '.($this->meta['luggage_text'] ?? ''));
         $extras = [];
         foreach (['pram' => 'Pram', 'buggy' => 'Buggy', 'pushchair' => 'Pushchair', 'stroller' => 'Stroller', 'wheelchair' => 'Wheelchair', 'golf' => 'Golf clubs'] as $kw => $label) {

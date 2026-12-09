@@ -3044,6 +3044,9 @@
             <summary style="cursor:pointer;font-weight:700;padding:8px 0">🔢 Job type &amp; driver — <span style="color:var(--gold-dark)">{{ $jobType }}</span> <span class="muted" style="font-weight:500">(tap to check / correct)</span></summary>
             <div class="card" style="margin-top:8px">
                 <p style="margin:0 0 6px"><strong>Recognised as:</strong> {{ $jobType }}</p>
+                @if($onRotation && $booking->rotationGroupKey() !== $booking->routeGroupKey())
+                    <p class="hint" style="margin:0 0 8px">🔗 Linked to an earlier job, so it counts in the <strong>{{ $booking->rotationGroupKey() === 'FREEROAM' ? 'free-roam' : $booking->rotationGroupKey() }}</strong> rotation with it, not the {{ $booking->routeGroupKey() === 'FREEROAM' ? 'free-roam' : $booking->routeGroupKey() }} one.</p>
+                @endif
                 <p class="hint" style="margin:0 0 12px">
                     @if($onRotation)
                         Executive job — allocated by the <strong>Abdi ↔ Maj rotation</strong>. If the order looks wrong, change a driver below and the office decision sticks.
@@ -3102,8 +3105,9 @@
                 </div>
 
                 @php
-                    $routeLabel = match ($booking->routeGroupKey()) {
-                        'FREEROAM' => 'free-roam', 'HOURLY' => 'hourly', default => $booking->routeGroupKey(),
+                    $rotKey = $booking->rotationGroupKey();
+                    $routeLabel = match ($rotKey) {
+                        'FREEROAM' => 'free-roam', 'HOURLY' => 'hourly', default => $rotKey,
                     };
                 @endphp
                 @if($onRotation && $routeSeq->count() >= 1)

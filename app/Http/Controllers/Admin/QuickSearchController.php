@@ -41,6 +41,7 @@ class QuickSearchController extends Controller
             return response()->json(['q' => $q, 'groups' => []]);
         }
         $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $q).'%';
+        $refLike = '%'.str_replace(['%', '_', '-', ' '], ['\\%', '\\_', '', ''], mb_strtolower($q)).'%';
         $digits = preg_replace('/\D+/', '', $q);
         $phoneLikes = strlen($digits) >= 5
             ? collect(\App\Support\Phone::variants($q))->push($digits)->map(fn ($v) => '%'.preg_replace('/\D+/', '', (string) $v).'%')->unique()->values()->all()
@@ -51,9 +52,12 @@ class QuickSearchController extends Controller
 
         // Bookings: reference, ETO ref, customer, lead passenger, addresses, flight, driver.
         $bookings = Booking::with(['customer', 'driver'])
-            ->where(function ($w) use ($like, $phoneLikes) {
+            ->where(function ($w) use ($like, $refLike, $phoneLikes) {
                 $w->where('reference', 'like', $like)
                     ->orWhere('external_reference', 'like', $like)
+                    // Any piece of a reference, with or without the dash ("65a7", "cet65a").
+                    ->orWhereRaw("LOWER(REPLACE(reference, '-', '')) LIKE ?", [$refLike])
+                    ->orWhereRaw("LOWER(REPLACE(COALESCE(external_reference, ''), '-', '')) LIKE ?", [$refLike])
                     // Names kept in meta: lead passenger, booker, cover operator. Compared in
                     // lower case: on MySQL a JSON value compares case-sensitively, so "Jwave"
                     // missed "JWave" (7 Dec 2026).
@@ -74,6 +78,9 @@ class QuickSearchController extends Controller
                     ->orWhereHas('driver', fn ($d) => $d->where('name', 'like', $like)
                         ->orWhereHas('driverProfile', fn ($p) => $p->where('callsign', 'like', $like)));
             })
+            // A reference match always comes first, so a few characters of a reference
+            // aren't pushed off the list by addresses that happen to contain them.
+            ->orderByRaw("CASE WHEN LOWER(REPLACE(reference, '-', '')) LIKE ? OR LOWER(REPLACE(COALESCE(external_reference, ''), '-', '')) LIKE ? THEN 0 ELSE 1 END", [$refLike, $refLike])
             ->orderByRaw('CASE WHEN pickup_at >= ? THEN 0 ELSE 1 END', [now()->startOfDay()])
             ->orderByDesc('pickup_at')
             ->limit(self::PER_GROUP)->get();
