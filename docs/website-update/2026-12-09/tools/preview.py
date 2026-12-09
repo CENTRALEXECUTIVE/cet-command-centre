@@ -82,8 +82,8 @@ li{{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;
 .act a.new{{background:var(--gold);border-color:var(--gold);color:#141414}}a:focus-visible{{outline:2px solid var(--gold);outline-offset:2px}}
 </style></head><body><main>
 <h1>Website update: <b>check before upload</b></h1>
-<p>Version 4: rebuilt after eight specialist reviews (technical, structured data, local, content, keywords, AI search, accessibility, mobile). Same layout and style as today, short copy, prices that match the booking system. Use the bar at the top of each page to switch page or flip to the live version.</p>
+<p>Version 5 (9 Dec): after a second round of reviews (design, readability, mobile, compliance, technical SEO). Text sits off the screen edge on phones, one look across every page, a dark gallery, gold icons instead of emoji, readable text everywhere, airport fares with Manchester first then cheapest to dearest, prices and wording that match our terms, company details in the footer, and a cookie Accept/Reject bar. Use the bar at the top of each page to switch page or flip to the live version.</p>
 <ul>{rows}</ul>
-<p style="font-size:14px;margin-top:16px">The booking form inside the pages isn't shown in this preview. Three retired pages (airport transfer company, VIP chauffeur, corporate chauffeur) redirect to their replacements.</p>
+<p style="font-size:14px;margin-top:16px">The booking form inside the pages isn't shown in this preview. The green bar at the top is only part of this preview. Three retired pages (airport transfer company, VIP chauffeur, corporate chauffeur) redirect to their replacements.</p>
 </main></body></html>''', encoding='utf-8')
 print('preview built:', OUT)
