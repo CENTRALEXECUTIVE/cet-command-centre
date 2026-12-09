@@ -1,0 +1,435 @@
+{
+ "sheffield-to-manchester-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Manchester Airport typically takes between 1 hour 10 minutes and 1 hour 45 minutes depending on traffic and your exact pickup location. Our chauffeurs monitor live traffic and plan routes accordingly.",
+    "<div class=\"faq-a\">It is about 44 to 46 miles and takes about 1 hour 20 minutes in normal traffic, up to 1 hour 45 minutes at busy times. Pickups further from the city centre add time."
+   ],
+   [
+    "<div class=\"faq-a\">We cover all Manchester Airport terminals. Confirm your terminal and flight number at booking and your chauffeur will be waiting inside the arrivals hall with a named board.",
+    "<div class=\"faq-a\">Manchester now has two terminals. Terminal 2 handles every airline except Ryanair, and Ryanair uses Terminal 3. Give us your flight number and your chauffeur will wait in the right arrivals hall with a name board."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Manchester Airport: route detail",
+   "Areas We Cover for Manchester Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Manchester Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 44 to 46 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 1 hour 20 minutes in normal traffic, up to 1 hour 45 minutes at busy times</td></tr><tr><th scope=\"row\">Terminals</th><td>Two terminals. Terminal 2 serves every airline except Ryanair, including Jet2, TUI, easyJet and British Airways. Ryanair uses Terminal 3.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;105, 8-seat minibus &pound;140, V-Class &pound;165</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>The usual way is the A628 over the Woodhead Pass, then the M67, M60 and M56 to the airport, or the M1 north and M62 west, which is longer. Weekday rush hours around Manchester can add time.</p><p>We collect from Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>. We also pick up from Worksop.</p><p>If the airline delays or cancels your flight, tell us at least 90 minutes before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Manchester flight is delayed or cancelled?",
+    "If the airline delays or cancels your flight, tell us at least 90 minutes before your pick-up time. Your 1 hour of free waiting counts from the time you land. The full rules are in our <a href=\"/cancellation-policy\">cancellation policy</a>."
+   ],
+   [
+    "Do you charge for waiting at Manchester?",
+    "The first hour after landing is free. After that waiting costs &pound;20 an hour in an Executive and &pound;30 an hour in a larger vehicle."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Child seats are &pound;10 each. VAT invoices are available, with 20% VAT added to the fare."
+   ]
+  ]
+ },
+ "sheffield-to-leeds-bradford-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Leeds Bradford Airport typically takes between 1 hour and 1 hour 20 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 44 miles and takes about 1 hour 10 minutes in normal traffic. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Leeds Bradford Airport: route detail",
+   "Areas We Cover for Leeds Bradford Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Leeds Bradford Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 44 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 1 hour 10 minutes in normal traffic</td></tr><tr><th scope=\"row\">Terminal</th><td>One terminal at Yeadon, about 7 miles north-west of Leeds. Jet2 and Ryanair fly the most seats, with TUI, Aer Lingus, KLM and Wizz Air also on the board.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;105, 8-seat minibus &pound;140, V-Class &pound;165</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>Leeds Bradford Airport is reached by the M1 north, the M621 and the Leeds ring road, then the A65 and A658 to Yeadon.</p><p>Pickups from Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, plus Worksop. Doncaster and Barnsley passengers also use this airport.</p><p>If the airline delays or cancels your flight, tell us at least 90 minutes before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Leeds Bradford flight is delayed or cancelled?",
+    "Tell us at least 90 minutes before your pick-up time if the airline delays or cancels. We track the flight when you give us the number, and the free hour of waiting starts at landing. See the <a href=\"/cancellation-policy\">cancellation policy</a> for details."
+   ],
+   [
+    "Do you charge for waiting at Leeds Bradford?",
+    "No charge for the first hour after you land. Beyond that it is &pound;20 an hour for the Executive saloon and &pound;30 an hour for the V-Class or minibus."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Yes to both. A child seat is &pound;10 each, and we can issue a VAT invoice, which adds 20% VAT to the fare."
+   ]
+  ]
+ },
+ "sheffield-to-east-midlands-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to East Midlands Airport typically takes between 50 minutes and 1 hour 20 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 50 to 54 miles and takes about 1 hour in normal traffic, up to 1 hour 20 minutes at busy times. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to East Midlands Airport: route detail",
+   "Areas We Cover for East Midlands Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to East Midlands Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 50 to 54 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 1 hour in normal traffic, up to 1 hour 20 minutes at busy times</td></tr><tr><th scope=\"row\">Terminal</th><td>One terminal. Jet2, Ryanair and TUI run the most routes.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;105, 8-seat minibus &pound;140, V-Class &pound;165</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>This is a short motorway run: the M1 south to junction 23A or 24, then a short stretch of the A453.</p><p>Your pickup can be in Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, or Worksop. Chesterfield, Rotherham and Barnsley are the nearest of those towns to this airport.</p><p>If the airline delays or cancels your flight, tell us at least 90 minutes before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my East Midlands flight is delayed or cancelled?",
+    "Let us know at least 90 minutes before pick-up if the airline changes or cancels your flight. We follow the flight when you give us the number, so a late landing moves the pick-up with it. Details are in the <a href=\"/cancellation-policy\">cancellation policy</a>."
+   ],
+   [
+    "Do you charge for waiting at East Midlands?",
+    "You get 1 hour of free waiting after landing. Waiting after that is &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Child seats cost &pound;10 each and a VAT invoice is available on request, with 20% VAT added."
+   ]
+  ]
+ },
+ "sheffield-to-birmingham-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Birmingham Airport typically takes between 1 hour 30 minutes and 2 hours 15 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 85 to 90 miles and takes about 1 hour 40 minutes in normal traffic, up to 2 hours 15 minutes at busy times. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Birmingham Airport: route detail",
+   "Areas We Cover for Birmingham Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Birmingham Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 85 to 90 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 1 hour 40 minutes in normal traffic, up to 2 hours 15 minutes at busy times</td></tr><tr><th scope=\"row\">Terminal</th><td>One terminal. Ryanair, Jet2, easyJet, TUI and Emirates carry the most passengers.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;150, 8-seat minibus &pound;190, V-Class &pound;215</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>The route is the M1 south to junction 23A, then the A42 and M42 to junction 6 and the A45 to the airport.</p><p>We serve Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, and also pick up from Worksop.</p><p>If the airline delays or cancels your flight, tell us at least 2 hours before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Birmingham flight is delayed or cancelled?",
+    "Tell us at least 2 hours before your pick-up time if the airline delays or cancels your flight. We track the flight from the number you give us, and the first hour of waiting after landing is free. See the <a href=\"/cancellation-policy\">cancellation policy</a>."
+   ],
+   [
+    "Do you charge for waiting at Birmingham?",
+    "The first hour after landing is free. After that waiting costs &pound;20 an hour in an Executive and &pound;30 an hour in a larger vehicle."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Child seats are &pound;10 each. VAT invoices are available, with 20% VAT added to the fare."
+   ]
+  ]
+ },
+ "sheffield-to-liverpool-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Liverpool John Lennon Airport typically takes between 2 hours and 2 hours 30 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 74 miles and takes about 1 hour 50 minutes in normal traffic, up to 2 hours 30 minutes at busy times. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Liverpool John Lennon Airport: route detail",
+   "Areas We Cover for Liverpool John Lennon Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Liverpool Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 74 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 1 hour 50 minutes in normal traffic, up to 2 hours 30 minutes at busy times</td></tr><tr><th scope=\"row\">Terminal</th><td>Liverpool John Lennon Airport has one terminal, at Speke on the south-east side of the city. easyJet, Ryanair and Jet2 are the main airlines.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;170, 8-seat minibus &pound;210, V-Class &pound;235</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>Liverpool Airport is reached over the Pennines by the A628 and M67 or by the M62, leaving the M62 at junction 6 for the A5300 and A561.</p><p>Pickups are available in Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, and from Worksop.</p><p>For delayed or cancelled flights the notice is the drive time plus 30 minutes, rounded up to the nearest 30 minutes, minimum 90 minutes. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Liverpool flight is delayed or cancelled?",
+    "Tell us before the cut-off in our <a href=\"/cancellation-policy\">cancellation policy</a>. For Liverpool that is the drive time plus 30 minutes, rounded up to the nearest 30 minutes, with a minimum of 90 minutes before pick-up. We track the flight when you give us the number."
+   ],
+   [
+    "Do you charge for waiting at Liverpool?",
+    "No charge for the first hour after you land. Beyond that it is &pound;20 an hour for the Executive saloon and &pound;30 an hour for the V-Class or minibus."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Yes to both. A child seat is &pound;10 each, and we can issue a VAT invoice, which adds 20% VAT to the fare."
+   ]
+  ]
+ },
+ "sheffield-to-heathrow-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Heathrow Airport typically takes between 2 hours 30 minutes and 3 hours 30 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 160 to 170 miles and takes about 2 hours 45 minutes in normal traffic, up to 3 hours 30 minutes at busy times. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Heathrow Airport: route detail",
+   "Areas We Cover for Heathrow Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Heathrow Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 160 to 170 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 2 hours 45 minutes in normal traffic, up to 3 hours 30 minutes at busy times</td></tr><tr><th scope=\"row\">Terminals</th><td>Terminals 2, 3, 4 and 5. Star Alliance airlines mostly use Terminal 2, Virgin Atlantic and Emirates Terminal 3, Qatar Airways and KLM Terminal 4, and British Airways mainly Terminal 5. Airlines move between terminals, so check your booking.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;290, 8-seat minibus &pound;340, V-Class &pound;450</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>Take the M1 south and the M25, then the M4 at junction 4 for Terminals 2 and 3, or M25 junction 14 for Terminals 4 and 5. Tell us your terminal when you book.</p><p>Our Heathrow chauffeurs collect from Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, as well as Worksop.</p><p>If the airline delays or cancels your flight, tell us at least 3 hours 30 minutes before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Heathrow flight is delayed or cancelled?",
+    "Tell us at least 3 hours 30 minutes before your pick-up time if the airline delays or cancels. With your flight number we track the flight, and you have 1 hour of free waiting after landing. The <a href=\"/cancellation-policy\">cancellation policy</a> has the full rules."
+   ],
+   [
+    "Do you charge for waiting at Heathrow?",
+    "You get 1 hour of free waiting after landing. Waiting after that is &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Child seats cost &pound;10 each and a VAT invoice is available on request, with 20% VAT added."
+   ]
+  ]
+ },
+ "sheffield-to-gatwick-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Gatwick Airport typically takes between 3 hours 30 minutes and 4 hours depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 195 to 205 miles and takes about 3 hours 20 minutes in normal traffic, often 3 hours 30 minutes to 4 hours. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Gatwick Airport: route detail",
+   "Areas We Cover for Gatwick Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Gatwick Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 195 to 205 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 3 hours 20 minutes in normal traffic, often 3 hours 30 minutes to 4 hours</td></tr><tr><th scope=\"row\">Terminals</th><td>North and South terminals, joined by a free shuttle of about 2 minutes. British Airways short-haul and Wizz Air use the South Terminal, Emirates the North. Check your booking or airline, because the two terminals are separate pick-up points.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;350, 8-seat minibus &pound;420, V-Class &pound;550</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>The route is the M1 south and the M25 to junction 7, then the M23 south to junction 9.</p><p>For Gatwick we pick up in Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, and Worksop.</p><p>If the airline delays or cancels your flight, tell us at least 3 hours 30 minutes before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Gatwick flight is delayed or cancelled?",
+    "For Gatwick, tell us at least 3 hours 30 minutes before pick-up if the airline delays or cancels your flight. We track the flight from your flight number and give you 1 hour of free waiting after landing. See the <a href=\"/cancellation-policy\">cancellation policy</a>."
+   ],
+   [
+    "Do you charge for waiting at Gatwick?",
+    "The first hour after landing is free. After that waiting costs &pound;20 an hour in an Executive and &pound;30 an hour in a larger vehicle."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Child seats are &pound;10 each. VAT invoices are available, with 20% VAT added to the fare."
+   ]
+  ]
+ },
+ "sheffield-to-stansted-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Stansted Airport typically takes between 2 hours 30 minutes and 3 hours 30 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 150 to 155 miles and takes about 2 hours 45 minutes in normal traffic, up to 3 hours 30 minutes at busy times. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Stansted Airport: route detail",
+   "Areas We Cover for Stansted Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Stansted Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 150 to 155 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 2 hours 45 minutes in normal traffic, up to 3 hours 30 minutes at busy times</td></tr><tr><th scope=\"row\">Terminal</th><td>One terminal. Ryanair is the largest airline, followed by Jet2, with easyJet, TUI and Emirates also flying from Stansted.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;280, 8-seat minibus &pound;330, V-Class &pound;450</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>The route is the M1 south, the A14 east and the M11 south to junction 8, then the A120. The M1 does not meet the M11, so the A14 links the two.</p><p>Stansted pickups start in Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, or Worksop.</p><p>If the airline delays or cancels your flight, tell us at least 3 hours 30 minutes before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Stansted flight is delayed or cancelled?",
+    "Let us know at least 3 hours 30 minutes before pick-up if your Stansted flight is delayed or cancelled by the airline. Give us the flight number so we can track it. The <a href=\"/cancellation-policy\">cancellation policy</a> explains the rules."
+   ],
+   [
+    "Do you charge for waiting at Stansted?",
+    "No charge for the first hour after you land. Beyond that it is &pound;20 an hour for the Executive saloon and &pound;30 an hour for the V-Class or minibus."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Yes to both. A child seat is &pound;10 each, and we can issue a VAT invoice, which adds 20% VAT to the fare."
+   ]
+  ]
+ },
+ "sheffield-to-luton-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-newcastle-airport-transfers\">Newcastle</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Luton Airport typically takes between 2 hours and 2 hours 45 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 128 to 130 miles and takes about 2 hours 15 minutes in normal traffic, up to 2 hours 45 minutes at busy times. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Luton Airport: route detail",
+   "Areas We Cover for Luton Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to London Luton Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 128 to 130 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 2 hours 15 minutes in normal traffic, up to 2 hours 45 minutes at busy times</td></tr><tr><th scope=\"row\">Terminal</th><td>One terminal. Wizz Air is now the largest airline, with easyJet, Ryanair, Jet2 and TUI also flying from Luton.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;255, 8-seat minibus &pound;295, V-Class &pound;405</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>London Luton Airport is on the M1 all the way: stay on the motorway to junction 10, then take the A1081 to the airport.</p><p>Pickups for Luton are from Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, and Worksop.</p><p>If the airline delays or cancels your flight, tell us at least 3 hours 30 minutes before pick-up. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Luton flight is delayed or cancelled?",
+    "If the airline delays or cancels your Luton flight, tell us at least 3 hours 30 minutes before your pick-up time. We track the flight when you give us the number, and the first hour of waiting is free. Read the <a href=\"/cancellation-policy\">cancellation policy</a>."
+   ],
+   [
+    "Do you charge for waiting at Luton?",
+    "You get 1 hour of free waiting after landing. Waiting after that is &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Child seats cost &pound;10 each and a VAT invoice is available on request, with 20% VAT added."
+   ]
+  ]
+ },
+ "sheffield-to-newcastle-airport-transfers": {
+  "replace": [
+   [
+    "  </div>\n</section>\n\n<section class=\"cta-section\">",
+    "    <p><strong>Other airports from Sheffield:</strong> <a href=\"/sheffield-to-manchester-airport-transfers\">Manchester</a>, <a href=\"/sheffield-to-leeds-bradford-airport-transfers\">Leeds Bradford</a>, <a href=\"/sheffield-to-east-midlands-airport-transfers\">East Midlands</a>, <a href=\"/sheffield-to-birmingham-airport-transfers\">Birmingham</a>, <a href=\"/sheffield-to-liverpool-airport-transfers\">Liverpool</a>, <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a>, <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a>, <a href=\"/sheffield-to-stansted-airport-transfers\">Stansted</a>, <a href=\"/sheffield-to-luton-airport-transfers\">Luton</a>.</p>\n  </div>\n</section>\n\n<section class=\"cta-section\">"
+   ],
+   [
+    "<div class=\"faq-a\">The journey from Sheffield to Newcastle Airport typically takes between 2 hours and 2 hours 45 minutes depending on traffic and your exact pickup location.",
+    "<div class=\"faq-a\">It is about 135 to 140 miles and takes about 2 hours 20 to 30 minutes in normal traffic, up to 2 hours 45 minutes at busy times. Pickups further from the city centre add time."
+   ]
+  ],
+  "remove_sections": [
+   "Sheffield to Newcastle Airport: route detail",
+   "Areas We Cover for Newcastle Airport Transfers"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Sheffield to Newcastle Airport at a glance",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Distance</th><td>about 135 to 140 miles</td></tr><tr><th scope=\"row\">Drive time</th><td>about 2 hours 20 to 30 minutes in normal traffic, up to 2 hours 45 minutes at busy times</td></tr><tr><th scope=\"row\">Terminal</th><td>One terminal. Jet2, easyJet and Ryanair are the main airlines, with SunExpress also flying from Newcastle.</td></tr><tr><th scope=\"row\">Fares from Sheffield</th><td>Executive &pound;255, 8-seat minibus &pound;295, V-Class &pound;405</td></tr><tr><th scope=\"row\">Free waiting</th><td>1 hour after landing, then &pound;20 an hour in an Executive and &pound;30 an hour in larger vehicles</td></tr><tr><th scope=\"row\">Airport collection</th><td>Prices are to the airport. Collections add &pound;10 meet and greet</td></tr></table><p>The route is the M1 and A1(M) north, then the A1 Newcastle western bypass and the A696 to the airport.</p><p>We collect for Newcastle from Sheffield, <a href=\"/rotherham-airport-transfers\">Rotherham</a>, <a href=\"/barnsley-airport-transfers\">Barnsley</a>, <a href=\"/doncaster-airport-transfers\">Doncaster</a> and <a href=\"/chesterfield-airport-transfers\">Chesterfield</a>, and from Worksop.</p><p>For delayed or cancelled flights the notice is the drive time plus 30 minutes, rounded up to the nearest 30 minutes, minimum 90 minutes. See our <a href=\"/cancellation-policy\">cancellation policy</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can I book an early morning transfer?",
+   "What vehicles are available?",
+   "Does my chauffeur meet me at arrivals?",
+   "Do you cover pickups outside Sheffield city centre?"
+  ],
+  "faq_add": [
+   [
+    "What if my Newcastle flight is delayed or cancelled?",
+    "Tell us before the cut-off in our <a href=\"/cancellation-policy\">cancellation policy</a>. For Newcastle that is the drive time plus 30 minutes, rounded up to the nearest 30 minutes, with a minimum of 90 minutes before pick-up. We track your flight when you give us the number."
+   ],
+   [
+    "Do you charge for waiting at Newcastle?",
+    "The first hour after landing is free. After that waiting costs &pound;20 an hour in an Executive and &pound;30 an hour in a larger vehicle."
+   ],
+   [
+    "Can I add a child seat or get a VAT invoice?",
+    "Child seats are &pound;10 each. VAT invoices are available, with 20% VAT added to the fare."
+   ]
+  ]
+ }
+}
