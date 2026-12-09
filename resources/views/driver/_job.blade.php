@@ -65,7 +65,7 @@
         @if($booking->airport)<span class="da-chip">✈ {{ $booking->airport->code }}</span>@endif
         @php $jobPax = $booking->hasExtraDrivers() ? $booking->leadCarPassengers() : $booking->passengerCount(); @endphp
         <span class="da-chip">👤 {{ $jobPax }} {{ \Illuminate\Support\Str::plural('passenger', (int) $jobPax) }}@if($booking->hasExtraDrivers())<span style="opacity:.7"> in your car</span>@endif</span>
-        <span class="da-chip">🧳 {{ $booking->luggageBreakdown() }}</span>
+        <span class="da-chip">🧳 {{ $booking->leadCarLuggageLine() }}</span>
         @if($booking->displayChildSeats())<span class="da-chip">🚼 {{ $booking->displayChildSeats() }}</span>@endif
         @if($booking->waitingTimeLabel())<span class="da-chip" style="background:rgba(251,186,42,.22);font-weight:700">⏳ Wait {{ $booking->waitingTimeLabel() }}</span>@endif
     </div>
@@ -355,7 +355,7 @@
         @if($booking->displayMeetAndGreet())<tr><th>Meet &amp; Greet</th><td>{{ $booking->displayMeetAndGreet() }}</td></tr>@endif
         <tr><th>Vehicle</th><td>{{ $booking->displayVehicleType() }}</td></tr>
         <tr><th>Passengers</th><td>{{ $booking->hasExtraDrivers() ? $booking->leadCarPassengers().' in your car (of '.$booking->passengerCount().' total)' : $booking->passengerCount() }}</td></tr>
-        <tr><th>Luggage</th><td>{{ $booking->luggageBreakdown() }}</td></tr>
+        <tr><th>Luggage</th><td>{{ $booking->leadCarLuggageLine() }}</td></tr>
         {{-- Child seats — KEY info for the driver (right seat fitted for the age). --}}
         @if($booking->displayChildSeats())
             <tr><th>Child seats</th><td><strong>🚼 {{ $booking->displayChildSeats() }}</strong></td></tr>

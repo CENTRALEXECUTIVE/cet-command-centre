@@ -2208,12 +2208,16 @@ class Booking extends Model
             'passengers' => isset($attrs['passengers']) && $attrs['passengers'] !== null && $attrs['passengers'] !== ''
                 ? max(0, (int) $attrs['passengers'])
                 : null,
+            // This car's luggage share (null = not split yet).
+            'suitcases' => isset($attrs['suitcases']) && $attrs['suitcases'] !== null && $attrs['suitcases'] !== '' ? max(0, (int) $attrs['suitcases']) : null,
+            'hand' => isset($attrs['hand']) && $attrs['hand'] !== null && $attrs['hand'] !== '' ? max(0, (int) $attrs['hand']) : null,
             'status' => BookingStatus::Allocated->value,
             // When each stage was first reached, so the office sees each car's
             // progress (allocated → … → dropped off) with times, like the lead.
             'stamps' => ['allocated' => now()->toIso8601String()],
         ];
         $this->forceFill(['meta' => array_merge($this->meta ?? [], ['extra_drivers' => array_values($extras)])])->save();
+        $this->syncAutoCarPays();
 
         return $token;
     }
@@ -2222,6 +2226,56 @@ class Booking extends Model
     {
         $extras = array_values(array_filter($this->extraDrivers(), fn ($d) => ($d['token'] ?? null) !== $token));
         $this->forceFill(['meta' => array_merge($this->meta ?? [], ['extra_drivers' => $extras])])->save();
+        $this->syncAutoCarPays();
+    }
+
+    /**
+     * Standard pay for ONE car on a multi-car job: the fare split evenly across
+     * the cars, then the driver share (90%). Directors, 9 Dec 2026: extra drivers
+     * get the normal rule automatically, editable per car. Null when there's no
+     * fare or the job is discounted (pay is then set by hand, like a single car).
+     */
+    public function suggestedCarPay(): ?float
+    {
+        if (! empty($this->meta['discount'])) {
+            return null;
+        }
+        $fare = $this->fareAmount();
+        if ($fare === null || $fare <= 0) {
+            return null;
+        }
+
+        return round($fare / max(1, $this->vehicleCount()) * $this->driverPayPercent() / 100, 2);
+    }
+
+    /**
+     * Keep every AUTO car pay (lead and extras) on the standard per-car share after
+     * a car is added/removed or the fare changes. Never touches a figure typed by
+     * hand or one that has money paid against it.
+     */
+    public function syncAutoCarPays(): void
+    {
+        $this->applyDefaultDriverPay();
+        $share = $this->suggestedCarPay();
+        if ($share === null) {
+            return;
+        }
+        $extras = $this->extraDrivers();
+        $changed = false;
+        foreach ($extras as $i => $d) {
+            $auto = ! array_key_exists('pay', $d) || $d['pay'] === null || ($d['pay_auto'] ?? false) === true;
+            if (! $auto || (float) ($d['paid'] ?? 0) > 0.001) {
+                continue;
+            }
+            if (($d['pay'] ?? null) === null || abs((float) $d['pay'] - $share) >= 0.01) {
+                $extras[$i]['pay'] = $share;
+                $extras[$i]['pay_auto'] = true;
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            $this->forceFill(['meta' => array_merge($this->meta ?? [], ['extra_drivers' => array_values($extras)])])->save();
+        }
     }
 
     /**
@@ -2243,6 +2297,7 @@ class Booking extends Model
                 'name' => $d['name'] ?? 'Driver', 'phone' => $d['phone'] ?? '',
                 'reg' => $d['reg'] ?? '', 'car' => $d['car'] ?? '',
                 'passengers' => $d['passengers'] ?? null,
+                'suitcases' => $d['suitcases'] ?? null, 'hand' => $d['hand'] ?? null,
             ]);
             $existing[] = $key($d);
             $added++;
@@ -2397,6 +2452,103 @@ class Booking extends Model
         $this->forceFill(['meta' => $meta])->save();
     }
 
+    /* Per-car LUGGAGE SPLIT — like passengers: each extra car can carry part of
+     * the bags; the lead car takes the rest unless the office sets it. */
+
+    /** [suitcases, hand] for one extra car, or null when its luggage isn't split. */
+    public function extraDriverLuggage(string $token): ?array
+    {
+        $d = $this->extraDriver($token);
+        if ($d === null || (($d['suitcases'] ?? null) === null && ($d['hand'] ?? null) === null)) {
+            return null;
+        }
+
+        return [(int) ($d['suitcases'] ?? 0), (int) ($d['hand'] ?? 0)];
+    }
+
+    public function setExtraDriverLuggage(string $token, ?int $suitcases, ?int $hand): void
+    {
+        $this->updateExtraDriver($token, function (array $d) use ($suitcases, $hand) {
+            $d['suitcases'] = $suitcases !== null ? max(0, $suitcases) : null;
+            $d['hand'] = $hand !== null ? max(0, $hand) : null;
+
+            return $d;
+        });
+    }
+
+    /** Has the luggage been split across the cars at all? */
+    public function luggageIsSplit(): bool
+    {
+        if (isset($this->meta['lead_car_luggage'])) {
+            return true;
+        }
+        foreach ($this->extraDrivers() as $d) {
+            if (($d['suitcases'] ?? null) !== null || ($d['hand'] ?? null) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** [suitcases, hand] in the lead car: set by hand, else what's left after the extra cars. */
+    public function leadCarLuggage(): array
+    {
+        $set = $this->meta['lead_car_luggage'] ?? null;
+        if (is_array($set)) {
+            return [max(0, (int) ($set[0] ?? 0)), max(0, (int) ($set[1] ?? 0))];
+        }
+        [$s, $h] = $this->displayLuggageCounts();
+        foreach ($this->extraDrivers() as $d) {
+            $s -= (int) ($d['suitcases'] ?? 0);
+            $h -= (int) ($d['hand'] ?? 0);
+        }
+
+        return [max(0, $s), max(0, $h)];
+    }
+
+    public function leadCarLuggageSet(): bool
+    {
+        return is_array($this->meta['lead_car_luggage'] ?? null);
+    }
+
+    public function setLeadCarLuggage(?int $suitcases, ?int $hand): void
+    {
+        $meta = $this->meta ?? [];
+        if ($suitcases === null && $hand === null) {
+            unset($meta['lead_car_luggage']);
+        } else {
+            $meta['lead_car_luggage'] = [max(0, (int) $suitcases), max(0, (int) $hand)];
+        }
+        $this->forceFill(['meta' => $meta])->save();
+    }
+
+    /** "2 suitcases · 1 hand luggage" for a [suitcases, hand] pair. */
+    public static function luggagePairLine(array $pair): string
+    {
+        [$s, $h] = [(int) $pair[0], (int) $pair[1]];
+
+        return $s.' suitcase'.($s === 1 ? '' : 's').' · '.$h.' hand luggage';
+    }
+
+    /** What the LEAD driver's sheet shows for luggage (their car's share once split). */
+    public function leadCarLuggageLine(): string
+    {
+        if ($this->hasExtraDrivers() && $this->luggageIsSplit()) {
+            return self::luggagePairLine($this->leadCarLuggage()).' in your car';
+        }
+
+        return $this->luggageBreakdown();
+    }
+
+    /** What an EXTRA car's sheet shows for luggage. */
+    public function extraCarLuggageLine(string $token): string
+    {
+        $pair = $this->extraDriverLuggage($token);
+
+        return $pair !== null ? self::luggagePairLine($pair).' in your car' : $this->luggageBreakdown();
+    }
+
     /* Per-car PAYROLL — each extra car is paid separately from the lead driver
      * and from each other. Pay/paid/history live inside the car's own entry. */
 
@@ -2423,6 +2575,7 @@ class Booking extends Model
     {
         $this->updateExtraDriver($token, function (array $d) use ($amount) {
             $d['pay'] = round($amount, 2);
+            $d['pay_auto'] = false; // typed by the office — never auto-changed
 
             return $d;
         });
@@ -6098,7 +6251,8 @@ class Booking extends Model
             return null;
         }
 
-        return round($fare * $this->driverPayPercent() / 100, 2);
+        // Multi-car job: the lead driver gets one car's share, not the whole fare.
+        return round($fare / max(1, $this->vehicleCount()) * $this->driverPayPercent() / 100, 2);
     }
 
     /** The flat pay for a director's Manchester Airport job (default £95). */
@@ -6177,7 +6331,8 @@ class Booking extends Model
         // Treat pay as auto when flagged, OR (for older jobs with no flag) when it
         // still equals the standard % of the fare it was set from.
         $looksAuto = $pay !== null && $previousFare !== null && $previousFare > 0
-            && abs($pay - round($previousFare * $pct / 100, 2)) < 0.01;
+            && (abs($pay - round($previousFare * $pct / 100, 2)) < 0.01
+                || abs($pay - round($previousFare / max(1, $this->vehicleCount()) * $pct / 100, 2)) < 0.01);
 
         if ((! $flagged && ! $looksAuto) || (float) $this->driverPaidAmount() > 0.001) {
             return null; // a manual/cover price, or money already handed over — leave it
@@ -6188,6 +6343,9 @@ class Booking extends Model
         $payroll['pay'] = $newPay;           // may be null (e.g. discounted job)
         $payroll['pay_auto'] = $newPay !== null;
         $this->forceFill(['meta' => array_merge($this->meta ?? [], ['payroll' => $payroll])])->save();
+        if ($this->hasExtraDrivers()) {
+            $this->syncAutoCarPays(); // extra cars follow the new fare too
+        }
 
         return $newPay;
     }

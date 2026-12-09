@@ -47,7 +47,7 @@
                     @if($booking->airport)<span class="da-chip">✈ {{ $booking->airport->code }}</span>@endif
                     @php $carPax = $car['passengers'] ?? null; @endphp
                     <span class="da-chip">👤 {{ $carPax !== null ? $carPax : $booking->passengerCount() }} pax @if($carPax !== null)<span style="opacity:.7">in your car</span>@endif</span>
-                    <span class="da-chip">🧳 {{ $booking->luggageBreakdown() }}</span>
+                    <span class="da-chip">🧳 {{ $booking->extraCarLuggageLine($token) }}</span>
                 </div>
                 @if(!empty($car['reg']) || !empty($car['car']))
                     <div class="da-hero-route" style="margin-top:6px"><span class="da-addr">🚘 {{ trim(($car['car'] ?? '').' '.($car['reg'] ?? '')) }}</span></div>
@@ -115,9 +115,10 @@
                     <tr><th>Pickup</th><td>{{ $booking->pickup_at->format('D d M, H:i') }}</td></tr>
                     <tr><th>From</th><td>{{ $booking->driverAddress('pickup') }}</td></tr>
                     <tr><th>To</th><td>{{ $booking->driverAddress('dropoff') }}</td></tr>
-                    <tr><th>Vehicle</th><td>{{ $booking->displayVehicleType() }}</td></tr>
+                    <tr><th>Vehicle</th><td>{{ trim(($car['car'] ?? '').' '.($car['reg'] ?? '')) ?: $booking->displayVehicleType() }}</td></tr>
                     <tr><th>Passengers</th><td>{{ ($car['passengers'] ?? null) !== null ? $car['passengers'].' in your car (of '.$booking->passengerCount().' total)' : $booking->passengerCount() }}</td></tr>
-                    <tr><th>Luggage</th><td>{{ $booking->luggageBreakdown() }}</td></tr>
+                    <tr><th>Luggage</th><td>{{ $booking->extraCarLuggageLine($token) }}</td></tr>
+                    <tr><th>Payment</th><td><strong>Collect nothing</strong> <span class="muted">· the fare is handled by the lead car / the office</span></td></tr>
                     <tr><th>Contact</th><td><span class="muted">Via the office — tap “Message the office” below</span></td></tr>
                     @if($booking->driverFacing($booking->special_requests))<tr><th>Special requests</th><td>{{ $booking->driverSafeText($booking->special_requests) }}</td></tr>@endif
                     @if($booking->driverFacing($booking->driverNotes()))<tr><th>Notes</th><td style="white-space:pre-wrap">{{ $booking->driverSafeText($booking->driverNotes()) }}</td></tr>@endif

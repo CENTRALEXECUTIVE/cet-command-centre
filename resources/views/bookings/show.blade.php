@@ -1169,17 +1169,21 @@
             <h2 style="margin:0 0 4px">🔗 Driver link — no login @if($booking->hasExtraDrivers())<span class="muted" style="font-weight:400;font-size:13px">· Car 1 of {{ $booking->carCount() }}</span>@endif</h2>
             <p class="hint" style="margin:0 0 12px">Send this to the driver. It opens their full job sheet — details, cash to collect, the contact number, navigation and the status buttons — with live tracking, no account needed.</p>
             @if($booking->hasExtraDrivers())
-                <div style="background:var(--panel,#f7f7f9);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px">
-                    <form method="POST" action="{{ route('bookings.extra-drivers.passengers', $booking) }}" style="display:flex;gap:8px;align-items:center;margin:0;flex-wrap:wrap">
+                @php [$leadS, $leadH] = $booking->leadCarLuggage(); @endphp
+                <div id="lead-car" style="background:rgba(251,186,42,.10);border:1px solid rgba(251,186,42,.45);border-radius:10px;padding:10px 12px;margin:0 0 12px;color:inherit">
+                    <div style="font-size:14px;font-weight:700;margin:0 0 8px">🚗 What's in this lead car</div>
+                    <form method="POST" action="{{ route('bookings.extra-drivers.passengers', $booking) }}" style="display:flex;gap:8px;align-items:flex-end;margin:0;flex-wrap:wrap">
                         @csrf
                         <input type="hidden" name="token" value="lead">
-                        <label style="font-size:14px"><strong>👤 Passengers in this lead car:</strong></label>
-                        <input type="number" min="0" max="60" name="passengers" value="{{ $booking->leadCarPassengersSet() ? $booking->leadCarPassengers() : '' }}" placeholder="{{ $booking->leadCarPassengers() }}" style="width:80px">
-                        <button class="btn btn-light" style="padding:6px 12px;font-size:13px">Set</button>
-                        <span class="hint" style="margin:0">
-                            @if($booking->leadCarPassengersSet())set by hand · of {{ $booking->passengerCount() }} total@else auto: the {{ $booking->leadCarPassengers() }} left after the extra cars (of {{ $booking->passengerCount() }} total)@endif
-                        </span>
+                        <label style="font-size:13px;display:flex;flex-direction:column;gap:3px">👤 Passengers
+                            <input type="number" min="0" max="60" name="passengers" value="{{ $booking->leadCarPassengersSet() ? $booking->leadCarPassengers() : '' }}" placeholder="{{ $booking->leadCarPassengers() }}" style="width:80px"></label>
+                        <label style="font-size:13px;display:flex;flex-direction:column;gap:3px">🧳 Suitcases
+                            <input type="number" min="0" max="60" name="suitcases" value="{{ $booking->leadCarLuggageSet() ? $leadS : '' }}" placeholder="{{ $leadS }}" style="width:80px"></label>
+                        <label style="font-size:13px;display:flex;flex-direction:column;gap:3px">👜 Hand luggage
+                            <input type="number" min="0" max="60" name="hand" value="{{ $booking->leadCarLuggageSet() ? $leadH : '' }}" placeholder="{{ $leadH }}" style="width:80px"></label>
+                        <button class="btn btn-light" style="padding:7px 14px;font-size:13px">Save</button>
                     </form>
+                    <p class="hint" style="margin:8px 0 0">Leave a box blank and it works out automatically: whatever the extra cars aren't carrying (of {{ $booking->passengerCount() ?? '?' }} passengers · {{ $booking->luggageBreakdown() }} in total).</p>
                 </div>
             @endif
             <input type="text" value="{{ $driverLink }}" readonly onclick="this.select()" style="font-size:12px;margin-bottom:10px">
@@ -1327,17 +1331,21 @@
                         </form>
                     </div>
 
-                    {{-- How many passengers ride in THIS car (shown on the driver's own link). --}}
-                    @php $carPax = $booking->extraDriverPassengers($d['token']); @endphp
+                    {{-- What THIS car carries (shown on that driver's own link). --}}
+                    @php $carPax = $booking->extraDriverPassengers($d['token']); $carLug = $booking->extraDriverLuggage($d['token']); @endphp
                     <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
-                        <form method="POST" action="{{ route('bookings.extra-drivers.passengers', $booking) }}" style="display:flex;gap:6px;align-items:center;margin:0;flex-wrap:wrap">
+                        <form method="POST" action="{{ route('bookings.extra-drivers.passengers', $booking) }}" style="display:flex;gap:8px;align-items:flex-end;margin:0;flex-wrap:wrap">
                             @csrf
                             <input type="hidden" name="token" value="{{ $d['token'] }}">
-                            <label style="font-size:13px"><strong>👤 Passengers in this car:</strong></label>
-                            <input type="number" min="0" max="60" name="passengers" value="{{ $carPax }}" placeholder="—" style="width:80px">
-                            <button class="btn btn-light" style="padding:6px 12px;font-size:13px">Set</button>
-                            @if($carPax === null)<span class="hint" style="margin:0">not split — shows the whole party</span>@endif
+                            <label style="font-size:13px;display:flex;flex-direction:column;gap:3px">👤 Passengers
+                                <input type="number" min="0" max="60" name="passengers" value="{{ $carPax }}" placeholder="—" style="width:80px"></label>
+                            <label style="font-size:13px;display:flex;flex-direction:column;gap:3px">🧳 Suitcases
+                                <input type="number" min="0" max="60" name="suitcases" value="{{ $carLug[0] ?? '' }}" placeholder="—" style="width:80px"></label>
+                            <label style="font-size:13px;display:flex;flex-direction:column;gap:3px">👜 Hand luggage
+                                <input type="number" min="0" max="60" name="hand" value="{{ $carLug[1] ?? '' }}" placeholder="—" style="width:80px"></label>
+                            <button class="btn btn-light" style="padding:7px 14px;font-size:13px">Save</button>
                         </form>
+                        @if($carPax === null || $carLug === null)<p class="hint" style="margin:6px 0 0">Blank = not split yet, so this driver sees the whole party / all the luggage.</p>@endif
                     </div>
 
                     {{-- This car's OWN pay — separate from the lead driver and the other cars. --}}
@@ -1345,7 +1353,8 @@
                     <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:10px">
                         <div style="font-size:13px;margin-bottom:6px">
                             <strong>Pay:</strong>
-                            @if($carPay === null)<span class="muted">not set yet</span>
+                            @if(($d['pay_auto'] ?? false) && $carPay !== null)<span class="muted">(auto: {{ rtrim(rtrim(number_format($booking->driverPayPercent(), 1), '0'), '.') }}% of one car's share — change it below)</span> @endif
+                            @if($carPay === null)<span class="muted">not set yet</span>@if($booking->suggestedCarPay() !== null) <span class="muted">· standard £{{ number_format($booking->suggestedCarPay(), 2) }}</span>@endif
                             @else £{{ number_format($carPay, 2) }} · <span style="color:#1f7a44">£{{ number_format($booking->extraDriverPaidAmount($d['token']), 2) }} paid</span> · @if($carRemain > 0)<strong style="color:#b8860b">£{{ number_format($carRemain, 2) }} owed</strong>@else<span class="badge badge-complete">Settled</span>@endif
                             @endif
                         </div>
@@ -1353,7 +1362,7 @@
                             <form method="POST" action="{{ route('bookings.extra-drivers.payroll', $booking) }}" style="display:flex;gap:6px;margin:0">
                                 @csrf
                                 <input type="hidden" name="token" value="{{ $d['token'] }}"><input type="hidden" name="action" value="set">
-                                <input type="number" step="0.01" min="0" name="amount" value="{{ $carPay }}" placeholder="Pay £" style="width:110px">
+                                <input type="number" step="0.01" min="0" name="amount" value="{{ $carPay ?? $booking->suggestedCarPay() }}" placeholder="Pay £" style="width:110px">
                                 <button class="btn btn-light" style="padding:6px 12px;font-size:13px">Set pay</button>
                             </form>
                             @if(($carRemain ?? 0) > 0)
@@ -1403,7 +1412,10 @@
                     <div class="field"><label for="ex-reg">Vehicle reg</label><input id="ex-reg" name="reg" style="text-transform:uppercase"></div>
                     <div class="field"><label for="ex-car">Make &amp; model</label><input id="ex-car" name="car" placeholder="e.g. Black Mercedes V-Class"></div>
                     <div class="field"><label for="ex-pax">Passengers in this car <span class="muted">(optional)</span></label><input id="ex-pax" name="passengers" type="number" min="0" max="60" placeholder="e.g. 4"></div>
+                    <div class="field"><label for="ex-suit">Suitcases in this car <span class="muted">(optional)</span></label><input id="ex-suit" name="suitcases" type="number" min="0" max="60" placeholder="e.g. 3"></div>
+                    <div class="field"><label for="ex-hand">Hand luggage in this car <span class="muted">(optional)</span></label><input id="ex-hand" name="hand" type="number" min="0" max="60" placeholder="e.g. 2"></div>
                 </div>
+                <p class="hint" style="margin:0 0 8px">Pay is set automatically to the standard share (the fare split across the cars, then {{ rtrim(rtrim(number_format($booking->driverPayPercent(), 1), '0'), '.') }}%), and the lead driver's pay moves to one car's share too. You can change any car's pay after adding.</p>
                 <button class="btn btn-primary" style="padding:8px 16px;font-size:14px">＋ Add another car</button>
             </form>
 

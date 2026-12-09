@@ -1899,6 +1899,8 @@ class BookingController extends Controller
             'reg' => ['nullable', 'string', 'max:20'],
             'car' => ['nullable', 'string', 'max:80'],
             'passengers' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'suitcases' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'hand' => ['nullable', 'integer', 'min:0', 'max:60'],
         ]);
 
         $booking->addExtraDriver($data);
@@ -1917,25 +1919,37 @@ class BookingController extends Controller
         $data = $request->validate([
             'token' => ['required', 'string'],
             'passengers' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'suitcases' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'hand' => ['nullable', 'integer', 'min:0', 'max:60'],
         ]);
         $n = $data['passengers'] ?? null;
+        // Luggage is only touched when the form sent the luggage boxes.
+        $withLuggage = $request->has('suitcases') || $request->has('hand');
+        $s = isset($data['suitcases']) ? (int) $data['suitcases'] : null;
+        $h = isset($data['hand']) ? (int) $data['hand'] : null;
+        if ($withLuggage && ($s !== null || $h !== null)) {
+            $s ??= 0;
+            $h ??= 0;
+        }
 
         if ($data['token'] === 'lead') {
             $booking->setLeadCarPassengers($n);
+            if ($withLuggage) {
+                $booking->setLeadCarLuggage($s, $h);
+            }
 
-            return redirect()->to(route("bookings.show", $booking)."#extra-cars")->with('status', $n !== null
-                ? "Lead car set to carry {$n} passenger(s)."
-                : 'Lead car back to the remaining passengers automatically.');
+            return redirect()->to(route("bookings.show", $booking)."#lead-car")->with('status', 'Lead car updated.');
         }
 
         $car = $booking->extraDriver($data['token']);
         abort_if($car === null, 404);
 
         $booking->setExtraDriverPassengers($data['token'], $n);
+        if ($withLuggage) {
+            $booking->setExtraDriverLuggage($data['token'], $s, $h);
+        }
 
-        return redirect()->to(route("bookings.show", $booking)."#extra-cars")->with('status', $n !== null
-            ? "Car set to carry {$n} passenger(s)."
-            : 'Cleared this car’s passenger count.');
+        return redirect()->to(route("bookings.show", $booking)."#extra-cars")->with('status', 'Car updated.');
     }
 
     /**
