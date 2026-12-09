@@ -22,6 +22,16 @@ class QuickSearchController extends Controller
 {
     private const PER_GROUP = 6;
 
+    /** A meta value as plain text, on MySQL (unquoted) and SQLite. */
+    private static function metaText(string $path): string
+    {
+        $json = "'$.".$path."'";
+
+        return \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'mysql'
+            ? "JSON_UNQUOTE(JSON_EXTRACT(meta, {$json}))"
+            : "json_extract(meta, {$json})";
+    }
+
     public function search(Request $request): JsonResponse
     {
         abort_unless($request->user()?->isAdmin(), 403);
@@ -44,7 +54,14 @@ class QuickSearchController extends Controller
             ->where(function ($w) use ($like, $phoneLikes) {
                 $w->where('reference', 'like', $like)
                     ->orWhere('external_reference', 'like', $like)
-                    ->orWhere('meta->lead_name', 'like', $like)
+                    // Names kept in meta: lead passenger, booker, cover operator. Compared in
+                    // lower case: on MySQL a JSON value compares case-sensitively, so "Jwave"
+                    // missed "JWave" (7 Dec 2026).
+                    ->orWhere(function ($m) use ($like) {
+                        foreach (['lead_name', 'booked_by', 'booker_name', 'cover_for.name'] as $key) {
+                            $m->orWhereRaw('LOWER('.self::metaText($key).') LIKE ?', [mb_strtolower($like)]);
+                        }
+                    })
                     ->orWhere('pickup_address', 'like', $like)
                     ->orWhere('destination_address', 'like', $like)
                     ->orWhere('flight_number', 'like', $like)
