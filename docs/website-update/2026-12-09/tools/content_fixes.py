@@ -64,18 +64,27 @@ PAGE = {
         ('a single point of contact &mdash; set up in minutes.', 'a single point of contact. Set up in minutes.'),
         ('Get a fixed price in seconds &mdash; or open a business account for your whole team.', 'Get a fixed price in seconds, or open a business account for your whole team.'),
         ('<a href="/executive-chauffeur-sheffield">VIP chauffeur Sheffield <span>&rarr;</span></a>', '<a href="/long-distance-chauffeur-sheffield">Long distance chauffeur <span>&rarr;</span></a>'),
-        ('<title>Sheffield Chauffeur Service and Airport Transfers | CET</title>', '<title>Sheffield Chauffeur &amp; Airport Transfers | Central Executive</title>'),
+        ('<title>Sheffield Chauffeur Service and Airport Transfers | CET</title>', '<title>Central Executive Transfers | Executive Transfers Sheffield</title>'),
+        ('<h1>Sheffield Chauffeur &amp; <span class="shine">Airport Transfers</span></h1>', '<h1>Executive Transfers <span class="shine">Sheffield</span></h1>'),
     ],
     'booking': [
+        ('<title>Book an Airport Transfer Sheffield | Instant Price | CET</title>', '<title>Book Your Executive Transfer | Instant Fixed Price | CET</title>'),
+        ('<h1>Reserve your <span class="shine">driver</span></h1>', '<h1>Book your <span class="shine">executive transfer</span></h1>'),
         ('No hidden fees &mdash; the price you see is the price you pay.', 'Your price is fixed when you book.'),
     ],
     'airport-transfers-sheffield': [
+        ('<h2 class="sec">Airport Transfers from Sheffield</h2>', '<h2 class="sec">Airport Taxis and Executive Airport Transfers from Sheffield</h2>'),
+        ('Is Doncaster Sheffield Airport open to passengers?', 'Is there an airport in Sheffield?'),
+        ('No. Doncaster Sheffield Airport is closed to passengers for now, with plans to reopen in a few years. We serve Manchester, Leeds Bradford and East Midlands instead.',
+         'Sheffield has no passenger airport of its own. Doncaster Sheffield Airport is closed to passengers for now, with plans to reopen in a few years, so we take Sheffield travellers to Manchester, Leeds Bradford and East Midlands.'),
         ('Airport Transfers Sheffield | Fixed Prices, All UK Airports', 'Airport Transfers Sheffield | Fixed Prices to UK Airports'),
         ('Fixed prices to every UK airport &bull;', 'Fixed prices to all major UK airports &bull; 1 hour free waiting &bull;'),
         ('Our company is licensed by Sheffield City Council, and every driver is enhanced DBS-checked.', 'Every driver is enhanced DBS-checked and licensed by Sheffield City Council.'),
         ('Yes. Child seats are available on request when you book, in our Mercedes Executive saloon, V-Class or 8-seat minibus.', CHILD_SEAT),
     ],
     'barnsley-airport-transfers': [
+        ('<title>Airport Transfers Barnsley | Fixed Price Chauffeur | CET</title>', '<title>Barnsley Chauffeur Hire and Airport Transfers | CET</title>'),
+        ('<h1>Barnsley Airport Transfers <span>Fixed Price, Every Time</span></h1>', '<h1>Barnsley Chauffeur Hire <span>and Airport Transfers</span></h1>'),
         ('Yes. Child seats are available on request when you book. Choose an Executive saloon, V-Class or 8-seat minibus to suit your family or group.', CHILD_SEAT),
         ('Yes. We are licensed by Sheffield City Council and every driver is enhanced DBS-checked. Our fleet is Mercedes, plus a Rolls-Royce for special occasions.',
          'Yes. Every driver is enhanced DBS-checked and licensed by Sheffield City Council. Our fleet is Mercedes, plus a Rolls-Royce for special occasions.'),
@@ -84,32 +93,46 @@ PAGE = {
         ('Dinnington and every postcode from S60 to S66', 'Dinnington and across S60 to S66 and S25'),
     ],
     'doncaster-airport-transfers': [
+        ('<title>Airport Transfers Doncaster | Fixed Price Chauffeur | CET</title>', '<title>Doncaster Chauffeur Service and Airport Transfers | CET</title>'),
+        ('<h1>Doncaster Airport Transfers <span>Fixed Price, Every Time</span></h1>', '<h1>Doncaster Chauffeur Service <span>and Airport Transfers</span></h1>'),
         ('and all DN postcodes we serve', 'and postcodes DN1 to DN12'),
         ('Doncaster travellers mostly use Leeds Bradford, East Midlands or Manchester.', 'From Doncaster we run to Leeds Bradford, East Midlands and Manchester.'),
     ],
     'executive-chauffeur-sheffield': [
-        ("Sheffield's Premier Executive Chauffeur Service", "Sheffield's Executive Chauffeur Service"),
+        ("Sheffield's Premier Executive Chauffeur Service", "Executive Chauffeur Service in Sheffield"),
+        ('<h1>Executive Chauffeur Sheffield <span>Professional, Licensed, Discreet</span></h1>', '<h1>Chauffeur Service Sheffield <span>Professional, Licensed, Discreet</span></h1>'),
+        ('Central Executive Transfers provides a premium executive chauffeur service across Sheffield and South Yorkshire.', 'Central Executive Transfers provides executive car hire with a licensed chauffeur across Sheffield and South Yorkshire, for executive travel to airports, meetings and events.'),
     ],
     'corporate-travel-sheffield': [
+        ('<h2 class="sec">Sheffield Corporate Travel Services</h2>', '<h2 class="sec">Corporate Chauffeur Service in Sheffield</h2>'),
+        ('Central Executive Transfers delivers comprehensive corporate travel solutions for businesses of all sizes across Sheffield and South Yorkshire.', 'Our corporate chauffeur service covers airport transfers, client meetings and events for businesses across Sheffield and South Yorkshire.'),
         ('We currently serve corporate clients across Sheffield including companies in legal, finance, manufacturing, healthcare, and technology sectors. Our active corporate accounts include businesses in Rotherham, Barnsley, Doncaster, and Chesterfield.',
          'We run monthly-invoiced accounts for businesses across Sheffield and South Yorkshire, from manufacturing and engineering firms to offices.'),
         ('alt="Executive Chauffeur Sheffield - Corporate Transfer"', 'alt="Corporate chauffeur collecting a business traveller in Sheffield"'),
     ],
     'gallery': [
-        ('Executive Car Hire Sheffield | Our Luxury Fleet | CET', 'Chauffeur Fleet Sheffield | Mercedes &amp; Rolls-Royce | CET'),
-        ('Executive Car Hire Sheffield | Our Luxury Fleet | CET', 'Chauffeur Fleet Sheffield | Mercedes &amp; Rolls-Royce | CET'),
+        ('Executive Car Hire Sheffield | Our Luxury Fleet | CET', 'Our Fleet | Mercedes E-Class, V-Class and Rolls-Royce | CET'),
     ],
     'prom-wedding-chauffeur-sheffield': [
         ('Prom Car Hire Sheffield | Wedding &amp; Prom Chauffeurs | CET', 'Prom &amp; Wedding Chauffeur Sheffield | Rolls-Royce | CET'),
         ('Prom &amp;amp; Wedding', 'Prom and Wedding'),
     ],
+    'chesterfield-airport-transfers': [
+        ('<title>Airport Transfers Chesterfield | Fixed Price Chauffeur | CET</title>', '<title>Chesterfield Chauffeur Service and Airport Transfers | CET</title>'),
+        ('<h1>Chesterfield Airport Transfers <span>Fixed Price, Every Time</span></h1>', '<h1>Chesterfield Chauffeur Service <span>and Airport Transfers</span></h1>'),
+    ],
+    'open-account': [
+        ('<h1>Open a business account <span>Corporate travel, invoiced monthly.</span></h1>', '<h1>Open a business account <span>Invoiced monthly, with VAT invoices.</span></h1>'),
+    ],
     'minibus-hire-sheffield': [
+        ('<h2 class="sec">Sheffield Executive Minibus Hire - Mercedes Vito</h2>', '<h2 class="sec">Airport Minibus Hire in Sheffield, With Driver</h2>'),
         ('alt="Central Executive Transfers Sheffield - Premium Fleet"', 'alt="8 seater Mercedes minibus for group travel in Sheffield"'),
     ],
     'long-distance-chauffeur-sheffield': [
         ('alt="Central Executive Transfers Sheffield - Premium Fleet"', 'alt="Mercedes executive car on a long distance chauffeur journey from Sheffield"'),
     ],
     'sheffield-to-manchester-airport-transfers': [
+        ('<title>Sheffield to Manchester Airport Transfer | Fixed Price | CET</title>', '<title>Sheffield to Manchester Airport Taxi | From £105 | CET</title>'),
         ('follows the M1 northbound via the M67 corridor.', 'usually crosses the Pennines on the A628 and M67, or takes the M1 and M62, depending on traffic.'),
     ],
 }
@@ -135,6 +158,24 @@ def rebuild_faq_schema(h):
     block = '<script type="application/ld+json">\n' + json.dumps(data, ensure_ascii=False) + '\n</script>'
     pat = re.compile(r'<script type="application/ld\+json">\s*\{[^<]*?"@type":\s*"FAQPage".*?</script>', re.S)
     return pat.sub(lambda m: block, h, count=1) if pat.search(h) else h
+
+
+EXTRA_FAQ = {
+    'executive-chauffeur-sheffield': ('Do you offer a VIP chauffeur service?', 'Yes. Discreet, experienced chauffeurs and our Rolls-Royce for VIP travel, with a fixed price agreed when you book.'),
+}
+
+
+def add_faq(h, q, a):
+    if q in h:
+        return h
+    items = list(re.finditer(r'<div class="faq-item"><button class="faq-q"[^>]*>.*?</div></div>', h, re.S))
+    if not items:
+        return h
+    last = items[-1]
+    tpl = last.group(0)
+    new = re.sub(r'(<button class="faq-q"[^>]*>).*?(<span class="faq-plus")', lambda m: m.group(1) + q + m.group(2), tpl, count=1, flags=re.S)
+    new = re.sub(r'(<div class="faq-a">).*?(</div></div>)$', lambda m: m.group(1) + a + m.group(2), new, count=1, flags=re.S)
+    return h[:last.end()] + new + h[last.end():]
 
 
 def apply(page, h):
@@ -180,4 +221,14 @@ def apply(page, h):
                 r = re.sub(r'from (?:£|&pound;)\d+', f'from £{ROUTE_PRICE[key]}', r)
                 extra += r
             h = h.replace(row.group(0), row.group(0) + extra, 1)
+    if page in EXTRA_FAQ:
+        h = add_faq(h, *EXTRA_FAQ[page])
+    if page.startswith('sheffield-to-'):
+        key = page[len('sheffield-to-'):-len('-airport-transfers')]
+        price = ROUTE_PRICE.get(key)
+        m = re.search(r'<meta name="description" content="([^"]*)"', h)
+        if price and m and 'From £' not in m.group(1) and len(html.unescape(m.group(1))) + len(f'From £{price}. ') <= 158:
+            h = h.replace(m.group(0), f'<meta name="description" content="From £{price}. {m.group(1)}"', 1)
+    # meta keywords: ignored by Google, reads as stuffing
+    h = re.sub(r'\s*<meta name="keywords" content="[^"]*"\s*/?>', '', h)
     return rebuild_faq_schema(h)

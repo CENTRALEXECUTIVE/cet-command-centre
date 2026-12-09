@@ -135,6 +135,8 @@ def fix_head(page, h):
         tags.append('<meta name="twitter:card" content="summary_large_image">')
     if tags:
         h = h.replace('<link rel="canonical"', '\n'.join(tags) + '\n<link rel="canonical"', 1)
+    h = re.sub(r'<meta property="og:title" content="[^"]*"\s*/?>', f'<meta property="og:title" content="{esc(title)}">', h)
+    h = re.sub(r'<meta property="og:description" content="[^"]*"\s*/?>', f'<meta property="og:description" content="{esc(desc)}">', h)
     # twitter tags that kept the OLD wording follow the page's own og/title
     h = re.sub(r'<meta name="twitter:title" content="[^"]*">', f'<meta name="twitter:title" content="{esc(title)}">', h)
     h = re.sub(r'<meta name="twitter:description" content="[^"]*">', f'<meta name="twitter:description" content="{esc(desc)}">', h)
@@ -176,13 +178,11 @@ def run():
         page = f.stem
         h = f.read_text(encoding='utf-8')
         h = fix_schema(page, h)
+        import content_fixes  # copy first, so the head tags below follow the new titles
+        h = content_fixes.apply(page, h)
         h = fix_head(page, h)
         h = fix_body(page, h)
-        try:
-            import content_fixes
-            h = content_fixes.apply(page, h)
-        except ModuleNotFoundError:
-            pass
+        h = content_fixes.rebuild_faq_schema(h)
         f.write_text(h, encoding='utf-8')
     print('improved', len(list(OUT.glob('*.html'))), 'pages')
 
