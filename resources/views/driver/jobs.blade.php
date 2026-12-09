@@ -24,6 +24,25 @@
         <a href="{{ route('driver.jobs', ['filter' => 'week']) }}" class="{{ $filter === 'week' ? 'active' : '' }}">This Week</a>
     </div>
 
+    @foreach($extraCars ?? [] as $x)
+        @php $xb = $x['booking']; $xs = \App\Enums\BookingStatus::tryFrom($x['status']) ?? \App\Enums\BookingStatus::Allocated; @endphp
+        <div class="job-tile">
+            <a href="{{ route('driver.car', $x['token']) }}" style="color:inherit;text-decoration:none;display:block">
+                <div class="top">
+                    <span class="big-time">{{ $xb->pickup_at->format('H:i') }}</span>
+                    <span class="badge badge-{{ $xs->value }}">Car {{ $x['car'] }} · {{ $xs->label() }}</span>
+                </div>
+                <div class="ref mono" style="font-size:11px;color:var(--muted)">{{ $xb->reference }} · you're an extra car</div>
+                <div class="meta" style="margin-top:8px">
+                    <strong>{{ $xb->displayName() }}</strong> &middot; {{ $xb->vehicleType?->name }}
+                    {{ $xb->airport?->code ? '· '.$xb->airport->code : '' }}<br>
+                    {{ \Illuminate\Support\Str::limit($xb->pickup_address, 50) }}<br>
+                    <span class="muted">→ {{ \Illuminate\Support\Str::limit($xb->destination_address, 50) }}</span>
+                </div>
+            </a>
+        </div>
+    @endforeach
+
     @forelse($jobs as $b)
         @php $isOffer = $b->status === \App\Enums\BookingStatus::Allocated; @endphp
         <div class="job-tile" @if($isOffer) data-offer @endif>
@@ -62,7 +81,7 @@
             @endif
         </div>
     @empty
-        <div class="card"><p class="muted mb-0">No jobs for this period.</p></div>
+        @if(empty($extraCars))<div class="card"><p class="muted mb-0">No jobs for this period.</p></div>@endif
     @endforelse
 
     <div id="offers-cfg" data-url="{{ route('driver.offers-count') }}" data-count="{{ $jobs->where('status', \App\Enums\BookingStatus::Allocated)->count() }}" hidden></div>

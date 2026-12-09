@@ -52,7 +52,49 @@ class JobController extends Controller
             ->orderBy('pickup_at')
             ->get();
 
-        return view('driver.jobs', compact('jobs', 'filter', 'label'));
+        $extraCars = $this->extraCarsFor($request->user(), $from, $to);
+
+        return view('driver.jobs', compact('jobs', 'filter', 'label', 'extraCars'));
+    }
+
+    /**
+     * Jobs where this driver is an EXTRA car on someone else's multi-car job
+     * (directors, 9 Dec 2026: Maj couldn't see his Car 2 job in the app). Matched
+     * on the driver's phone (account or Drivers directory), last 10 digits, so a
+     * same-named driver never picks up someone else's car. Each opens that car's
+     * own link sheet.
+     *
+     * @return array<int, array{booking: Booking, token: string, car: int}>
+     */
+    private function extraCarsFor(\App\Models\User $user, $from, $to): array
+    {
+        $tail = fn (?string $p) => substr(preg_replace('/\D+/', '', (string) $p), -10);
+        $mine = array_filter(array_unique([$tail($user->phone), $tail($user->coverDriver?->phone)]), fn ($t) => strlen($t) === 10);
+        if ($mine === []) {
+            return [];
+        }
+
+        $out = [];
+        Booking::with(['customer', 'vehicleType', 'airport'])
+            ->whereBetween('pickup_at', [$from->copy()->subDay(), $to])
+            ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
+            ->where('meta', 'like', '%extra_drivers%')
+            ->orderBy('pickup_at')
+            ->get()
+            ->each(function (Booking $b) use (&$out, $mine, $tail, $from, $to) {
+                foreach ($b->extraDrivers() as $i => $d) {
+                    if (! in_array($tail($d['phone'] ?? ''), $mine, true)) {
+                        continue;
+                    }
+                    $done = in_array($d['status'] ?? '', ['complete', 'cancelled', 'no_show'], true);
+                    $inRange = $b->pickup_at->between($from, $to) || (! $done && $b->pickup_at->lt($from));
+                    if ($inRange) {
+                        $out[] = ['booking' => $b, 'token' => $d['token'], 'car' => $i + 2, 'status' => $d['status'] ?? 'allocated'];
+                    }
+                }
+            });
+
+        return $out;
     }
 
     public function show(Request $request, Booking $booking): View
