@@ -1,0 +1,382 @@
+{
+ "executive-chauffeur-sheffield": {
+  "replace": [
+   [
+    "<p>Central Executive Transfers provides executive car hire with a licensed chauffeur across Sheffield and South Yorkshire, for executive travel to airports, meetings and events. Our professional chauffeurs are Sheffield City Council licensed, enhanced DBS-checked, and trained to deliver a discreet, punctual, and impeccable service for every journey.</p>",
+    "<p>Executive car hire with a licensed chauffeur across Sheffield and South Yorkshire, for airports, meetings and events. Every chauffeur is licensed by Sheffield City Council and enhanced DBS-checked.</p>"
+   ],
+   [
+    "<p>Whether you require an airport transfer, corporate travel, business meetings, or event transportation, our executive chauffeur service is tailored to your exact requirements. We operate a modern Mercedes fleet including the E-Class Executive Saloon, Mercedes V-Class, and Mercedes Vito 8 Seater Minibus - all maintained to the highest standard.</p>",
+    "<p>Choose from the Mercedes E-Class Executive Saloon, Mercedes V-Class, Mercedes Vito 8 Seater Minibus or a Rolls-Royce.</p>"
+   ],
+   [
+    "<p>All prices are fixed and confirmed at booking. We are available 24 hours a day, 7 days a week. Our service covers Sheffield city centre and all surrounding areas including Rotherham, Barnsley, Doncaster, and Chesterfield. For corporate accounts and regular bookings, please contact us directly.</p>",
+    "<p>Prices are fixed when you book. We cover Sheffield, Rotherham, Barnsley, Doncaster and Chesterfield, 24 hours a day. For regular bookings see our <a href=\"/open-account\">business accounts</a>.</p>"
+   ],
+   [
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce, all kept spotless.</p>",
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce.</p>"
+   ],
+   [
+    "<div class=\"faq-a\">An executive chauffeur service provides a professional, uniformed driver in an executive Mercedes or our Rolls-Royce. Unlike a standard taxi, all pricing is fixed upfront, the vehicle is of a higher quality, and the service standard is significantly higher.",
+    "<div class=\"faq-a\">An executive chauffeur service provides a professional, uniformed driver in an executive Mercedes or our Rolls-Royce. Unlike a standard taxi, the price is fixed when you book and the car is booked in advance."
+   ]
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Executive travel in Sheffield",
+    "html": "<p>Booking for a visiting director or client? Give us the guest's name and flight number when you book.</p><ul><li>Book online, by phone on 0114 399 8242 or on WhatsApp</li><li>The chauffeur waits in arrivals with a name board</li><li>We track the flight when you give the flight number, with 1 hour free waiting after landing</li><li>VAT invoices available, or put regular travel on a <a href=\"/open-account\">business account</a></li></ul>"
+   },
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "What is included",
+    "html": "<ul><li>Licensed, enhanced DBS-checked chauffeur</li><li>Fixed price confirmed when you book</li><li>Pre-booked 24 hours a day, 7 days a week</li><li>Hourly and day hire at a price on request</li></ul>"
+   },
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Use it for",
+    "html": "<ul><li><a href=\"/airport-transfers-sheffield\">Airport transfers</a> and <a href=\"/corporate-travel-sheffield\">corporate travel</a></li><li><a href=\"/long-distance-chauffeur-sheffield\">Long distance journeys</a> and <a href=\"/event-chauffeur-sheffield\">events</a></li><li><a href=\"/prom-wedding-chauffeur-sheffield\">Weddings and proms</a></li><li><a href=\"/mercedes-vclass-hire-sheffield\">V-Class</a> and <a href=\"/minibus-hire-sheffield\">minibus</a> for groups</li></ul>"
+   }
+  ],
+  "faq_remove": [
+   "What vehicles are available?"
+  ],
+  "faq_add": [
+   [
+    "Can I hire a chauffeur by the hour or for the day?",
+    "Yes. Hourly and day hire is available at a price on request. Call 0114 399 8242 or WhatsApp us with the date, hours and pick-up point."
+   ]
+  ]
+ },
+ "corporate-travel-sheffield": {
+  "replace": [
+   [
+    "<p>Our corporate chauffeur service covers airport transfers, client meetings and events for businesses across Sheffield and South Yorkshire. From daily airport runs to large-scale conference transportation, we provide a professional, reliable, and cost-effective executive travel service.</p>",
+    "<p>Airport transfers, client meetings and events for businesses across Sheffield and South Yorkshire, with fixed prices and invoices for your accounts team.</p>"
+   ],
+   [
+    "<p>Our corporate travel services cover airport transfers to all major UK airports, inter-city business travel, client collection and drop-off, conference and event transportation, and executive road shows. All journeys are fixed-price with no surprises. We provide invoices, account billing, and dedicated booking management for corporate clients.</p>",
+    "<p>Every journey has a fixed price confirmed when you book. Business accounts are described below and on our <a href=\"/open-account\">open account page</a>.</p>"
+   ],
+   [
+    "<p>We run monthly-invoiced accounts for businesses across Sheffield and South Yorkshire, from manufacturing and engineering firms to offices. Contact us to set up a corporate account or discuss your business travel requirements.</p>",
+    "<p>Questions about your company's travel? Call 0114 399 8242.</p>"
+   ],
+   [
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce, all kept spotless.</p>",
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce.</p>"
+   ]
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "What we do for business",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\"><a href=\"/airport-transfers-sheffield\">Airport transfers</a></th><td>Fares from £105 from Sheffield</td></tr><tr><th scope=\"row\">Client collection and drop-off</th><td>Executive saloon or V-Class</td></tr><tr><th scope=\"row\"><a href=\"/event-chauffeur-sheffield\">Roadshows and events</a></th><td>V-Class or 8-seat minibus for groups</td></tr><tr><th scope=\"row\"><a href=\"/long-distance-chauffeur-sheffield\">Long journeys</a></th><td>Sheffield to London from £320</td></tr><tr><th scope=\"row\">Regular scheduled runs</th><td>On a <a href=\"/open-account\">business account</a></td></tr></table>"
+   },
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "How a business account works",
+    "html": "<ul><li>One monthly invoice for every journey</li><li>VAT invoices (20% VAT added)</li><li>Book online, by phone or on WhatsApp</li><li>A single point of contact at our office</li></ul><p><a href=\"/open-account\">Open a business account</a></p>"
+   }
+  ],
+  "faq_remove": [
+   "What corporate travel services do you offer?"
+  ],
+  "faq_add": [
+   [
+    "How do I set up a business account?",
+    "Apply on our open account page. Our office reviews each application and confirms by email once the account is active."
+   ]
+  ]
+ },
+ "open-account": {
+  "replace": [
+   [
+    "Give your team one simple way to book executive airport transfers and chauffeur travel, with every journey on a single monthly invoice instead of chasing receipts.",
+    "Give your team one way to book airport transfers and chauffeur travel, with every journey on a single monthly invoice. Fixed fares from £105 are on our <a href=\"/airport-transfers-sheffield\">airport transfers page</a>."
+   ]
+  ],
+  "add_sections": [
+   {
+    "before_h2": "FAQ",
+    "h2": "Who a business account suits",
+    "html": "<ul><li>Teams with regular airport runs</li><li>Offices arranging travel for visiting clients and colleagues</li><li>Manufacturing, engineering and professional services firms across Sheffield and South Yorkshire</li></ul><p>See also our <a href=\"/corporate-travel-sheffield\">corporate travel</a> page, or call 0114 399 8242.</p>"
+   }
+  ]
+ },
+ "long-distance-chauffeur-sheffield": {
+  "replace": [
+   [
+    "<p>Central Executive Transfers provides professional long distance chauffeur journeys from Sheffield to destinations across the United Kingdom. Whether you need to travel to London, Edinburgh, Manchester, Birmingham, Cardiff, or any other UK city, we provide a fixed-price, door-to-door executive chauffeur service.</p>",
+    "<p>Door-to-door chauffeur journeys from Sheffield to London, Bristol, Glasgow and other UK cities, with a fixed price confirmed when you book.</p>"
+   ],
+   [
+    "<p>Long distance chauffeur travel is the most comfortable and productive way to travel across the UK. Avoid the stress of driving, the unpredictability of rail, and the discomfort of budget transport. Our modern Mercedes vehicles are maintained to the highest standard, and all journeys are undertaken by Sheffield City Council licensed, DBS-checked professional chauffeurs.</p>",
+    "<p>Every journey is driven by a Sheffield City Council licensed, enhanced DBS-checked chauffeur in a Mercedes. Work or rest on the way. Also see <a href=\"/sheffield-to-heathrow-airport-transfers\">Heathrow</a> and <a href=\"/sheffield-to-gatwick-airport-transfers\">Gatwick</a> airport runs.</p>"
+   ],
+   [
+    "<p>All long distance prices are fixed and confirmed at the time of booking. We cover journeys of any length from Sheffield including Sheffield to London (approximately 2.5 to 3 hours), Sheffield to Edinburgh (about 4.5 to 5 hours), and Sheffield to Cardiff (about 3 to 3.5 hours). Contact us for a quote on your specific destination.</p>",
+    "<p>Not listed below? Get an instant price online or call 0114 399 8242 for a quote.</p>"
+   ],
+   [
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce, all kept spotless.</p>",
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce.</p>"
+   ],
+   [
+    "<div class=\"faq-a\">Yes. We provide fixed-price Sheffield to London chauffeur journeys. The journey takes approximately 2.5 to 3 hours depending on traffic. Contact us for a price.",
+    "<div class=\"faq-a\">Yes. Sheffield to London takes about 3 hours depending on traffic. Fixed fares are from £320 in the Executive saloon and £470 in the V-Class."
+   ],
+   [
+    "<div class=\"faq-a\">Yes. We provide long distance chauffeur journeys to Edinburgh, Glasgow, and other Scottish destinations from Sheffield.",
+    "<div class=\"faq-a\">Yes. Glasgow is from £450 in the Executive saloon and £555 in the V-Class. For other Scottish destinations, ask for a quote."
+   ]
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Popular journeys from Sheffield",
+    "html": "<table class=\"info-table\"><tr><th scope=\"col\">Destination</th><th scope=\"col\">Executive from</th><th scope=\"col\">V-Class from</th></tr><tr><th scope=\"row\">London</th><td>£320</td><td>£470</td></tr><tr><th scope=\"row\">Bristol</th><td>£330</td><td>£455</td></tr><tr><th scope=\"row\">Exeter</th><td>£430</td><td>£535</td></tr><tr><th scope=\"row\">Glasgow</th><td>£450</td><td>£555</td></tr></table><p>Fares are per vehicle, not per person. For 8 passengers see <a href=\"/minibus-hire-sheffield\">minibus hire</a> or the <a href=\"/mercedes-vclass-hire-sheffield\">V-Class</a>. Regular travel: <a href=\"/corporate-travel-sheffield\">corporate accounts</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "What vehicles are available for long distance travel?"
+  ],
+  "faq_add": [
+   [
+    "Are long distance fares per person?",
+    "No. Fares are per vehicle, so the price is the same whether you travel alone or with a full car."
+   ]
+  ]
+ },
+ "mercedes-vclass-hire-sheffield": {
+  "replace": [
+   [
+    "<h2 class=\"sec\">Sheffield Mercedes V-Class - The Ultimate Executive MPV</h2>",
+    "<h2 class=\"sec\">Mercedes V-Class with a Chauffeur in Sheffield</h2>"
+   ],
+   [
+    "<p>Central Executive Transfers provides professional Mercedes V-Class hire across Sheffield and South Yorkshire. The Mercedes V-Class is the definitive executive MPV - spacious, luxurious, and comfortable for up to 7 passengers with 7 suitcases and 4 hand carry items. All hire includes a Sheffield City Council licensed, DBS-checked professional chauffeur.</p>",
+    "<p><strong>Mercedes V-Class with a chauffeur. Not self-drive.</strong> Room for 7 passengers, 7 suitcases and 4 hand carry items. The chauffeur is Sheffield City Council licensed and enhanced DBS-checked. Child seats are £10 each.</p>"
+   ],
+   [
+    "<p>The Mercedes V-Class offers a first-class travel experience for families, corporate groups, and anyone who requires more space without compromising on quality. The interior is well-finished throughout, with individual seating, generous legroom, and a smooth, refined ride. It is the vehicle of choice for airport transfers, corporate team travel, and group journeys.</p>",
+    "<p>Use it for family airport transfers, corporate team travel and group journeys. Also see <a href=\"/minibus-hire-sheffield\">minibus hire</a> and <a href=\"/corporate-travel-sheffield\">corporate travel</a>.</p>"
+   ],
+   [
+    "<p>Our Mercedes V-Class is available for airport transfers to all major UK airports, corporate group travel, long distance journeys, events, and any occasion requiring executive group transportation. All prices are fixed and confirmed at booking. We cover Sheffield and all surrounding areas including Rotherham, Barnsley, Doncaster, and Chesterfield. Available 24 hours a day, 7 days a week.</p>",
+    "<p>Prices are fixed when you book. We cover Sheffield, Rotherham, Barnsley, Doncaster and Chesterfield, 24 hours a day.</p>"
+   ],
+   [
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce, all kept spotless.</p>",
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce.</p>"
+   ],
+   [
+    "<div class=\"faq-a\">The Mercedes V-Class is an executive MPV with an upmarket interior, accommodating 7 passengers. The Vito is a larger 8-seater minibus configuration. Both include a professional chauffeur.",
+    "<div class=\"faq-a\">The V-Class seats 7 passengers with 7 suitcases. The Vito minibus seats 8 with 8 suitcases. Both include a chauffeur."
+   ]
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Which vehicle for your group",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">1 to 4 passengers</th><td>Executive saloon, from £105 to Manchester</td></tr><tr><th scope=\"row\">5 to 7 passengers</th><td>Mercedes V-Class, from £165 to Manchester</td></tr><tr><th scope=\"row\">8 passengers</th><td><a href=\"/minibus-hire-sheffield\">8-seat minibus</a>, from £140 to Manchester</td></tr></table>"
+   },
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "V-Class fares from Sheffield",
+    "html": "<table class=\"info-table\"><tr><th scope=\"row\">Manchester, Leeds Bradford, East Midlands</th><td>£165</td></tr><tr><th scope=\"row\">Birmingham</th><td>£215</td></tr><tr><th scope=\"row\">Liverpool</th><td>£235</td></tr><tr><th scope=\"row\">Stansted</th><td>£450</td></tr><tr><th scope=\"row\">Heathrow</th><td>£450</td></tr><tr><th scope=\"row\">Gatwick</th><td>£550</td></tr><tr><th scope=\"row\">London</th><td>£470</td></tr></table><p>Prices are to the airport. Airport collections add £10 meet and greet. Other towns and destinations: <a href=\"/booking#booking\">get an instant price</a>.</p>"
+   }
+  ],
+  "faq_add": [
+   [
+    "Can I hire the V-Class by the hour or for the day?",
+    "Yes. Hourly and day hire is available at a price on request. Call 0114 399 8242 with your date, hours and pick-up point."
+   ]
+  ]
+ },
+ "minibus-hire-sheffield": {
+  "replace": [
+   [
+    "<p>Central Executive Transfers provides professional 8 seater executive minibus hire across Sheffield and South Yorkshire. Our Mercedes Vito minibus is the perfect vehicle for group airport transfers, corporate team travel, events, and any occasion requiring comfortable, spacious group transportation with a professional licensed driver.</p>",
+    "<p>8 seater Mercedes Vito minibus with a licensed driver, for group airport transfers, team travel and events across Sheffield and South Yorkshire.</p>"
+   ],
+   [
+    "<p>The Mercedes Vito accommodates up to 8 passengers with 8 suitcases and 3 hand carry items. It is maintained to an executive standard and operated by a Sheffield City Council licensed, enhanced DBS-checked chauffeur. Your price is confirmed when you book, and we include real-time flight tracking on all airport collections.</p>",
+    "<p>It carries 8 passengers with 8 suitcases and 3 hand carry items. The chauffeur is Sheffield City Council licensed and enhanced DBS-checked. We track the flight on airport collections when you give the flight number.</p>"
+   ],
+   [
+    "<p>Our 8 seater minibus hire is ideal for family airport transfers, corporate team travel, stag and hen party transportation, wedding guest transfers, sporting event travel, and business conferences. We cover Sheffield and all surrounding areas including Rotherham, Barnsley, Doncaster, and Chesterfield. Available 24 hours a day, 7 days a week.</p>",
+    "<p>Popular for family airport transfers, team travel, stag and hen parties, wedding guests, sporting events and conferences. We cover Sheffield, Rotherham, Barnsley, Doncaster and Chesterfield, 24 hours a day.</p>"
+   ],
+   [
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce, all kept spotless.</p>",
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce.</p>"
+   ]
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Minibus fares from Sheffield",
+    "html": "<table class=\"info-table\"><tr><th scope=\"col\">Airport</th><th scope=\"col\">8-seat minibus</th></tr><tr><th scope=\"row\">Manchester, Leeds Bradford, East Midlands</th><td>£140</td></tr><tr><th scope=\"row\">Birmingham</th><td>£190</td></tr><tr><th scope=\"row\">Liverpool</th><td>£210</td></tr><tr><th scope=\"row\">Luton, Newcastle</th><td>£295</td></tr><tr><th scope=\"row\">Stansted</th><td>£330</td></tr><tr><th scope=\"row\">Heathrow</th><td>£340</td></tr><tr><th scope=\"row\">Gatwick</th><td>£420</td></tr></table><p>Prices are to the airport. Airport collections add £10 meet and greet.</p>"
+   },
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Group size guide",
+    "html": "<ul><li>Up to 4 people: <a href=\"/executive-chauffeur-sheffield\">Executive saloon</a></li><li>5 to 7 people: <a href=\"/mercedes-vclass-hire-sheffield\">Mercedes V-Class</a></li><li>8 people with luggage: this minibus</li><li>More than 8: call 0114 399 8242</li></ul>"
+   }
+  ],
+  "faq_remove": [
+   "Is the minibus available for events?"
+  ],
+  "faq_add": [
+   [
+    "Can I hire the minibus by the hour?",
+    "Yes. Hourly hire is available at a price on request. Call 0114 399 8242 with your date, hours and pick-up point."
+   ]
+  ]
+ },
+ "event-chauffeur-sheffield": {
+  "replace": [
+   [
+    "<p>Central Executive Transfers provides professional event chauffeur transfers from Sheffield and South Yorkshire to festivals, concerts, football stadiums, racecourses, and private events across the UK. Whether you are heading to Creamfields, Wembley Stadium, the O2 Arena, or Doncaster Races, we get you there in comfort with a fixed price confirmed at booking.</p>",
+    "<p>Event transfers from Sheffield and South Yorkshire to concerts, football, racing, festivals and private events. The price is fixed when you book.</p>"
+   ],
+   [
+    "<p>Forget the stress of driving, parking, or relying on public transport after a big event. Our <strong>professional, licensed chauffeurs</strong> handle everything - drop-off, collection, and return journeys. We are available <strong>24 hours a day, 7 days a week</strong> and cover groups of all sizes with our Executive Saloon, Executive V-Class, and 8 Seater Minibus.</p>",
+    "<p>Our licensed chauffeurs handle the drop-off, collection and return journey, 24 hours a day. Choose the Executive Saloon, V-Class or 8 Seater Minibus.</p>"
+   ],
+   [
+    "<p>From Yorkshire fields to nationwide festival sites - we get your group there and back safely.</p>",
+    ""
+   ],
+   [
+    "<p>Match day transfers to all major Premier League and Championship grounds across the UK.</p>",
+    ""
+   ],
+   [
+    "<p>Door-to-door transfers to all major UK arenas and concert venues, day or night.</p>",
+    ""
+   ],
+   [
+    "<p>Race day transfers in style - arrive relaxed and enjoy every moment without worrying about the drive home.</p>",
+    ""
+   ],
+   [
+    "<p>From Wimbledon to Silverstone - transfers to the UK's biggest sporting occasions.</p>",
+    ""
+   ],
+   [
+    "<p>Discreet, professional transfers for black tie dinners, award ceremonies, and exclusive private events.</p>",
+    ""
+   ],
+   [
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce, all kept spotless.</p>",
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce.</p>"
+   ],
+   [
+    "<div class=\"faq-a\">Yes. All prices are fixed and confirmed at the time of booking. Your price is fixed when you book, with no meter.",
+    "<div class=\"faq-a\">Yes. Your price is fixed when you book, with no meter."
+   ]
+  ],
+  "remove_sections": [
+   "Why Book Your Event Transfer with Us"
+  ],
+  "add_sections": [
+   {
+    "before_h2": "Why choose Central Executive Transfers",
+    "h2": "Which vehicle for your event",
+    "html": "<table class=\"info-table\"><tr><th scope=\"col\">Event</th><th scope=\"col\">Vehicle</th></tr><tr><th scope=\"row\">Football match, such as Bramall Lane or Hillsborough</th><td>Executive saloon or V-Class</td></tr><tr><th scope=\"row\">Arena concert, such as Utilita Arena Sheffield</th><td>V-Class</td></tr><tr><th scope=\"row\">Race day, such as Doncaster Racecourse</th><td>V-Class or minibus for a group</td></tr><tr><th scope=\"row\">Festival group</th><td>8-seat minibus or V-Class</td></tr><tr><th scope=\"row\">Black-tie dinner or awards evening</th><td>Executive saloon or Rolls-Royce</td></tr></table><p>Return transfers with waiting can be quoted. Company events: see <a href=\"/corporate-travel-sheffield\">corporate travel</a>.</p>"
+   }
+  ],
+  "faq_remove": [
+   "Can you take a group to a festival from Sheffield?",
+   "Do you provide match day transfers to football stadiums?",
+   "Can you take us to a concert at the O2 Arena or Manchester Arena?",
+   "Do you cover racecourse transfers?"
+  ],
+  "faq_add": [
+   [
+    "Which events do you cover?",
+    "Concerts, football matches, racing, festivals, private dinners and group days out from Sheffield and South Yorkshire. For any venue, ask for a fixed price."
+   ]
+  ]
+ },
+ "prom-wedding-chauffeur-sheffield": {
+  "replace": [
+   [
+    "<p>Central Executive Transfers provides professional prom and wedding chauffeur services across Sheffield and South Yorkshire. Whether it is your wedding day, school prom, anniversary, or any other special occasion, our immaculate Mercedes fleet and Rolls-Royce Ghost ensure you arrive in style and comfort.</p>",
+    "<p>Prom car hire and wedding cars with a chauffeur, across Sheffield and South Yorkshire. Choose a Mercedes or a Rolls-Royce Ghost (or similar).</p>"
+   ],
+   [
+    "<p>Our wedding and prom chauffeur service includes a professionally presented vehicle, a uniformed chauffeur, punctual arrival, and a smooth, memorable journey. We understand the importance of your special occasion and treat every booking with the care and attention it deserves. All vehicles are maintained to an impeccable standard.</p>",
+    "<p>Every booking has a uniformed chauffeur, a fixed price and a pick-up time agreed in advance.</p>"
+   ],
+   [
+    "<p>We serve wedding and prom clients across Sheffield, Rotherham, Barnsley, Doncaster, Chesterfield, and the surrounding areas. Contact us early to secure your date, particularly for peak wedding season and prom dates in spring and summer. All prices are fixed and confirmed at the time of booking.</p>",
+    "<p>Book early for peak wedding dates and spring and summer proms. We serve Sheffield, Rotherham, Barnsley, Doncaster and Chesterfield.</p>"
+   ],
+   [
+    "<h2 class=\"sec\">The Rolls-Royce Ghost - For Life&#39;s Most Special Moments</h2>",
+    "<h2 class=\"sec\">Rolls-Royce Ghost for weddings and proms</h2>"
+   ],
+   [
+    "<p>For weddings, proms, and truly unforgettable occasions, Central Executive Transfers offers the <strong style=\"color:var(--gold);\">Rolls-Royce Ghost</strong> (or a similar Rolls-Royce if ours is unavailable), the most prestigious chauffeur vehicle in our fleet. Arrive at your venue with a professionally presented chauffeur and a spotless interior.</p>",
+    "<p>We offer the <strong style=\"color:var(--gold);\">Rolls-Royce Ghost</strong>, or a similar Rolls-Royce if ours is unavailable, for up to 3 passengers.</p>"
+   ],
+   [
+    "<p>The Rolls-Royce Ghost accommodates up to 3 passengers and is available on an enquiry basis. Pricing is provided on request based on your date, route, and requirements. To enquire about the Rolls-Royce Ghost for your wedding or prom, please call or WhatsApp us directly.</p>",
+    "<p>It is available by enquiry, with pricing on request based on your date, route and requirements. Call or WhatsApp us to enquire.</p>"
+   ],
+   [
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce, all kept spotless.</p>",
+    "<p>Executive Saloon, V-Class, 8-Seater Minibus and a Rolls-Royce.</p>"
+   ],
+   [
+    "<div class=\"faq-a\">Yes. Our 8 Seater Minibus is perfect for prom groups of up to 8 passengers",
+    "<div class=\"faq-a\">Yes. Our 8 Seater Minibus suits prom groups of up to 8 passengers"
+   ],
+   [
+    "<div class=\"faq-a\">Contact us to discuss decoration and presentation requirements for your wedding.",
+    "<div class=\"faq-a\">Please ask when you book. Call 0114 399 8242 or WhatsApp us with your date and we will tell you what we can do."
+   ]
+  ],
+  "add_sections": [
+   {
+    "before_h2": "The Rolls-Royce Ghost - For Life&#39;s Most Special Moments",
+    "h2": "Prom and wedding car hire with a chauffeur: which car",
+    "html": "<table class=\"info-table\"><tr><th scope=\"col\">Occasion</th><th scope=\"col\">Car</th><th scope=\"col\">Passengers</th></tr><tr><th scope=\"row\">Bride and groom</th><td>Rolls-Royce Ghost or similar</td><td>Up to 3</td></tr><tr><th scope=\"row\">Couple or small party</th><td>Executive saloon (Mercedes E-Class or similar)</td><td>Up to 4</td></tr><tr><th scope=\"row\">Bridal party or prom group</th><td><a href=\"/mercedes-vclass-hire-sheffield\">Mercedes V-Class</a></td><td>Up to 7</td></tr><tr><th scope=\"row\">Larger prom group</th><td><a href=\"/minibus-hire-sheffield\">8-seat minibus</a></td><td>Up to 8</td></tr></table><p>See the <a href=\"/gallery\">fleet gallery</a>. Hourly hire is available at a price on request.</p>"
+   }
+  ],
+  "faq_add": [
+   [
+    "Can I book the car for several hours?",
+    "Yes. Hourly hire is available at a price on request. Call 0114 399 8242 with your date, timings and pick-up point."
+   ]
+  ]
+ },
+ "booking": {
+  "replace": [
+   [
+    "</section>\n    </main>",
+    "</section>\n<section style=\"background:#0b0b0b;color:#cfcfd6;padding:2.5rem 1.25rem 3rem\"><div style=\"max-width:1000px;margin:0 auto\"><h2 style=\"color:#fff;font-size:1.4rem;margin:0 0 .75rem\">Included in your fare</h2><ul><li>Fixed price confirmed when you book</li><li>Flight tracking when you give the flight number</li><li>1 hour free waiting after an airport landing</li><li>Pre-booked, 24 hours a day, 7 days a week</li></ul><h2 style=\"color:#fff;font-size:1.4rem;margin:1.5rem 0 .75rem\">Extras, shown before you pay</h2><table class=\"info-table\"><tr><th scope=\"row\">Meet and greet</th><td>£10 on airport collections</td></tr><tr><th scope=\"row\">Waiting after the free hour</th><td>£20 an hour Executive, £30 an hour larger vehicles</td></tr><tr><th scope=\"row\">Child seat</th><td>£10 each</td></tr><tr><th scope=\"row\">VAT invoice</th><td>20% VAT added</td></tr><tr><th scope=\"row\">Christmas, New Year, Halloween</th><td>Surcharge included in your quote</td></tr></table><p>Read the <a href=\"/cancellation-policy\">cancellation policy</a> and <a href=\"/terms-and-conditions\">terms</a>. Booking for a company? <a href=\"/open-account\">Open a business account</a>. Need a quote for something else? Call 0114 399 8242.</p></div></section>\n    </main>"
+   ]
+  ]
+ },
+ "gallery": {
+  "replace": [
+   [
+    "<h1 class=\"scroll-animate-y-reverse ease-in!\">Our Executive Fleet &amp; Gallery</h1>",
+    "<h1 class=\"scroll-animate-y-reverse ease-in!\">Our Executive Fleet &amp; Gallery</h1>\n    <div style=\"color:#cfcfd6;margin:0 0 2rem\"><p style=\"margin:0 0 1rem\">Every vehicle comes with a chauffeur. None are self-drive.</p><table class=\"info-table\"><tr><th scope=\"col\">Vehicle</th><th scope=\"col\">Passengers</th><th scope=\"col\">Suitcases</th><th scope=\"col\">Hand carry</th></tr><tr><th scope=\"row\"><a href=\"/executive-chauffeur-sheffield\">Executive saloon</a> (Mercedes E-Class or similar)</th><td>4</td><td>2</td><td>2</td></tr><tr><th scope=\"row\"><a href=\"/mercedes-vclass-hire-sheffield\">Mercedes V-Class</a></th><td>7</td><td>7</td><td>4</td></tr><tr><th scope=\"row\"><a href=\"/minibus-hire-sheffield\">8-seat minibus</a> (Mercedes Vito)</th><td>8</td><td>8</td><td>3</td></tr><tr><th scope=\"row\"><a href=\"/prom-wedding-chauffeur-sheffield\">Rolls-Royce Ghost or similar</a></th><td>3</td><td>2</td><td>2</td></tr></table><p style=\"margin:1rem 0 0\"><a href=\"/booking#booking\" style=\"color:#FBBA2A\">Get an instant price</a></p></div>"
+   ]
+  ]
+ },
+ "cancellation-policy": {
+  "replace": [
+   [
+    "<h2>Airport Pickups</h2>",
+    "<h2 id=\"airport-pickups\">Airport Pickups</h2>"
+   ]
+  ]
+ }
+}
