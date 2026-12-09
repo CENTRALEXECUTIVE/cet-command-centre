@@ -39,7 +39,18 @@ h2.sec,.booking-section h2,.cta-section h2,.content-section h2,.faq-section h2{l
 .hero-trust,#cet-home .trust{gap:.5rem 1.1rem}
 .fare-table td{font-family:'Sora',sans-serif;font-weight:700;color:#fff;text-align:right;white-space:nowrap}
 @media(max-width:900px){#cet-home .band>div:last-child{text-align:center !important}}
+.cf-bottom small{color:#8c8c8c;font-size:.8125rem}
+.trust,.reassure,.how-step p,.rev .who{font-size:.875rem}
+.cf-legal a{font-size:.8125rem}
+.eyebrow{font-size:.72rem}
+.cf-col h4{font-size:.75rem}
+h1,h2{text-wrap:balance}
 @media(max-width:560px){
+ .hero-trust,.feature-card p,.fleet-card p,.cet-footer .cf-tag{font-size:.875rem !important}
+ .cet-footer .cf-trust,.cet-footer .cf-bottom{font-size:.8125rem !important}
+ #cet-booking .embed{padding:.25rem;border-radius:16px}
+ div:has(>a.cf-phone){grid-column:1/-1}
+ a[href^="mailto"]{white-space:nowrap}
  #cet-home .hero-in{padding:3rem 1.25rem !important}
  #cet-booking .hero-in{padding:3rem 1.25rem !important}
  #cet-home .wrap{padding:0 1.25rem}
@@ -91,6 +102,7 @@ def apply(page, h):
     h = h.replace('>admin@centralexecutivetransfers.co.uk</a>', '>admin@<wbr>centralexecutivetransfers.co.uk</a>')
     for a, b in DASHES:
         h = h.replace(a, b)
+    h = h.replace('South Yorkshire &middot; 24/7<', 'South Yorkshire&nbsp;&middot;&nbsp;24/7<')
     if page == 'booking':
         h = h.replace('<p>Search, choose your vehicle and price, then complete details and payment in one flow.</p>', '', 1)
     if page in ('terms-and-conditions', 'privacy-policy', 'cancellation-policy'):
