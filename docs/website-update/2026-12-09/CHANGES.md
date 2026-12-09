@@ -50,6 +50,7 @@ Rebuild everything from scratch: `python3 tools/restore.py && python3 tools/impr
 - Every footer: "Registered in England and Wales, company no. 15749931. Private hire operator licence OP037, Sheffield City Council." plus a Cookie settings link.
 - Cookie bar (Accept / Reject, same size) on every page. Google tags stay in no-cookie mode until Accept.
 - Banned hype words removed (prom, V-Class, gallery); Edinburgh/Cardiff journey times corrected; Rolls-Royce "or similar" on the prom page.
+- Design and readability: hero text off the screen edge on every page (phones and desktop), dark gallery with the site fonts, gold line icons instead of emoji, bold card titles, one footer look, tidy legal pages, 14px minimum body text on phones, readable footer and cookie bar.
 - Town pages: Google data names the same airports as the page. Social cards get title + image. Home URL in one form.
 
 ## Waiting on the directors (not done on purpose)
@@ -61,5 +62,6 @@ Rebuild everything from scratch: `python3 tools/restore.py && python3 tools/impr
 - **Privacy policy rewrite** (who we share data with, retention, ICO complaint, cookies): draft in review/round2-compliance.md item 4; needs the ICO registration number(s) and your retention periods.
 - **Terms updates** (drafts in review/round2-compliance.md items 7, 9, 11-13, 17, 18, 21): VAT wording, the surcharge list, waiting rates, flight tracking, assistance dogs at no extra charge, complaints contact, and softening clauses that are likely unenforceable (chargebacks, 24h amendments, "regardless of cause", "howsoever caused", 7-day complaints).
 - **"Taxi" wording** (Manchester title, hub heading): check OP037's licence conditions allow it.
-- **Booking widget (Command Centre, needs a deploy):** final button "Book and pay £X"; replace "I accept the Privacy Policy" tick with a short notice.
+- **Booking and open-account forms (Command Centre, needs a deploy):** final button "Book and pay £X"; replace "I accept the Privacy Policy" tick with a short notice; lighter grey for placeholders and helper text so they pass contrast (review/round2-accessibility.md items 4, 6, 10).
 - **Google Tag Manager:** remove the Conversion Linker / Ads tags now that ads have stopped.
+- **Gallery photos (admin):** delete the duplicate uploads (three-car line-up shows 3 times, saloon row twice) and generate thumbnails.
