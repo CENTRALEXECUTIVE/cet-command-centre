@@ -17,6 +17,7 @@ AREAS = {  # postcode-annotated "Areas we cover" lines (checked against postcode
     'barnsley': 'Areas we cover: Barnsley town centre and Worsbrough (S70), Royston and Athersley (S71), Cudworth (S72), Wombwell (S73), Hoyland (S74), Darton and Dodworth (S75), Penistone (S36).',
     'chesterfield': 'Areas we cover: Chesterfield town centre (S40, S41), Wingerworth (S42), Brimington and Staveley (S43), Bolsover (S44), Clay Cross (S45), Dronfield (S18).',
 }
+TOWN_META = {'rotherham': 'Airport transfers and chauffeurs from Rotherham, Wickersley, Maltby and Dinnington to Manchester, Leeds Bradford and East Midlands. Fixed prices, 24/7.', 'doncaster': 'Chauffeur service and airport transfers from Doncaster, Bessacarr, Thorne and Bawtry to Leeds Bradford, East Midlands and Manchester. Fixed prices, 24/7.', 'barnsley': 'Chauffeur hire and airport transfers from Barnsley, Penistone, Royston and Wombwell to Leeds Bradford, Manchester and East Midlands. Fixed prices, 24/7.', 'chesterfield': 'Chauffeur service and airport transfers from Chesterfield, Dronfield, Staveley and Clay Cross to East Midlands, Manchester and Birmingham. Fixed prices.'}
 CHILD_SEAT = 'Yes, on request when you book. Tell us the age of each child so we can bring the right seat.'
 WAIT_LINE = 'You get 1 hour of free waiting after landing.'
 
@@ -45,10 +46,24 @@ EVERYWHERE = [
     ('We cover all areas of Sheffield and South Yorkshire including Rotherham, Barnsley, Doncaster, and Chesterfield', 'We cover Sheffield, Rotherham, Barnsley, Doncaster and Chesterfield'),
     ('<strong>all areas of Sheffield and South Yorkshire</strong> including Rotherham, Barnsley, Doncaster, and Chesterfield',
      '<strong>Sheffield, Rotherham, Barnsley, Doncaster and Chesterfield</strong>'),
+    # QA round (review/FINAL-QA.md)
+    ('Your price is confirmed at booking. No hidden charges.', 'Your price is confirmed when you book.'),
+    ('<h3>Luxury</h3>', '<h3>Rolls-Royce</h3>'),
+    ('<h3 class="sora">Luxury</h3><p>Rolls-Royce or similar', '<h3 class="sora">Rolls-Royce</h3><p>Rolls-Royce Ghost or similar'),
+    ('premium transfers to the UK', 'transfers to the UK'),
+    ('Our Luxury Fleet', 'Our Fleet'),
+    ('alt="Rolls-Royce luxury chauffeur Sheffield"', 'alt="Rolls-Royce chauffeur car, Sheffield"'),
+    ('all UK airports. Fixed prices', 'all major UK airports. Fixed prices'),
+    ('and all UK airports. Fixed prices', 'and other major UK airports. Fixed prices'),
 ]
+
 
 PAGE = {
     'index': [
+        ('alt="Executive Saloon"', 'alt="Mercedes E-Class executive saloon"'),
+        ('alt="8 Seater Minibus"', 'alt="8 seater Mercedes Vito minibus"'),
+        ('alt="Mercedes V-Class"', 'alt="Mercedes V-Class executive MPV"'),
+        ('alt="Luxury Rolls-Royce"', 'alt="Rolls-Royce chauffeur car"'),
         ("Sheffield's premier executive chauffeur service &mdash; fixed-price airport transfers, corporate travel and luxury chauffeur hire. Real-time flight tracking, immaculate Mercedes, and licensed, vetted chauffeurs around the clock to Manchester, Heathrow and every UK airport. Arrive in a class of your own.",
          'Fixed-price airport transfers, corporate travel and chauffeur hire from Sheffield. Flight tracking, Mercedes cars and enhanced DBS-checked drivers, 24/7. Manchester Airport from &pound;105.'),
         ('One firm for every journey that matters &mdash; a 5am airport run or a full day of meetings, same car, same standard.',
@@ -99,11 +114,14 @@ PAGE = {
         ('Doncaster travellers mostly use Leeds Bradford, East Midlands or Manchester.', 'From Doncaster we run to Leeds Bradford, East Midlands and Manchester.'),
     ],
     'executive-chauffeur-sheffield': [
+        ('a professional, uniformed driver in a premium vehicle.', 'a professional, uniformed driver in an executive Mercedes or our Rolls-Royce.'),
         ("Sheffield's Premier Executive Chauffeur Service", "Executive Chauffeur Service in Sheffield"),
         ('<h1>Executive Chauffeur Sheffield <span>Professional, Licensed, Discreet</span></h1>', '<h1>Chauffeur Service Sheffield <span>Professional, Licensed, Discreet</span></h1>'),
         ('Central Executive Transfers provides a premium executive chauffeur service across Sheffield and South Yorkshire.', 'Central Executive Transfers provides executive car hire with a licensed chauffeur across Sheffield and South Yorkshire, for executive travel to airports, meetings and events.'),
     ],
     'corporate-travel-sheffield': [
+        ('We serve businesses across all sectors including legal, finance, healthcare, technology, engineering, and professional services throughout Sheffield and South Yorkshire.',
+         'Businesses of any size across Sheffield and South Yorkshire, from manufacturing and engineering firms to offices and professional services.'),
         ('<h2 class="sec">Sheffield Corporate Travel Services</h2>', '<h2 class="sec">Corporate Chauffeur Service in Sheffield</h2>'),
         ('Central Executive Transfers delivers comprehensive corporate travel solutions for businesses of all sizes across Sheffield and South Yorkshire.', 'Our corporate chauffeur service covers airport transfers, client meetings and events for businesses across Sheffield and South Yorkshire.'),
         ('We currently serve corporate clients across Sheffield including companies in legal, finance, manufacturing, healthcare, and technology sectors. Our active corporate accounts include businesses in Rotherham, Barnsley, Doncaster, and Chesterfield.',
@@ -111,9 +129,13 @@ PAGE = {
         ('alt="Executive Chauffeur Sheffield - Corporate Transfer"', 'alt="Corporate chauffeur collecting a business traveller in Sheffield"'),
     ],
     'gallery': [
+        ('plus luxury cars for weddings and VIP travel.', 'plus a Rolls-Royce for weddings and VIP travel.'),
+        ('Our Executive Fleet &amp; Luxury Transfer Gallery', 'Our Executive Fleet &amp; Gallery'),
         ('Executive Car Hire Sheffield | Our Luxury Fleet | CET', 'Our Fleet | Mercedes E-Class, V-Class and Rolls-Royce | CET'),
     ],
     'prom-wedding-chauffeur-sheffield': [
+        ('with our immaculate Mercedes fleet', 'with our Mercedes fleet and a Rolls-Royce'),
+        ('with immaculate executive Mercedes cars', 'with executive Mercedes cars or a Rolls-Royce'),
         ('Prom Car Hire Sheffield | Wedding &amp; Prom Chauffeurs | CET', 'Prom &amp; Wedding Chauffeur Sheffield | Rolls-Royce | CET'),
         ('Prom &amp;amp; Wedding', 'Prom and Wedding'),
     ],
@@ -201,6 +223,8 @@ def apply(page, h):
                         f'and &pound;{nums[2]} in a Mercedes V-Class. Prices are fixed when you book.</div>')
             h = re.sub(r'<div class="faq-a">(?:Our fixed prices are: )?Executive Saloon (?:£|&#163;)\d+, 8 Seater Minibus (?:£|&#163;)\d+, Executive V-Class (?:£|&#163;)\d+\.[^<]*</div>', price_answer, h)
         h = link_towns(h)
+    if town in TOWN_META:
+        h = re.sub(r'<meta name="description" content="[^"]*"', f'<meta name="description" content="{TOWN_META[town]}"', h, count=1)
     if town in AREAS:
         h = re.sub(r'<p>Areas we cover: [^<]*</p>', f'<p>{AREAS[town]}</p>', h, count=1)
         name = town.capitalize()

@@ -98,6 +98,8 @@ def hero_image(h):
     m = re.search(r'<div class="hero-bg"><img src="([^"]+)"', h) or re.search(r'<img[^>]+fetchpriority="high"[^>]*src="([^"]+)"', h) \
         or re.search(r'<img src="([^"]+)"[^>]*fetchpriority="high"', h)
     src = m.group(1) if m else '/assets/images/hero-1.jpg'
+    if not re.fullmatch(r'[\w:/.\-]+', src):  # an Alpine template expression, not a file
+        src = '/assets/images/hero-1.jpg'
     return src if src.startswith('http') else SITE + src
 
 
@@ -154,9 +156,9 @@ def fix_body(page, h):
         h = re.sub(r'(<div class="fleet-img"><img [^>]*?)( decoding="async")(>)', lambda m: m.group(1) + m.group(2) + ('' if 'loading=' in m.group(1) else ' loading="lazy"') + m.group(3), h)
         h = re.sub(r'(<img src="https://centralexecutivetransfers\.co\.uk/assets/icons/WhatsApp\.svg\.webp"(?![^>]*loading=)[^>]*?)(\s*/?>)', r'\1 loading="lazy"\2', h)
     if page == 'gallery':
-        h = re.sub(r'(<h1 [^>]*>Our Executive Fleet) & (Luxury Transfer Gallery</h1>)', r'\1 &amp; \2', h)
+        h = re.sub(r'(<h1 [^>]*>Our Executive Fleet) (?:&|&amp;) Luxury Transfer Gallery</h1>', r'\1 &amp; Gallery</h1>', h)
         h = h.replace('<h3>Ready to travel in comfort?</h3>', '<h2 class="h3">Ready to travel in comfort?</h2>')
-        h = re.sub(r'loading="eager"\s+fetchpriority="high"', 'loading="lazy"', h)
+        h = re.sub(r'loading="eager"(\s+decoding="async")?\s+fetchpriority="high"', lambda m: 'loading="lazy"' + (m.group(1) or ''), h)
     # Accessibility (review/accessibility-expert.md)
     a11y_css = ('<style id="cet-a11y">.content-section p a{text-decoration:underline;text-underline-offset:3px}'
                 'a:focus-visible,button:focus-visible{outline:2px solid #FBBA2A;outline-offset:2px}</style>')
