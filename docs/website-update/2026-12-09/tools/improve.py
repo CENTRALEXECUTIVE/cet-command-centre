@@ -164,8 +164,8 @@ def fix_body(page, h):
         h = h.replace('</head>', a11y_css + '\n</head>', 1)
     h = h.replace('<span class="faq-plus">+</span>', '<span class="faq-plus" aria-hidden="true">+</span>')
     if page == 'airport-transfers-sheffield' and '<caption' not in h:
-        h = re.sub(r'<p>(Fixed fares \(Executive, from Sheffield\)[^<]*)</p>\s*(<table[^>]*>)', r'\2<caption style="text-align:left;caption-side:top;padding:0 0 .5rem">\1</caption>', h, count=1)
-        h = re.sub(r'<tr><td([^>]*)><a ', r'<tr><th scope="row"\1><a ', h)
+        h = re.sub(r'<p>(Fixed fares \(Executive, from Sheffield\)[^<]*)</p>\s*(<table[^>]*>)', r'\2<caption style="text-align:left;caption-side:top;padding:0 0 .5rem;color:#e8e6e1">\1</caption>', h, count=1)
+        h = re.sub(r'<tr><td style="([^"]*)"><a ', r'<tr><th scope="row" style="\1;text-align:left;font-weight:400"><a ', h)
         h = re.sub(r'(<th scope="row"[^>]*>.*?</a>)</td>', r'\1</th>', h)
     if page == 'corporate-travel-sheffield':
         h = h.replace('<h1>Corporate Travel Sheffield <span>Seamless Business Travel</span></h1>',
