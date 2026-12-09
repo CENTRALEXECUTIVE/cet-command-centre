@@ -113,6 +113,9 @@ def fix_head(page, h):
                    r'<link href="https://fonts\.googleapis\.com/css2\?family=Inter:[^"]+" rel="stylesheet"/>\s*', '', h, count=1)
     title = html.unescape(re.search(r'<title>\s*(.*?)\s*</title>', h, re.S).group(1))
     desc = html.unescape(re.search(r'<meta name="description" content="([^"]*)"', h).group(1))
+    if page == 'index':
+        # home URL in one form everywhere (the sitemap has the trailing slash)
+        h = re.sub(r'(<link rel="canonical" href="|<meta property="og:url" content=")' + re.escape(SITE) + '"', lambda m: m.group(1) + SITE + '/"', h)
     canon = re.search(r'<link rel="canonical" href="([^"]+)"', h).group(1)
     esc = lambda s: html.escape(s, quote=True)
     img = hero_image(h)
@@ -135,6 +138,10 @@ def fix_head(page, h):
         tags.append('<meta property="og:locale" content="en_GB">')
     if 'name="twitter:card"' not in h:
         tags.append('<meta name="twitter:card" content="summary_large_image">')
+    if 'name="twitter:title"' not in h:
+        tags.append(f'<meta name="twitter:title" content="{esc(title)}">')
+    if 'name="twitter:image"' not in h:
+        tags.append(f'<meta name="twitter:image" content="{img}">')
     if tags:
         h = h.replace('<link rel="canonical"', '\n'.join(tags) + '\n<link rel="canonical"', 1)
     h = re.sub(r'<meta property="og:title" content="[^"]*"\s*/?>', f'<meta property="og:title" content="{esc(title)}">', h)

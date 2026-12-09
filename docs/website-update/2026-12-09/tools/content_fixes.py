@@ -55,6 +55,13 @@ EVERYWHERE = [
     ('alt="Rolls-Royce luxury chauffeur Sheffield"', 'alt="Rolls-Royce chauffeur car, Sheffield"'),
     ('all UK airports. Fixed prices', 'all major UK airports. Fixed prices'),
     ('and all UK airports. Fixed prices', 'and other major UK airports. Fixed prices'),
+    # round 2 (review/round2-seo-technical.md): terms charge waiting/tolls/parking, so no "no hidden charges"
+    ('There is no surge pricing, no meter, and no hidden charges regardless of the time of day or night.', 'There is no surge pricing and no meter, day or night.'),
+    ('All prices are fixed at the time of booking with no hidden charges or surcharges.', 'Your price is confirmed when you book.'),
+    ('All prices are fixed at the time of booking with no hidden charges.', 'Your price is confirmed when you book.'),
+    ('All journeys are fixed-price with no hidden charges, and we include', 'Your price is confirmed when you book, and we include'),
+    # ". Book online." keeps route metas within 160 characters
+    (', 24/7. Book online."', ', 24/7."'),
 ]
 
 
@@ -129,7 +136,8 @@ PAGE = {
         ('alt="Executive Chauffeur Sheffield - Corporate Transfer"', 'alt="Corporate chauffeur collecting a business traveller in Sheffield"'),
     ],
     'gallery': [
-        ('plus luxury cars for weddings and VIP travel.', 'plus a Rolls-Royce for weddings and VIP travel.'),
+        ('plus luxury cars for weddings and VIP travel.', 'plus a Rolls-Royce for weddings and special occasions.'),
+        ('plus a Rolls-Royce for weddings and VIP travel.', 'plus a Rolls-Royce for weddings and special occasions.'),
         ('Our Executive Fleet &amp; Luxury Transfer Gallery', 'Our Executive Fleet &amp; Gallery'),
         ('Executive Car Hire Sheffield | Our Luxury Fleet | CET', 'Our Fleet | Mercedes E-Class, V-Class and Rolls-Royce | CET'),
     ],
@@ -138,6 +146,16 @@ PAGE = {
         ('with immaculate executive Mercedes cars', 'with executive Mercedes cars or a Rolls-Royce'),
         ('Prom Car Hire Sheffield | Wedding &amp; Prom Chauffeurs | CET', 'Prom &amp; Wedding Chauffeur Sheffield | Rolls-Royce | CET'),
         ('Prom &amp;amp; Wedding', 'Prom and Wedding'),
+        ('and professional drivers. Arrive in style. Book online today.', 'and professional chauffeurs. Book online today.'),
+        ('our immaculate Mercedes fleet and Rolls Royce Ghost ensure you arrive in style and comfort.', 'our well-presented Mercedes fleet and Rolls-Royce Ghost get you there on time and in comfort.'),
+        ('Arrive at your venue in absolute luxury, with a professionally presented chauffeur, immaculate interior, and an entrance that will never be forgotten.',
+         'Arrive at your venue with a professionally presented chauffeur and a spotless interior.'),
+    ],
+    'mercedes-vclass-hire-sheffield': [
+        ('8-seater luxury MPV', '8-seater executive MPV'),
+        ('is a premium executive MPV', 'is an executive MPV'),
+        ('The interior is premium throughout,', 'The interior is well-finished throughout,'),
+        ('and premium group journeys.', 'and group journeys.'),
     ],
     'chesterfield-airport-transfers': [
         ('<title>Airport Transfers Chesterfield | Fixed Price Chauffeur | CET</title>', '<title>Chesterfield Chauffeur Service and Airport Transfers | CET</title>'),
@@ -225,6 +243,11 @@ def apply(page, h):
         h = link_towns(h)
     if town in TOWN_META:
         h = re.sub(r'<meta name="description" content="[^"]*"', f'<meta name="description" content="{TOWN_META[town]}"', h, count=1)
+    if town in TOWN_META:
+        # Service schema names the same airports as the meta description
+        airports = re.search(r' to (.+?)\. Fixed', TOWN_META[town]).group(1)
+        h = re.sub(r'"description": "Executive airport transfers from [A-Za-z]+ to [^"]*"',
+                   f'"description": "Executive airport transfers from {town.capitalize()} to {airports}. Fixed prices, 24/7 service."', h)
     if town in AREAS:
         h = re.sub(r'<p>Areas we cover: [^<]*</p>', f'<p>{AREAS[town]}</p>', h, count=1)
         name = town.capitalize()
