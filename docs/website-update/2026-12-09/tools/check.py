@@ -36,7 +36,7 @@ for f in sorted((ROOT / 'updated').glob('*.html')):
         if 'streetAddress' in s: probs.append(f'{p}: street address in schema')
         if '"telephone"' in s and '+441143998242' not in s: probs.append(f'{p}: schema phone not office')
         if j.get('@type') == 'FAQPage':
-            vis = [(txt(q), txt(a)) for q, a in re.findall(r'<button class="faq-q"[^>]*>(.*?)<span class="faq-plus">\+</span></button><div class="faq-a">(.*?)</div>', h, re.S)]
+            vis = [(txt(q), txt(a)) for q, a in re.findall(r'<button class="faq-q"[^>]*>(.*?)<span class="faq-plus"[^>]*>\+</span></button><div class="faq-a">(.*?)</div>', h, re.S)]
             sch = [(txt(x['name']), txt(x['acceptedAnswer']['text'])) for x in j.get('mainEntity', [])]
             if vis != sch: probs.append(f'{p}: FAQ schema != visible FAQs ({len(sch)} vs {len(vis)})')
     if h.count('application/ld+json') and h.count('"FAQPage"') > 1: probs.append(f'{p}: more than one FAQPage block')
