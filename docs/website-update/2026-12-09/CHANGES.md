@@ -53,6 +53,12 @@ Rebuild everything from scratch: `python3 tools/restore.py && python3 tools/impr
 - Design and readability: hero text off the screen edge on every page (phones and desktop), dark gallery with the site fonts, gold line icons instead of emoji, bold card titles, one footer look, tidy legal pages, 14px minimum body text on phones, readable footer and cookie bar.
 - Town pages: Google data names the same airports as the page. Social cards get title + image. Home URL in one form.
 
+## Round 3 (9 Dec 2026): content to meet SEO standards (review/round3-*.md, copy in review/round3-copy-*.json)
+
+- 10 airport pages: "at a glance" table (distance, drive time, terminals and airlines, fares per vehicle, free waiting, meet and greet), wrong facts fixed (Stansted route, Birmingham time, Leeds Bradford and Liverpool roads, Manchester Terminal 1 closed), per-airport notice time, better FAQs, links to every other airport, repeated "areas" text removed, Wakefield removed.
+- Home, airports page, 4 town pages: fares blocks, drive-time table, how it works, each town's own fares and pickup areas, less duplicated text.
+- Service pages: vehicle-by-occasion table (prom/wedding), group-size guides and fares (V-Class, minibus), long-distance fares (London, Bristol, Exeter, Glasgow), who business accounts suit, executive travel section, unverifiable event venue claims removed, booking page extras table, crawlable fleet text on the gallery.
+
 ## Waiting on the directors (not done on purpose)
 
 - Worksop and Wakefield are named on route pages: keep (they're served) or remove to match the Google Business Profile service area?

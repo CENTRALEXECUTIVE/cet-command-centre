@@ -82,7 +82,7 @@ li{{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;
 .act a.new{{background:var(--gold);border-color:var(--gold);color:#141414}}a:focus-visible{{outline:2px solid var(--gold);outline-offset:2px}}
 </style></head><body><main>
 <h1>Website update: <b>check before upload</b></h1>
-<p>Version 5 (9 Dec): after a second round of reviews (design, readability, mobile, compliance, technical SEO). Text sits off the screen edge on phones, one look across every page, a dark gallery, gold icons instead of emoji, readable text everywhere, airport fares with Manchester first then cheapest to dearest, prices and wording that match our terms, company details in the footer, and a cookie Accept/Reject bar. Use the bar at the top of each page to switch page or flip to the live version.</p>
+<p>Version 6 (9 Dec): every page reworked to meet SEO standards. Airport pages get an at-a-glance table (distance, drive time, terminals, fares for each vehicle) with wrong facts fixed; town pages get their own fares and pickup areas; service pages get fares and vehicle guides. Still short and skimmable. Plus everything from version 5: design, readability, compliance and the cookie bar. Use the bar at the top of each page to switch page or flip to the live version.</p>
 <ul>{rows}</ul>
 <p style="font-size:14px;margin-top:16px">The booking form inside the pages isn't shown in this preview. The green bar at the top is only part of this preview. Three retired pages (airport transfer company, VIP chauffeur, corporate chauffeur) redirect to their replacements.</p>
 </main></body></html>''', encoding='utf-8')
