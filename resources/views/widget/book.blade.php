@@ -890,7 +890,7 @@
                             </div>
                         </div>
 
-                        {{-- Business details — shown and REQUIRED only when a VAT invoice was
+                        {{-- Business details — shown only when a VAT invoice was
                              chosen on step 1, so the invoice can be made out to the business. --}}
                         <div id="b-vat-details" hidden>
                             <div class="cet-mini-title">🧾 Business details <span class="opt">— for your VAT invoice</span></div>
@@ -898,7 +898,7 @@
                                 <input id="b-biz-name" name="business_name" autocomplete="organization" disabled></div>
                             <div class="cet-field"><label for="b-biz-address">Business address</label>
                                 <textarea id="b-biz-address" name="business_address" rows="2" autocomplete="off" disabled placeholder="Registered / billing address"></textarea></div>
-                            <div class="cet-field"><label for="b-biz-vat">VAT number</label>
+                            <div class="cet-field"><label for="b-biz-vat">VAT number <span class="opt">(optional)</span></label>
                                 <input id="b-biz-vat" name="business_vat_number" autocomplete="off" disabled placeholder="e.g. GB123456789" style="text-transform:uppercase"></div>
                             <div class="cet-field"><label for="b-biz-po">PO number / cost code <span class="opt">(optional)</span></label>
                                 <input id="b-biz-po" name="po_number" autocomplete="off" disabled placeholder="If your company needs one on the invoice"></div>
@@ -1512,7 +1512,7 @@
                     if (!okEmail) { showErr(3, 'Please enter your email address.'); email.focus(); return false; }
                     // Business details are required when a VAT invoice was chosen.
                     if (typeof vatOn === 'function' && vatOn()) {
-                        var biz = [['b-biz-name', 'your business name'], ['b-biz-address', 'your business address'], ['b-biz-vat', 'your VAT number']];
+                        var biz = [['b-biz-name', 'your business name'], ['b-biz-address', 'your business address']];
                         for (var bi = 0; bi < biz.length; bi++) {
                             var bEl = document.getElementById(biz[bi][0]);
                             if (bEl && !nonEmpty(bEl)) {

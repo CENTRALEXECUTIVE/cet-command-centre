@@ -63,7 +63,17 @@ class PhoneNeverBlocksBookingTest extends TestCase
             ->assertSessionHasErrors('pickup_at');
         // VAT ticked with no company details is still refused.
         $this->post(route('widget.book.store'), $this->base(['customer_phone' => '07700900123', 'vat_invoice' => 1]))
-            ->assertSessionHasErrors(['business_name', 'business_vat_number']);
+            ->assertSessionHasErrors(['business_name']);
         $this->assertSame(0, Booking::count());
+    }
+
+    public function test_a_vat_booking_without_a_vat_number_still_saves(): void
+    {
+        // Directors, 9 Dec 2026: the VAT number box stopped real bookings, so it's optional.
+        $this->seed(VehicleTypeSeeder::class);
+        $this->post(route('widget.book.store'), $this->base(['customer_phone' => '07700900123', 'vat_invoice' => 1,
+            'business_name' => 'Morningside Holdings Ltd', 'business_address' => 'Universe House, Leicester LE19 1RJ']))
+            ->assertSessionDoesntHaveErrors();
+        $this->assertSame(1, Booking::where('is_return_leg', false)->count());
     }
 }

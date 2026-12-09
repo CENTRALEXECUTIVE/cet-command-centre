@@ -529,7 +529,8 @@ class BookingWidgetController extends Controller
             // invoice can be made out to the business).
             'business_name' => ['nullable', 'required_if:vat_invoice,1', 'string', 'max:160'],
             'business_address' => ['nullable', 'required_if:vat_invoice,1', 'string', 'max:500'],
-            'business_vat_number' => ['nullable', 'required_if:vat_invoice,1', 'string', 'max:40'],
+            // Optional (directors, 9 Dec 2026): it stopped real bookings; the office can add it later.
+            'business_vat_number' => ['nullable', 'string', 'max:40'],
             'po_number' => ['nullable', 'string', 'max:60'],
             'payment_method' => ['nullable', Rule::in(['card', 'cash', 'account'])],
             'voucher' => ['nullable', 'string', 'max:40'],

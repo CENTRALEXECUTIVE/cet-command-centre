@@ -872,7 +872,8 @@ class BookingWidgetTest extends TestCase
 
         // No business details → rejected.
         $this->post(route('widget.book.store'), $base)
-            ->assertSessionHasErrors(['business_name', 'business_address', 'business_vat_number']);
+            ->assertSessionHasErrors(['business_name', 'business_address'])
+            ->assertSessionDoesntHaveErrors('business_vat_number');
         $this->assertSame(0, \App\Models\Booking::count());
 
         // With them → stored on the booking and shown on the VAT invoice.

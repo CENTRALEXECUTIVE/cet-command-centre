@@ -13,6 +13,7 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Only one session should push at a time; fetch right before pushing.
 
 ## Session log (newest first, one line each)
+- **9 Dec 2026** — Website booking form: VAT number is now OPTIONAL on a VAT-invoice booking (business name + address still required) — it stopped real bookings (Usha Champaneri / Morningside, Abi Atkin). Booked Usha's return CET-69551A/B via the Claude API from the booking log, nothing sent to the customer.
 - **9 Dec 2026** — Driver app: a driver added as an EXTRA car (matched on phone, last 10 digits) now sees that job in My jobs ("Car 2 · Allocated"), opening their car sheet — Maj couldn't see his Car 2 job.
 - **9 Dec 2026** — Multi-car jobs: readable "What's in this lead car" box; per-car luggage split (suitcases + hand luggage, lead takes the rest); automatic per-car driver pay = fare ÷ cars × 90% for lead AND extra cars (re-splits on add/remove/fare change, typed or paid figures untouched); extra car sheet says "Collect nothing" and shows its own car/reg.
 - 9 Dec 2026: Top search finds any piece of a reference, with/without the dash, reference matches ranked first. Driver offer luggage uses the booking's own counts once luggage was changed (CET-FC1A88 page 2, offer said 3). Booking::rotationGroupKey(): a linked leg counts in the FIRST leg's rotation group (local job + Heathrow return = free roam; the LHR leg is not in the LHR order). New rule: unapproved work goes on backup/work-in-progress (never deploys). DKIM steps sent to directors (pending).
