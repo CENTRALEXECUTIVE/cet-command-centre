@@ -188,7 +188,7 @@ def fix_body(page, h):
     # Compliance (review/round2-compliance.md)
     # 1. company details in every footer (Companies Trading Disclosures Regs 2015; E-Commerce Regs 2002)
     legal = ('<br><span class="cet-legal" style="display:block;font-size:12px;line-height:1.5;margin-top:4px;color:#a9a9b3">'
-             'Registered in England and Wales, company no. 15749931. Private hire operator licence OP037, Sheffield City Council.'
+             'Registered in England and Wales, company no. 15749931. Registered office: 32 Eyre Street, Sheffield S1 4QZ. Private hire operator licence OP037, Sheffield City Council.'
              ' <a href="#" data-cet-cookies style="color:inherit;text-decoration:underline">Cookie settings</a></span>')
     if 'class="cet-legal"' not in h:
         h = h.replace('&copy; 2026 Central Executive Transfers Ltd. All rights reserved.', '&copy; 2026 Central Executive Transfers Ltd. All rights reserved.' + legal, 1)

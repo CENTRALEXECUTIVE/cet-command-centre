@@ -57,11 +57,11 @@ Rebuild everything from scratch: `python3 tools/restore.py && python3 tools/impr
 
 - Worksop and Wakefield are named on route pages: keep (they're served) or remove to match the Google Business Profile service area?
 - Real client sectors for the corporate page (now says manufacturing and engineering firms to offices).
-- **Registered office address, Ltd VAT number and PVT LTD company number** for the footer line (the law needs the registered office on the site; an accountant's or registered-office service address is fine, kept out of Google's data).
+- **Ltd VAT number** for the footer line (the registered office, 32 Eyre Street, Sheffield S1 4QZ, is now in every footer).
 - **Two-company set-up:** check with Sheffield City Council licensing (or a licensing solicitor) that PVT LTD taking payment for non-VAT bookings is fine under OP037. Then the Terms/Privacy/Cancellation pages say which company you contract with (wording in review/round2-compliance.md item 2).
 - **Privacy policy rewrite** (who we share data with, retention, ICO complaint, cookies): draft in review/round2-compliance.md item 4; needs the ICO registration number(s) and your retention periods.
 - **Terms updates** (drafts in review/round2-compliance.md items 7, 9, 11-13, 17, 18, 21): VAT wording, the surcharge list, waiting rates, flight tracking, assistance dogs at no extra charge, complaints contact, and softening clauses that are likely unenforceable (chargebacks, 24h amendments, "regardless of cause", "howsoever caused", 7-day complaints).
-- **"Taxi" wording** (Manchester title, hub heading): check OP037's licence conditions allow it.
 - **Booking and open-account forms (Command Centre, needs a deploy):** final button "Book and pay £X"; replace "I accept the Privacy Policy" tick with a short notice; lighter grey for placeholders and helper text so they pass contrast (review/round2-accessibility.md items 4, 6, 10).
 - **Google Tag Manager:** remove the Conversion Linker / Ads tags now that ads have stopped.
 - **Gallery photos (admin):** delete the duplicate uploads (three-car line-up shows 3 times, saloon row twice) and generate thumbnails.
+- Directors, 9 Dec 2026: no PVT LTD on the website; keep the "taxi" wording; ICO number not shown.
