@@ -227,9 +227,14 @@ def run():
         h = content_fixes.apply(page, h)
         h = fix_head(page, h)
         h = fix_body(page, h)
+        import round3  # writers' structured content edits (review/round3-copy-*.json)
+        h = round3.apply(page, h, content_fixes.add_faq)
         h = content_fixes.rebuild_faq_schema(h)
         f.write_text(h, encoding='utf-8')
     print('improved', len(list(OUT.glob('*.html'))), 'pages')
+    import round3
+    for m in round3.MISSES:
+        print('ROUND3 MISS', m)
 
 
 if __name__ == '__main__':

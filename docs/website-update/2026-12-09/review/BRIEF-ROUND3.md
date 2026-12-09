@@ -23,3 +23,31 @@ Inputs:
   no em dashes, no "no hidden charges", no "taxi" changes (keep existing use).
 
 Output: write review/round3-<your-name>.md. Do NOT edit pages.
+
+## Round 3 writers: deliverable format (STRICT)
+
+Read first: review/round3-content-scorecard.md (what each page needs), review/round3-route-facts.md (sourced
+route facts; use only rows not marked uncertain), review/round3-fares.md (real fares; use only the sheffield,
+rotherham, barnsley, chesterfield, doncaster rows). Directors' decisions (9 Dec 2026):
+- Vehicle prices from round3-fares.md may be shown. Hourly/day hire IS offered (price on request).
+- Keep Worksop as "we also pick up from"; REMOVE Wakefield. Keep "taxi" where it already is. No "VIP" except
+  the one existing FAQ on the executive page. No PVT LTD. Do NOT mention airport drop-off fees.
+- Cancellation policy and airport notice times may be restated, linking /cancellation-policy.
+- Manchester Terminal 1 closed in 2026: never say "Terminal 1" for Manchester.
+
+Write ONE JSON file: review/round3-copy-<group>.json, shaped exactly like:
+{
+  "<page-slug without .html>": {
+    "replace": [["<exact text copied from updated/<page>.html>", "<new text>"]],
+    "remove_sections": ["<exact h2 text of a section to delete>"],
+    "add_sections": [{"before_h2": "<exact existing h2 text>", "h2": "<new heading>",
+                      "html": "<p>..</p><ul><li>..</li></ul><table class=\"info-table\"><tr><th scope=\"row\">..</th><td>..</td></tr></table>"}],
+    "faq_remove": ["<exact visible question text>"],
+    "faq_add": [["<question>", "<one or two sentence answer>"]]
+  }
+}
+Rules for the content: allowed tags p, ul, li, strong, a (site-relative href like /sheffield-to-heathrow-airport-transfers),
+table/tr/th/td only. Every "replace" old string must exist exactly once in that page (check with grep). Keep every
+section SHORT: a table or 3-5 bullets beats paragraphs; a page should not grow by more than ~150 words net, and
+should shrink where it repeats itself. Make each page unique (no sentence copied across pages). UK English, plain,
+no hype, no em dashes. FAQ answers must be self-contained. Do not touch <head>, schema, footer, header or the booking widget.
