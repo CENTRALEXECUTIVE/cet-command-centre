@@ -163,10 +163,6 @@ def fix_body(page, h):
         h = re.sub(r'(<div class="fleet-img"><img [^>]*?)( decoding="async")(>)', lambda m: m.group(1) + m.group(2) + ('' if 'loading=' in m.group(1) else ' loading="lazy"') + m.group(3), h)
         h = re.sub(r'(<img src="https://centralexecutivetransfers\.co\.uk/assets/icons/WhatsApp\.svg\.webp"(?![^>]*loading=)[^>]*?)(\s*/?>)', r'\1 loading="lazy"\2', h)
     if page == 'index':
-        # hero text had no side margin on phones (.hero-in's padding overrode .wrap's)
-        if 'id="cet-home-fix"' not in h:
-            h = h.replace('</head>', '<style id="cet-home-fix">.hero-in.wrap{padding-left:1.5rem;padding-right:1.5rem}'
-                                     '@media(min-width:768px){.hero-in.wrap{padding-left:1.75rem;padding-right:1.75rem}}</style>\n</head>', 1)
         # the page's own "Ready when you are." block sat straight above the footer's
         # "Ready to travel in comfort?" block: keep one (the footer's, shared by all pages)
         h = re.sub(r'\s*<section class="cta alt">\s*<div class="wrap">\s*<h2 class="sec-h"[^>]*>Ready when you are\.</h2>.*?</section>', '', h, count=1, flags=re.S)
@@ -187,9 +183,11 @@ def fix_body(page, h):
     if page == 'corporate-travel-sheffield':
         h = h.replace('<h1>Corporate Travel Sheffield <span>Seamless Business Travel</span></h1>',
                       '<h1>Corporate Travel Sheffield <span>Business Travel Made Simple</span></h1>')
+    import design_r2
+    h = design_r2.apply(page, h)
     # Compliance (review/round2-compliance.md)
     # 1. company details in every footer (Companies Trading Disclosures Regs 2015; E-Commerce Regs 2002)
-    legal = ('<br><span class="cet-legal" style="display:block;font-size:12px;line-height:1.5;margin-top:4px">'
+    legal = ('<br><span class="cet-legal" style="display:block;font-size:12px;line-height:1.5;margin-top:4px;color:#a9a9b3">'
              'Registered in England and Wales, company no. 15749931. Private hire operator licence OP037, Sheffield City Council.'
              ' <a href="#" data-cet-cookies style="color:inherit;text-decoration:underline">Cookie settings</a></span>')
     if 'class="cet-legal"' not in h:
@@ -203,7 +201,7 @@ def fix_body(page, h):
     bar = ('<div id="cet-cookie" role="region" aria-label="Cookies" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;'
            'max-width:640px;margin:0 auto;background:#0b0f19;color:#f2f2f2;border:1px solid rgba(251,186,42,.45);border-radius:12px;'
            'padding:12px 14px;font:14px/1.5 Inter,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);display:flex;flex-wrap:wrap;gap:10px;align-items:center">'
-           '<span style="flex:1 1 260px">We use analytics cookies to see how the site is used. '
+           '<span style="flex:1 1 260px;color:#f2f2f2">We use analytics cookies to see how the site is used. '
            '<a href="https://centralexecutivetransfers.co.uk/privacy-policy#cookies" style="color:#FBBA2A;text-decoration:underline">Details</a></span>'
            '<button type="button" data-c="yes" style="flex:0 0 auto;min-width:96px;min-height:40px;border-radius:8px;border:1px solid #FBBA2A;background:#FBBA2A;color:#111;font-weight:600;cursor:pointer">Accept</button>'
            '<button type="button" data-c="no" style="flex:0 0 auto;min-width:96px;min-height:40px;border-radius:8px;border:1px solid #FBBA2A;background:#FBBA2A;color:#111;font-weight:600;cursor:pointer">Reject</button></div>\n'
