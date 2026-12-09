@@ -703,11 +703,15 @@ class Booking extends Model
         }
 
         $metres = \App\Support\Geo::haversineMeters($lat, $lng, $coords[0], $coords[1]);
+        // Same buffer as pickup/drop-off (1.5 mi; airports 2.5 mi). It was a tight
+        // 200 m, which blocked a driver at a Manchester Airport car-park stop
+        // (9 Dec 2026): the address geocodes to one point, the car park is elsewhere.
+        $radius = self::geofenceRadius($this->viaStops()[$i] ?? null);
         // Forgive a little GPS error, capped so a wild accuracy reading can't
         // widen the fence to the point it's meaningless.
         $tolerance = min((float) ($accuracy ?? 0), self::WAITING_GEOFENCE_M);
 
-        return $metres <= self::WAITING_GEOFENCE_M + $tolerance ? 'ok' : 'far';
+        return $metres <= $radius + $tolerance ? 'ok' : 'far';
     }
 
     /** Record the pick-up/departure at stop $i and advance to the next stop. Idempotent. */
