@@ -90,7 +90,7 @@ PAGE = {
         ('We watch your flight and adjust &mdash; your chauffeur waits in arrivals with a name board, free of charge.',
          'We watch your flight and adjust. Your chauffeur waits in arrivals with a name board, with 1 hour of free waiting after landing.'),
         ("The price you're quoted is the price you pay. No meters, no surge, no hidden extras.",
-         'Your price is fixed when you book. No meters and no surge pricing.'),
+         'Your price is fixed when you book. No meters.'),
         ('<h3>24/7, any UK airport</h3><p>Early flight or a late landing &mdash; we run around the clock to Manchester, Heathrow and every UK airport.</p>',
          '<h3>24/7, all major UK airports</h3><p>Early flight or a late landing, we run around the clock to Manchester, Heathrow and all major UK airports.</p>'),
         ('A fully licensed operator with vetted, professional chauffeurs &mdash; never a gig-economy stranger.',
