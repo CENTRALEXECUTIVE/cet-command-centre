@@ -11,6 +11,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 pages = sorted(p.stem for p in (ROOT / 'updated').glob('*.html'))
 for d in ['assets', 'build']:
     shutil.copytree(BK / d, OUT / d, dirs_exist_ok=True)
+shutil.copytree(ROOT / 'files' / 'assets', OUT / 'assets', dirs_exist_ok=True)  # new small images
 for f in (ROOT / 'files').iterdir():
     if f.suffix in ('.png', '.ico', '.svg'):
         shutil.copy(f, OUT / f.name)
@@ -43,6 +44,8 @@ def localise(h, page, live):
     h = re.sub(r'src="/flux/flux\.min\.js\?id=[^"]*"', 'src="flux/flux.min.js"', h)
     h = re.sub(r'<script>\s*\(function\(w,d,s,l,i\).*?</script>', '', h, flags=re.S)
     h = re.sub(r'<noscript><iframe[^>]*googletagmanager.*?</noscript>', '', h, flags=re.S)
+    h = h.replace('https://centralexecutivetransfers.co.uk/assets/icons/', '/assets/icons/')
+    h = re.sub(r'(?<=[" ,])/assets/(images|icons)/', r'assets/\1/', h)  # srcset paths too
     h = re.sub(r'(src|href)="/((?:assets|build)/[^"]+|favicon[^"]*|apple-touch-icon\.png|web-app-manifest[^"]*)"', r'\1="\2"', h)
 
     def link(m):

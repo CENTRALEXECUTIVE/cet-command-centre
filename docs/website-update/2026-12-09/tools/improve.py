@@ -229,6 +229,8 @@ def run():
         h = fix_body(page, h)
         import round3  # writers' structured content edits (review/round3-copy-*.json)
         h = round3.apply(page, h, content_fixes.add_faq)
+        import speed  # small AVIF/WebP images (files/assets)
+        h = speed.apply(page, h)
         h = content_fixes.rebuild_faq_schema(h)
         f.write_text(h, encoding='utf-8')
     print('improved', len(list(OUT.glob('*.html'))), 'pages')

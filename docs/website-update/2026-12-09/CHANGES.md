@@ -64,6 +64,19 @@ Rebuild everything from scratch: `python3 tools/restore.py && python3 tools/impr
 - The reviews box now has arrows (tap/click), swipe on phones, bigger dots, and stops moving once someone uses it (slower auto-move, 7s; none for people who turn off motion). All 5 reviews kept.
 - **Web person:** the reviews come from Google's Places feed, which only ever gives a website 5 reviews, so it's always the same 5. To make them change over time, request them with `reviews_sort=newest` (the 5 newest), or keep a hand-picked list of more Google reviews in the template.
 
+## Speed (10 Dec 2026, review/round3-speed-and-seo-readiness.md)
+
+Phones currently wait 8 to 12 seconds for the main picture (Google wants under 2.5). Done in this folder:
+- Small AVIF/WebP versions of every hero, fleet photo and the WhatsApp icon are in `files/assets/` (same paths as the live site). The pages use them, with the original image kept as the fallback. **Upload `files/assets/` BEFORE the pages**, or the pictures will be blank on modern phones.
+- Home page images drop from about 700 KB to about 45 KB.
+
+**Web person (in this order, biggest win first):**
+1. Add `files/htaccess-speed.txt` to the top of the live `.htaccess` (compression + caching). About 1.3 MB of CSS/JS shrinks to about 0.35 MB.
+2. Fonts: remove the two Google Fonts `@import` lines from the Tailwind CSS and self-host Inter and Sora (snippet in the report, fix 2).
+3. Gallery: resize the uploaded photos to 1200 px WebP (they are up to 6.7 MB each, 33 MB for the page) and resize new uploads automatically (fix 5).
+4. Only load Livewire, Flux and the app script on pages that use them (fix 6).
+5. Ask GoDaddy to turn off their injected "performance monitoring" scripts (fix 9).
+
 ## Waiting on the directors (not done on purpose)
 
 - Worksop and Wakefield are named on route pages: keep (they're served) or remove to match the Google Business Profile service area?
