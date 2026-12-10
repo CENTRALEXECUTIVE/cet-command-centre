@@ -76,4 +76,37 @@ class ReturnFollowsOutboundTest extends TestCase
         $this->actingAs($admin)->post(route('bookings.match-return', $out), ['reference' => $other->reference])->assertRedirect();
         $this->assertSame(4, (int) $other->fresh()->meta['suitcases']);
     }
+
+    public function test_create_return_opens_the_full_form_and_saving_keeps_the_finished_jobs_price(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $out = $this->outbound(['quoted_price' => 105, 'final_price' => 105, 'payment_status' => 'paid', 'payment_method' => 'card']);
+
+        $this->actingAs($admin)->get(route('bookings.show', $out))->assertOk()->assertSee('add_return=1', false);
+        $page = $this->actingAs($admin)->get(route('bookings.edit', $out).'?add_return=1')->assertOk();
+        $page->assertSee('value="return" selected', false);
+        $page->assertSee('Manchester Airport T2');
+
+        $page->assertSee('Bessemer Park, Sheffield S9 1DZ');
+
+        $post = [
+            'customer_name' => $out->customer->name, 'customer_phone' => '07700900123', 'customer_email' => 'k@example.com',
+            'vehicle_type_id' => $out->vehicle_type_id, 'journey_type' => 'return',
+            'pickup_at' => $out->pickup_at->format('Y-m-d\TH:i'), 'pickup_address' => $out->pickup_address,
+            'destination_address' => $out->destination_address, 'passengers' => 1, 'suitcases' => 2, 'hand_luggage' => 1,
+            'return_pickup_at' => now()->addDays(4)->format('Y-m-d\TH:i'),
+            'return_pickup_address' => $out->destination_address, 'return_destination_address' => $out->pickup_address,
+            'payment_method' => 'card', 'quoted_price' => '220', 'leg_price_out' => '105', 'leg_price_return' => '115',
+        ];
+        $this->actingAs($admin)->put(route('bookings.update', $out), $post)->assertRedirect();
+
+        $out->refresh();
+        $this->assertSame(105.0, (float) $out->fareAmount(), 'the finished job keeps its price');
+        $ret = Booking::find($out->linked_booking_id);
+        $this->assertNotNull($ret);
+        $this->assertSame(115.0, (float) $ret->fareAmount());
+        $this->assertSame($out->driver_id, $ret->driver_id);
+        $this->assertSame(2, (int) $ret->meta['suitcases']);
+        $this->assertSame('Manchester Airport T2', $ret->destination_address);
+    }
 }

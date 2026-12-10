@@ -722,6 +722,26 @@ class BookingController extends Controller
             $values = $this->bookingFormValues($booking);
             if ($ret = $this->returnLegOf($booking)) {
                 $values = array_merge($values, $this->returnFormValues($booking, $ret));
+            } elseif ($request->boolean('add_return') && ! $booking->is_return_leg) {
+                // "Create return leg" (directors, 10 Dec 2026): open the FULL form with Return
+                // picked, so the office sees and checks every detail of the new return before
+                // saving. Blank return boxes mean "same as the outbound, reversed".
+                $values['journey_type'] = 'return';
+                $values = array_merge($values, [
+                    'return_pickup_at' => '',
+                    'return_pickup_address' => $booking->destination_address,
+                    'return_pickup_postcode' => $booking->destination_postcode,
+                    'return_destination_address' => $booking->pickup_address,
+                    'return_destination_postcode' => $booking->pickup_postcode,
+                    'return_flight_number' => '',
+                    'return_passengers' => $values['passengers'],
+                    'return_suitcases' => $values['suitcases'],
+                    'return_hand_luggage' => $values['hand_luggage'],
+                    'return_via_stops' => [''],
+                    // The outbound keeps its own price; the return is priced on its own.
+                    'leg_price_out' => $values['quoted_price'],
+                    'leg_price_return' => '',
+                ]);
             }
             // "Review & apply" on a customer's own edit (4 Dec 2026): their changes go
             // into the form for the office to check, price and save.
@@ -811,7 +831,12 @@ class BookingController extends Controller
         $num = fn ($v) => $v !== null && $v !== '' && is_numeric($v) ? round((float) $v, 2) : null;
         $total = $num($data['quoted_price'] ?? null);
         $retPrice = $num($data['leg_price_return'] ?? null) ?? ($ret ? $num($ret->fareAmount()) : null);
-        if ($total === null) {
+        if (! $ret && $out->status->isTerminal()) {
+            // Adding a return to a FINISHED job (directors, 10 Dec 2026): the outbound's
+            // price never changes. The return gets its own price, or what the total adds.
+            $outPrice = $num($out->fareAmount());
+            $retPrice ??= ($total !== null && $outPrice !== null && $total > $outPrice) ? round($total - $outPrice, 2) : null;
+        } elseif ($total === null) {
             $outPrice = $retPrice = null;
         } elseif ($retPrice === null || $retPrice > $total) {
             $outPrice = round($total / 2, 2);
@@ -955,11 +980,16 @@ class BookingController extends Controller
                 $when = Carbon::parse($data['return_pickup_at'], config('app.timezone'));
                 $ret = $this->makeReturnLeg($booking, $when, $data['return_flight_number'] ?? null);
             }
+            $newReturn = $isNew;
             $retPrevFare = $ret->fareAmount();
             $retPrevVehicle = $ret->vehicle_type_id;
             $retBefore = $isNew ? null : $this->legFingerprint($ret->fresh());
             $this->bookings->updateFromForm($ret->fresh(), $retData);
             $this->afterLegEdit($request, $ret->fresh(), $retPrevFare, $retPrevVehicle, null, $retBefore);
+            if (! empty($newReturn)) {
+                // A new return rides with the outbound's driver (rotation: inherit, no advance).
+                $ret->fresh()->syncReturnFromOutbound($booking->fresh(), driverOnly: true);
+            }
             $tripNote = $isNew ? " Return leg {$ret->fresh()->reference} added." : " Return leg {$ret->reference} updated too.";
             $data = $outData;
         } elseif ($ret && ($data['journey_type'] ?? null) !== 'return') {

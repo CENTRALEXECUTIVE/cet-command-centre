@@ -611,7 +611,9 @@
                 <button type="button" class="btn btn-dark copy-pay-link" data-link="{{ $copySummary }}" style="padding:9px 16px">📋 Copy summary</button>
                 <span class="copy-link-done hint" style="color:#1f8b4c;align-self:center"></span>
                 @if(! $booking->linked_booking_id && ! $booking->is_return_leg)
-                    <button type="button" class="btn btn-ghost" style="padding:9px 16px" onclick="document.getElementById('return-box').style.display='block';this.style.display='none'">↩ Create return leg</button>
+                    {{-- Opens the full booking form with Return picked (directors, 10 Dec 2026). --}}
+                    <a href="{{ route('bookings.edit', $booking) }}?add_return=1" class="btn btn-ghost" style="padding:9px 16px">↩ Create return leg</a>
+                    <button type="button" class="btn btn-ghost" style="padding:9px 16px" onclick="document.getElementById('return-box').style.display='block';this.style.display='none'">⛓ Match existing return</button>
                 @endif
                 @if($booking->is_return_leg || ($booking->linked_booking_id && $booking->journey_type === 'return'))
                     <form method="POST" action="{{ route('bookings.unlink-return', $booking) }}"
@@ -624,9 +626,10 @@
                 <button type="button" class="btn btn-ghost" style="padding:9px 16px;color:#b32020" onclick="document.getElementById('cancel-box').style.display='block';this.style.display='none'">✕ Cancel booking</button>
             @endif
             @if($booking->status->value === 'complete' && ! $booking->linked_booking_id && ! $booking->is_return_leg)
-                {{-- A finished one-way job can still get its return (same customer, luggage,
-                     passengers, vehicle; ends swapped) — directors, 10 Dec 2026. --}}
-                <button type="button" class="btn btn-ghost" style="padding:9px 16px" onclick="document.getElementById('return-box').style.display='block';this.style.display='none';document.getElementById('return-box').scrollIntoView({block:'center'})">↩ Create return leg</button>
+                {{-- A finished one-way job can still get its return: the full form, filled in
+                     from this job with the ends swapped (directors, 10 Dec 2026). --}}
+                <a href="{{ route('bookings.edit', $booking) }}?add_return=1" class="btn btn-ghost" style="padding:9px 16px">↩ Create return leg</a>
+                <button type="button" class="btn btn-ghost" style="padding:9px 16px" onclick="document.getElementById('return-box').style.display='block';this.style.display='none';document.getElementById('return-box').scrollIntoView({block:'center'})">⛓ Match existing return</button>
             @endif
             {{-- Delete is ALWAYS available to an admin, including on terminal jobs
                  (No Show / Cancelled / Completed) — that's exactly when you need to

@@ -3390,7 +3390,7 @@ class Booking extends Model
      *
      * @return array<int, string>
      */
-    public function syncReturnFromOutbound(self $outbound): array
+    public function syncReturnFromOutbound(self $outbound, bool $driverOnly = false): array
     {
         if ($this->status->isTerminal() || ! in_array($this->status->value, ['pending', 'allocated'], true)) {
             return [];
@@ -3399,33 +3399,35 @@ class Booking extends Model
         $meta = $this->meta ?? [];
         $om = $outbound->meta ?? [];
         $changed = [];
+        if (! $driverOnly) {
 
-        if (! in_array('passengers', $edited, true) && $outbound->passengers && (int) $this->passengers !== (int) $outbound->passengers) {
-            $this->passengers = $outbound->passengers;
-            $changed[] = 'passengers';
-        }
-        if (! in_array('luggage', $edited, true)) {
-            [$s, $h] = $outbound->displayLuggageCounts();
-            if (((int) ($meta['suitcases'] ?? -1)) !== $s || ((int) ($meta['hand_luggage'] ?? -1)) !== $h) {
-                $meta['suitcases'] = $s;
-                $meta['hand_luggage'] = $h;
-                $this->luggage = $s + $h;
-                $changed[] = 'luggage';
+            if (! in_array('passengers', $edited, true) && $outbound->passengers && (int) $this->passengers !== (int) $outbound->passengers) {
+                $this->passengers = $outbound->passengers;
+                $changed[] = 'passengers';
             }
-        }
-        foreach (['lead_name', 'lead_phone', 'booked_by', 'booker_name', 'booker_phone', 'booker_email',
-            'child_seats', 'booster_seats', 'infant_seats'] as $k) {
-            if (! in_array($k, $edited, true) && filled($om[$k] ?? null) && ($meta[$k] ?? null) !== $om[$k]) {
-                $meta[$k] = $om[$k];
-                $changed[] = $k;
+            if (! in_array('luggage', $edited, true)) {
+                [$s, $h] = $outbound->displayLuggageCounts();
+                if (((int) ($meta['suitcases'] ?? -1)) !== $s || ((int) ($meta['hand_luggage'] ?? -1)) !== $h) {
+                    $meta['suitcases'] = $s;
+                    $meta['hand_luggage'] = $h;
+                    $this->luggage = $s + $h;
+                    $changed[] = 'luggage';
+                }
             }
+            foreach (['lead_name', 'lead_phone', 'booked_by', 'booker_name', 'booker_phone', 'booker_email',
+                'child_seats', 'booster_seats', 'infant_seats'] as $k) {
+                if (! in_array($k, $edited, true) && filled($om[$k] ?? null) && ($meta[$k] ?? null) !== $om[$k]) {
+                    $meta[$k] = $om[$k];
+                    $changed[] = $k;
+                }
+            }
+            if (! in_array('vehicle', $edited, true) && $outbound->vehicle_type_id && $this->vehicle_type_id !== $outbound->vehicle_type_id) {
+                $this->vehicle_type_id = $outbound->vehicle_type_id;
+                $changed[] = 'vehicle';
+            }
+            $this->meta = $meta;
+            $this->save();
         }
-        if (! in_array('vehicle', $edited, true) && $outbound->vehicle_type_id && $this->vehicle_type_id !== $outbound->vehicle_type_id) {
-            $this->vehicle_type_id = $outbound->vehicle_type_id;
-            $changed[] = 'vehicle';
-        }
-        $this->meta = $meta;
-        $this->save();
 
         // Same driver as the outbound (the driver who did the job, or whose job it was).
         if (! $this->driver_id && $outbound->driver_id) {
