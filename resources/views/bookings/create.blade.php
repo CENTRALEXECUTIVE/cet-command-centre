@@ -70,31 +70,57 @@
         <div class="eto-section">
             <div class="head"><span class="ico">👤</span> Customer</div>
             <div class="body">
-                <div class="grid grid-2">
-                    <div class="field" style="position:relative">
-                        <label for="customer_name">Full name <span class="req">*</span></label>
-                        <input id="customer_name" name="customer_name" autocomplete="off" data-customer-search="{{ route('customers.search') }}" value="{{ old('customer_name', $pf['customer_name'] ?? $customer?->name) }}" required>
-                        <div id="customer-match" role="listbox" style="display:none;position:absolute;z-index:50;left:0;right:0;top:100%;background:#fff;color:#111;border:1px solid #d9d9d9;border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.28);max-height:260px;overflow-y:auto"></div>
-                        @error('customer_name') <div class="error">{{ $message }}</div> @enderror
-                        <div style="margin-top:8px">
-                            <label for="lead_name" style="font-weight:600">Passenger name <span class="muted" style="font-weight:400">— if booking for someone else</span></label>
-                            <input id="lead_name" name="lead_name" autocomplete="off" value="{{ old('lead_name', $pf['lead_name'] ?? '') }}" placeholder="e.g. Erik Toth (Nicola books, Erik travels)">
-                            <label for="lead_phone" style="font-weight:600;margin-top:8px;display:block">Passenger's mobile <span class="muted" style="font-weight:400">— optional</span></label>
-                            <input id="lead_phone" name="lead_phone" type="tel" inputmode="tel" autocomplete="off" value="{{ old('lead_phone', $pf['lead_phone'] ?? '') }}" placeholder="e.g. 07700 900123">
-                            <div class="hint">The name above is who books &amp; pays (their email/phone get the confirmation and invoice). The passenger's name goes on the job, the name board and the driver's sheet. The passenger's mobile is who the driver's masked line connects to on the day.</div>
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label for="customer_phone">Mobile number</label>
-                        @include('bookings._phone-input', ['value' => old('customer_phone', $pf['customer_phone'] ?? $customer?->phone)])
-                        @error('customer_phone') <div class="error">{{ $message }}</div> @enderror
-                    </div>
+                {{-- Directors, 10 Dec 2026: who books first (name, mobile, email), then a tick
+                     for "booking for someone else" that opens the lead passenger's name + mobile. --}}
+                @php
+                    $leadNameVal = old('lead_name', $pf['lead_name'] ?? '');
+                    $leadPhoneVal = old('lead_phone', $pf['lead_phone'] ?? '');
+                    $forOther = old('booking_for_other') !== null ? (bool) old('booking_for_other') : (filled($leadNameVal) || filled($leadPhoneVal));
+                @endphp
+                <div class="field" style="position:relative">
+                    <label for="customer_name">Full name <span class="req">*</span></label>
+                    <input id="customer_name" name="customer_name" autocomplete="off" data-customer-search="{{ route('customers.search') }}" value="{{ old('customer_name', $pf['customer_name'] ?? $customer?->name) }}" required>
+                    <div id="customer-match" role="listbox" style="display:none;position:absolute;z-index:50;left:0;right:0;top:100%;background:#fff;color:#111;border:1px solid #d9d9d9;border-radius:10px;box-shadow:0 12px 34px rgba(0,0,0,.28);max-height:260px;overflow-y:auto"></div>
+                    @error('customer_name') <div class="error">{{ $message }}</div> @enderror
+                </div>
+                <div class="field">
+                    <label for="customer_phone">Mobile number</label>
+                    @include('bookings._phone-input', ['value' => old('customer_phone', $pf['customer_phone'] ?? $customer?->phone)])
+                    @error('customer_phone') <div class="error">{{ $message }}</div> @enderror
                 </div>
                 <div class="field">
                     <label for="customer_email">Email address</label>
                     <input id="customer_email" type="email" name="customer_email" value="{{ old('customer_email', $pf['customer_email'] ?? $customer?->email) }}">
                     <div class="hint">Provide a phone number or an email so we can send confirmations.</div>
                     @error('customer_email') <div class="error">{{ $message }}</div> @enderror
+                </div>
+                <div class="field">
+                    <label class="checkbox-row" style="font-size:14px;font-weight:600">
+                        <input type="checkbox" id="booking_for_other" name="booking_for_other" value="1" {{ $forOther ? 'checked' : '' }}>
+                        Booking for someone else
+                    </label>
+                    <div id="lead-passenger-box" {{ $forOther ? '' : 'hidden' }} style="margin-top:8px">
+                        <label for="lead_name" style="font-weight:600">Lead passenger name</label>
+                        <input id="lead_name" name="lead_name" autocomplete="off" value="{{ $leadNameVal }}" placeholder="e.g. Erik Toth">
+                        <label for="lead_phone" style="font-weight:600;margin-top:8px;display:block">Lead passenger number</label>
+                        <input id="lead_phone" name="lead_phone" type="tel" inputmode="tel" autocomplete="off" value="{{ $leadPhoneVal }}" placeholder="e.g. 07700 900123">
+                        <div class="hint">The details above are who books &amp; pays (they get the confirmation and invoice). The lead passenger's name goes on the job, the name board and the driver's sheet; the driver's masked line connects to their number on the day.</div>
+                    </div>
+                    <script>
+                    (function () {
+                        var tick = document.getElementById('booking_for_other'), box = document.getElementById('lead-passenger-box');
+                        if (!tick || !box) return;
+                        tick.addEventListener('change', function () {
+                            box.hidden = !tick.checked;
+                            // Unticked = the booker IS the passenger: clear the passenger boxes so
+                            // nothing stale is saved.
+                            if (!tick.checked) { document.getElementById('lead_name').value = ''; document.getElementById('lead_phone').value = ''; }
+                            else { document.getElementById('lead_name').focus(); }
+                        });
+                    })();
+                    </script>
+                </div>
+                <div class="field">
                     @unless($editing ?? null)
                     <label class="checkbox-row" style="margin-top:8px;font-size:13px;font-weight:600">
                         <input type="checkbox" name="email_customer" value="1" {{ old('email_customer', '1') ? 'checked' : '' }}>
