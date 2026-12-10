@@ -81,7 +81,6 @@ Phones currently wait 8 to 12 seconds for the main picture (Google wants under 2
 
 - Worksop and Wakefield are named on route pages: keep (they're served) or remove to match the Google Business Profile service area?
 - Real client sectors for the corporate page (now says manufacturing and engineering firms to offices).
-- **Ltd VAT number** for the footer line (the registered office, 32 Eyre Street, Sheffield S1 4QZ, is now in every footer).
 - **Two-company set-up:** check with Sheffield City Council licensing (or a licensing solicitor) that PVT LTD taking payment for non-VAT bookings is fine under OP037. Then the Terms/Privacy/Cancellation pages say which company you contract with (wording in review/round2-compliance.md item 2).
 - **Privacy policy rewrite** (who we share data with, retention, ICO complaint, cookies): draft in review/round2-compliance.md item 4; needs the ICO registration number(s) and your retention periods.
 - **Terms updates** (drafts in review/round2-compliance.md items 7, 9, 11-13, 17, 18, 21): VAT wording, the surcharge list, waiting rates, flight tracking, assistance dogs at no extra charge, complaints contact, and softening clauses that are likely unenforceable (chargebacks, 24h amendments, "regardless of cause", "howsoever caused", 7-day complaints).
