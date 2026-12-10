@@ -1,5 +1,8 @@
 # CET B2B email style guide
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 How Central Executive Transfers writes first-touch emails to the people who arrange
 travel: EAs and PAs, office managers, events teams, case managers, and partner or
 operations managers at other chauffeur firms. Every prospect CSV in

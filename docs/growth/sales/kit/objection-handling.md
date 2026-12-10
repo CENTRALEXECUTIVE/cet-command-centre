@@ -1,5 +1,8 @@
 # Objection handling
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 Short, honest answers that use only facts from `../../BUSINESS_FACTS.md` and what
 the Command Centre actually does. **If an answer depends on a `[CONFIRM]`, don't
 promise it. Say "I'll confirm that in writing today" and then do.**

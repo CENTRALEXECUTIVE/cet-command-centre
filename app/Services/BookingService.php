@@ -350,6 +350,9 @@ class BookingService
                     // name, so the name shows consistently everywhere (driver link
                     // included), not just where the customer record is read.
                     'lead_name' => $passengerName !== '' ? $passengerName : ($booking->meta['lead_name'] ?? null),
+                    'lead_phone' => array_key_exists('lead_phone', $data)
+                        ? (filled($data['lead_phone']) ? \App\Support\Phone::normalise($data['lead_phone']) : null)
+                        : ($booking->meta['lead_phone'] ?? null),
                     // Who booked it, when that's someone other than the passenger.
                     'booked_by' => $leadName !== '' && strcasecmp($leadName, (string) ($data['customer_name'] ?? '')) !== 0
                         ? ($data['customer_name'] ?? null)
@@ -770,6 +773,8 @@ class BookingService
                 // The passenger's own number (booked for someone else): this booking's
                 // contact for the driver and masking, never written onto the booker.
                 'contact_override' => $this->contactForBooking,
+                // The passenger's OWN mobile (driver/masking on the day), separate from the booker.
+                'lead_phone' => filled($data['lead_phone'] ?? null) ? \App\Support\Phone::normalise($data['lead_phone']) : null,
                 'booked_by' => $lead ? $customer->name : null,
                 // Same vehicle × N (e.g. 2 V-Class for 10 people); price is for all of them.
                 'vehicle_count' => ($vc = (int) ($data['vehicle_count'] ?? 1)) > 1 ? min($vc, 5) : null,

@@ -1,5 +1,8 @@
 # 60-second follow-up call script
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 **Who it's for:** a PA or EA, an office manager, or a travel or facilities manager
 who has had at least email 1 from us. **The purpose isn't to sell on the phone.**
 The aim is to get one of three outcomes: a 10-minute call in the diary, permission

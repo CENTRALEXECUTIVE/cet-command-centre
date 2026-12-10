@@ -4325,7 +4325,7 @@ class Booking extends Model
     {
         $parties = [[
             'name' => $this->displayCustomerName(),
-            'phone' => $this->customerContactNumber(),
+            'phone' => $this->leadContactNumber(),
             'stop' => null, // the lead pickup (pickup_address)
         ]];
 
@@ -4491,10 +4491,31 @@ class Booking extends Model
     {
         $parties = $this->pickupParties();
         if (count($parties) <= 1) {
-            return $this->customerContactNumber();
+            return $this->leadContactNumber();
         }
 
-        return $parties[$this->activePickupIndex()]['phone'] ?? $this->customerContactNumber();
+        return $parties[$this->activePickupIndex()]['phone'] ?? $this->leadContactNumber();
+    }
+
+    /**
+     * The lead PASSENGER's own mobile, when the office (or the website's "booking for
+     * someone else") gave one (directors, 10 Dec 2026: Usha booked for Sai). Admin-only.
+     */
+    public function leadPhone(): ?string
+    {
+        $p = trim((string) ($this->meta['lead_phone'] ?? ''));
+
+        return $p !== '' ? $p : null;
+    }
+
+    /**
+     * Who the DRIVER is connected to on the day (masking): the lead passenger's own
+     * mobile when we have one, else the booking's contact. Confirmations, invoices and
+     * payment links still go to the booker (customerContactNumber).
+     */
+    public function leadContactNumber(): ?string
+    {
+        return $this->leadPhone() ?: $this->customerContactNumber();
     }
 
     /** True once every pickup party is aboard (lead + each via-stop pickup). */

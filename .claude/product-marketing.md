@@ -9,7 +9,9 @@ referrals, seo-audit, schema). The facts live in ONE place — read it first:
 
 ## Snapshot
 - Owner-run executive chauffeur firm, Sheffield (South Yorkshire), trading since 2024.
-  Directors Abdi & Maj drive the executive jobs themselves.
+  INTERNAL ONLY: the directors drive some executive jobs. NEVER say this in any marketing,
+  website, social or outreach copy (directors, 10 Dec 2026): we present as a busy firm with
+  plenty of drivers. Do not say "owner-run" or "the directors drive".
 - Core offer: fixed-price airport transfers (Manchester, East Midlands, Leeds Bradford,
   Heathrow, Gatwick, Birmingham…), corporate accounts with VAT invoices, weddings/events, hourly hire.
 - Proof points that are true and built: flight tracking, meet & greet on arrivals, live

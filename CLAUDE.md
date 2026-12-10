@@ -491,6 +491,11 @@ WRITE only when a super admin switches on **"Claude can make bookings"** (made a
 `POST reports/claude/bookings/{ref}/use-credit`. Writes never email/text/WhatsApp a customer and
 every write raises a `claude_action` alert to the directors. Only book when the director says so.
 
+## Never say the directors drive (10 Dec 2026)
+
+In ALL public copy (website, social, outreach, sales kit, replies): never say "the directors drive",
+"owner-run" or anything that makes the firm sound small. We present as a busy firm with plenty of drivers.
+
 ## Outreach / business emails — the directors' house style (Nov 2026)
 
 **Every prospecting or business email follows

@@ -1,5 +1,8 @@
 # Cold email rules v2 (Nov 2026) — SUPERSEDED: see house-email-style.md (directors rejected this approach)
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 Why v2: the first drafts read as promotional. They opened with who we are, listed
 services, and used vendor words. These rules come from the `cold-email` and
 `copy-editing` skills (`.claude/skills/`), applied to CET. Facts only from

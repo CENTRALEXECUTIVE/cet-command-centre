@@ -824,7 +824,7 @@ class BookingController extends Controller
 
         $before = $this->bookingFormValues($out);
         $retData = $ret ? $this->bookingFormValues($ret) : $outData;
-        foreach (['customer_name', 'lead_name', 'customer_phone', 'customer_email', 'payment_method',
+        foreach (['customer_name', 'lead_name', 'lead_phone', 'customer_phone', 'customer_email', 'payment_method',
             'corporate_account_id', 'cost_code', 'corporate_reference', 'vat_invoice', 'vat_company', 'vat_number',
             'vat_address', 'child_seats', 'booster_seats', 'infant_seats', 'special_requests', 'driver_notes',
             'wheelchair', 'ribbon', 'booking_source', 'heard_about'] as $k) {
@@ -889,6 +889,7 @@ class BookingController extends Controller
         return [
             'customer_name' => $forSomeoneElse ? $booker : $passenger,
             'lead_name' => $forSomeoneElse ? $passenger : '',
+            'lead_phone' => $m['lead_phone'] ?? '',
             'customer_phone' => $b->customerContactNumber(),
             'customer_email' => $b->customer?->email,
             'journey_type' => $b->journey_type === 'hourly' ? 'hourly' : 'one_way',

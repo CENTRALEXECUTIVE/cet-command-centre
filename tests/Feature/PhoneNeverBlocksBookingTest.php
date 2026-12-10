@@ -76,4 +76,14 @@ class PhoneNeverBlocksBookingTest extends TestCase
             ->assertSessionDoesntHaveErrors();
         $this->assertSame(1, Booking::where('is_return_leg', false)->count());
     }
+
+    public function test_website_passenger_mobile_is_kept_on_the_booking(): void
+    {
+        $this->seed(VehicleTypeSeeder::class);
+        $this->post(route('widget.book.store'), $this->base(['customer_phone' => '07700900123', 'booking_for_other' => 1,
+            'lead_passenger_first_name' => 'Sai', 'lead_passenger_surname' => 'Gadhia', 'lead_passenger_name' => 'Sai Gadhia',
+            'lead_passenger_phone' => '07700900456']))->assertSessionDoesntHaveErrors();
+        $b = Booking::where('is_return_leg', false)->latest('id')->first();
+        $this->assertSame('+447700900456', $b->leadPhone());
+    }
 }

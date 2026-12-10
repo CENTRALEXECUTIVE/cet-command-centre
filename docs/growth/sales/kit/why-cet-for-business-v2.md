@@ -1,5 +1,8 @@
 # Why CET for business (v2, one page)
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 *Tightened version of `../why-cet-for-business.md`. It's written to paste straight
 into a plain-text email (no tables, no images) or to print on one side of A4.
 Remove anything still marked [CONFIRM] before it goes out, or confirm it first.

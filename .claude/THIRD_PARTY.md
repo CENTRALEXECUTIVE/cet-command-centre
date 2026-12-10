@@ -25,3 +25,5 @@ Source: https://github.com/wshobson/agents (MIT License, Copyright (c) Seth Hobs
 Source: https://github.com/blader/humanizer (MIT License, Copyright (c) 2025 Siqi Chen). Text-only skill:
 rewrites AI-sounding writing (contrasts, triads, dashes, inflated claims) without changing facts. Use on
 outreach emails, replies, social captions and website copy. House style rules still win.
+
+- `.claude/skills/marketing-council/` from https://github.com/coreyhaines31/marketingskills (MIT License, Copyright (c) 2025 Corey Haines). Added 10 Dec 2026.

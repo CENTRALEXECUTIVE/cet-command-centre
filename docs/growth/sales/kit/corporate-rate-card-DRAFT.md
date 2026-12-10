@@ -1,5 +1,8 @@
 # Corporate rate card: DRAFT, directors only
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 **Status: DRAFT. Not to be sent to any client until Abdi and Maj have filled in
 every `[CONFIRM]` and signed it off.** Part 1 is the directors' worksheet. Part 2
 is the client version: copy that into an email or PDF once it's complete. Never

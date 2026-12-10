@@ -94,6 +94,7 @@ class UpdateBookingRequest extends FormRequest
 
             // Same extra fields as the New booking form, now that Edit uses it (20 Nov 2026).
             'lead_name' => ['nullable', 'string', 'max:120'],
+            'lead_phone' => ['nullable', 'string', 'max:32'],
             'journey_type' => ['nullable', Rule::in(['one_way', 'return', 'hourly'])],
             // Edit covers the whole trip (28 Nov 2026): the Return step's fields.
             'return_pickup_at' => ['nullable', 'required_if:journey_type,return', 'date', 'after:pickup_at'],

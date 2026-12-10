@@ -79,7 +79,9 @@
                         <div style="margin-top:8px">
                             <label for="lead_name" style="font-weight:600">Passenger name <span class="muted" style="font-weight:400">— if booking for someone else</span></label>
                             <input id="lead_name" name="lead_name" autocomplete="off" value="{{ old('lead_name', $pf['lead_name'] ?? '') }}" placeholder="e.g. Erik Toth (Nicola books, Erik travels)">
-                            <div class="hint">The name above is who books &amp; pays (their email/phone get the confirmation and invoice). The passenger's name goes on the job, the name board and the driver's sheet.</div>
+                            <label for="lead_phone" style="font-weight:600;margin-top:8px;display:block">Passenger's mobile <span class="muted" style="font-weight:400">— optional</span></label>
+                            <input id="lead_phone" name="lead_phone" type="tel" inputmode="tel" autocomplete="off" value="{{ old('lead_phone', $pf['lead_phone'] ?? '') }}" placeholder="e.g. 07700 900123">
+                            <div class="hint">The name above is who books &amp; pays (their email/phone get the confirmation and invoice). The passenger's name goes on the job, the name board and the driver's sheet. The passenger's mobile is who the driver's masked line connects to on the day.</div>
                         </div>
                     </div>
                     <div class="field">

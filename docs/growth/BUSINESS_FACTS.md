@@ -64,7 +64,7 @@ specific car model/colour in ads.
   **PO / cost-centre / matter reference** on its invoice line (per booking, not one
   header PO). **Account terms: 30 days**, or the client pays by card at booking
   if they prefer (some clients want to settle straight away).
-- **Directors drive the executive jobs** — a small, accountable, owner-run firm.
+- ~~Directors drive the executive jobs~~ — **NOT for any public copy** (directors, 10 Dec 2026: sound busy, plenty of drivers). Internal fact only.
 - **24/7** — bookings taken and the phone answered around the clock.
 
 ## Example prices (executive saloon, fixed; from the price matrix)

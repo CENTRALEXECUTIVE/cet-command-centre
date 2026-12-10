@@ -1,5 +1,8 @@
 # Follow-up sequence (corporate, Track A)
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 Drafts only. **Maj or Abdi sends every message**, from their own mailbox, in plain
 text. The person who sent email 1 sends all of the follow-ups.
 

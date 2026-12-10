@@ -1,5 +1,8 @@
 # CET house email style (approved by the directors, updated 3 Nov 2026)
 
+> **Rule (directors, 10 Dec 2026): never say "the directors drive", "owner-run" or anything that sounds small. We present as a busy firm with plenty of drivers. Any line below that says otherwise is out of date: drop it.**
+
+
 **This is the standard for every outreach and business email.** The two emails
 below (SCS, Rolls-Royce and Sheffield DocFest) are the directors' chosen examples and replace the
 earlier approved emails. Copy their tone, length and shape exactly.

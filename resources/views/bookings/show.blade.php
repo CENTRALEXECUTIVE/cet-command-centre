@@ -1577,6 +1577,10 @@
             <h2>Service &amp; Payment</h2>
             <table>
                 <tr><th>Customer</th><td>@if($booking->customer && auth()->user()->isAdmin())<a href="{{ route('customers.show', $booking->customer) }}">{{ $booking->displayCustomerName() }}</a>@include('customers._facts', ['customer' => $booking->customer, 'margin' => '6px 0 0'])@else{{ $booking->displayCustomerName() }}@endif</td></tr>
+                @if(auth()->user()->isAdmin() && $booking->leadPhone())<tr><th>Passenger mobile</th><td>{{ $booking->leadPhone() }}
+                    <a href="tel:{{ $booking->leadPhone() }}" class="btn btn-light" style="padding:3px 10px;font-size:12px;margin-left:8px">📞 Call</a>
+                    @if(\App\Support\Phone::wa($booking->leadPhone()))<a href="https://wa.me/{{ \App\Support\Phone::wa($booking->leadPhone()) }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:3px 10px;font-size:12px">💬 WhatsApp</a>@endif
+                    <div class="hint" style="margin:4px 0 0">The driver's masked line connects to this number on the day.</div></td></tr>@endif
                 @if($booking->displayContact())<tr><th>Contact</th><td>{{ $booking->displayContact() }}
                     @if(auth()->user()->isAdmin())
                         <form method="POST" action="{{ route('bookings.office-call', $booking) }}" style="display:inline;margin-left:8px">@csrf
