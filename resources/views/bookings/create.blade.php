@@ -246,7 +246,15 @@
                     $selVeh = old('vehicle_type_id', $pf['vehicle_type_id'] ?? $quote?->vehicle_type_id ?? $customer?->preferred_vehicle_type_id);
                 @endphp
                 <div class="field">
-                    <label for="vehicle_type_id">Vehicle type <span class="req">*</span> <span id="quote-note" class="muted" style="font-weight:400"></span></label>
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                        <label for="vehicle_type_id" style="margin:0">Vehicle type <span class="req">*</span> <span id="quote-note" class="muted" style="font-weight:400"></span></label>
+                        {{-- View-only VAT toggle (directors, 10 Dec 2026): flips the prices shown on the
+                             cards between ex and inc VAT. It never changes the price that's saved. --}}
+                        <div class="vat-view" role="group" aria-label="Show prices" style="display:inline-flex;border:1px solid var(--line,#ddd);border-radius:999px;overflow:hidden;font-size:12px;font-weight:700">
+                            <button type="button" data-vat-view="ex" style="border:0;padding:5px 12px;cursor:pointer">Ex VAT</button>
+                            <button type="button" data-vat-view="inc" style="border:0;padding:5px 12px;cursor:pointer">Inc VAT</button>
+                        </div>
+                    </div>
                     {{-- The submitted value + the JS source of capacities. Visually hidden —
                          the picture cards below drive it (like the customer booking page). --}}
                     <select id="vehicle_type_id" name="vehicle_type_id" required class="veh-select-hidden" tabindex="-1" aria-hidden="true">
@@ -1598,6 +1606,7 @@
                     applyFit();
                     applyLive();
                     nudge();
+                    if (window.cetVatView) window.cetVatView();
                     showBreakdown();
                 }
 
@@ -1742,6 +1751,50 @@
         })();
     </script>
     @endverbatim
+
+    <script>
+    // View-only "Ex VAT / Inc VAT" toggle for the vehicle prices (and the total bar).
+    (function () {
+        var KEY = 'cet_vat_view';
+        var rate = parseFloat((document.getElementById('total-vat') || {}).getAttribute ? document.getElementById('total-vat').getAttribute('data-vat-rate') : '') || 0.20;
+        var mode = 'ex';
+        try { mode = localStorage.getItem(KEY) || 'ex'; } catch (e) {}
+        function money(v) { return '£' + Number(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        window.cetVatView = function () {
+            document.querySelectorAll('[data-vat-view]').forEach(function (b) {
+                var on = b.getAttribute('data-vat-view') === mode;
+                b.style.background = on ? '#111' : 'transparent'; b.style.color = on ? '#FBBA2A' : 'inherit';
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            document.querySelectorAll('.veh-card').forEach(function (card) {
+                var amt = card.querySelector && card.querySelector('[data-price]');
+                if (!amt || amt.classList.contains('poa')) return;
+                var p = parseFloat(card.dataset.price);
+                if (isNaN(p)) return;
+                amt.innerHTML = mode === 'inc'
+                    ? money(Math.round(p * (1 + rate) * 100) / 100) + '<span style="display:block;font-size:11px;font-weight:600;opacity:.65">inc VAT</span>'
+                    : money(p);
+            });
+            var basis = document.getElementById('total-vat-view');
+            var price = parseFloat((document.getElementById('quoted_price') || {}).value);
+            var bar = document.getElementById('total-amount');
+            if (bar) {
+                if (!basis) { basis = document.createElement('div'); basis.id = 'total-vat-view'; basis.style.cssText = 'font-size:13px;font-weight:600;opacity:.8;margin-top:2px'; bar.parentNode.insertBefore(basis, bar.nextSibling); }
+                basis.textContent = (mode === 'inc' && !isNaN(price) && price > 0) ? 'Inc VAT: ' + money(Math.round(price * (1 + rate) * 100) / 100) : '';
+            }
+        };
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest && e.target.closest('[data-vat-view]');
+            if (!b) return;
+            mode = b.getAttribute('data-vat-view');
+            try { localStorage.setItem(KEY, mode); } catch (x) {}
+            window.cetVatView();
+        });
+        var q = document.getElementById('quoted_price');
+        if (q) { q.addEventListener('input', function () { window.cetVatView(); }); q.addEventListener('change', function () { window.cetVatView(); }); }
+        window.cetVatView();
+    })();
+    </script>
 
     {{-- Existing-customer lookup: as the office types a name, matching returning
          customers drop down; picking one fills name, phone and email so a repeat

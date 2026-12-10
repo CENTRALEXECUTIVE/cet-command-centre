@@ -14,6 +14,24 @@
     @if(session('status'))<div class="alert alert-success">{{ session('status') }}</div>@endif
     @if($errors->any())<div class="card" style="border-left:4px solid #b32020;background:rgba(179,32,32,.08)"><ul style="margin:0">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>@endif
 
+    {{-- The rules that live in the pricing code, not in this list (directors, 10 Dec 2026:
+         "everything I need in there" so Maj can check it all in one place). Read-only. --}}
+    <details class="card" style="margin-bottom:14px">
+        <summary style="cursor:pointer;font-weight:700">📋 Special pricing rules (set in the pricing code, not editable here)</summary>
+        <ul style="margin:10px 0 0;padding-left:18px;line-height:1.6">
+            <li><strong>S36 Penistone / Stocksbridge / Deepcar</strong>: Sheffield fares, <strong>+£30 to Heathrow</strong> only (Executive £320).</li>
+            <li><strong>S25 / S26 Dinnington, Anston, Kiveton, Aston</strong>: Sheffield fares, Manchester Airport only: Executive £125 (+£20), Estate +£20, Minibus £165, XL £180, V-Class £190 (+£25).</li>
+            <li><strong>Deep Doncaster DN6–DN9, DN12</strong> (Hatfield, Thorne, Askern, Conisbrough): every Doncaster fare <strong>+£10</strong>.</li>
+            <li><strong>Deep Rotherham S62–S66, Deep Barnsley S71, S72, S75, and S20</strong>: their base town's fares, except Liverpool Airport Executive £175 (Sheffield / Rotherham / Barnsley £170).</li>
+            <li><strong>Chesterfield</strong> uses Sheffield's fares. <strong>Doncaster</strong> is DN1–DN12 only (Grimsby, Scunthorpe, Goole are out of area).</li>
+            <li><strong>All of London</strong> (E, EC, N, NW, SE, SW, W, WC, BR, CR, EN, HA, IG, SM, UB; TW/KT/DA/RM when the address says London): Central London fare, e.g. Executive £320, V-Class £470 from Sheffield.</li>
+            <li><strong>Worksop, Mansfield, Matlock / Bakewell</strong>: no fixed fares, priced by the mile.</li>
+            <li><strong>Anywhere not in a zone</strong>: priced by the mile, plus drag only when both ends are far from home; 40+ miles of drag = a quote request, the office prices it.</li>
+            <li><strong>Airport collections</strong>: +£10 meet &amp; greet. <strong>Holiday dates</strong> (Christmas, New Year, Halloween) carry a surcharge, see Settings → Time pricing.</li>
+        </ul>
+        <p class="hint" style="margin:10px 0 0">To change one of these, ask Claude. Zones and fares in the lists on this page and on <a href="{{ route('pricing.index') }}">Fixed prices</a> you can edit yourself; they take effect straight away.</p>
+    </details>
+
     {{-- Add a zone --}}
     <div class="card">
         <h2 style="margin:0 0 10px">Add a zone</h2>
