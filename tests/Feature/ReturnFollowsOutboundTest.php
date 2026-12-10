@@ -110,4 +110,21 @@ class ReturnFollowsOutboundTest extends TestCase
         $this->assertSame(2, (int) $ret->meta['suitcases']);
         $this->assertSame('Manchester Airport T2', $ret->destination_address);
     }
+
+    public function test_confirmation_for_a_return_on_a_finished_job_shows_only_the_return(): void
+    {
+        $out = $this->outbound(['quoted_price' => 105, 'final_price' => 105, 'payment_status' => 'paid']);
+        $ret = Booking::factory()->create([
+            'vehicle_type_id' => $out->vehicle_type_id, 'customer_id' => $out->customer_id, 'status' => BookingStatus::Pending,
+            'pickup_at' => now()->addDays(4)->setTime(18, 35), 'quoted_price' => 115, 'is_return_leg' => true,
+            'linked_booking_id' => $out->id, 'journey_type' => 'return',
+            'pickup_address' => 'Bessemer Park, Sheffield S9 1DZ', 'destination_address' => 'Manchester Airport T2',
+        ]);
+        $out->forceFill(['linked_booking_id' => $ret->id, 'journey_type' => 'return'])->save();
+
+        $html = (new \App\Mail\BookingConfirmationMail($ret->fresh(), paid: false, payUrl: 'https://pay.example/x'))->render();
+        $this->assertStringNotContainsString('Outbound journey', $html);
+        $this->assertStringNotContainsString($out->pickup_at->format('D d M'), $html);
+        $this->assertStringContainsString('115', $html);
+    }
 }

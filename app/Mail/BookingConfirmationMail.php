@@ -64,6 +64,12 @@ class BookingConfirmationMail extends Mailable
         // even though this confirmation shows just this leg's fare — so pass the trip
         // total to explain the button ("covers your full return trip — £220").
         $group = $this->previewLegs ?? $this->booking->tripBookings();
+        // A journey that's already FINISHED never appears in a new confirmation
+        // (directors, 10 Dec 2026: a return added to a completed job is confirmed on
+        // its own — the customer gets just the return's details and price).
+        if (! $this->previewLegs && $this->booking->status !== \App\Enums\BookingStatus::Complete) {
+            $group = $group->reject(fn ($b) => ! $b->is($this->booking) && $b->status === \App\Enums\BookingStatus::Complete)->values();
+        }
         $tripPayTotal = null;
         if (! $this->paid && $this->payUrl && $group->count() > 1) {
             $outstanding = round($group->sum(fn ($b) => (float) ($b->transactionsAmountDue() ?? $b->amountPayable() ?? 0)), 2);
