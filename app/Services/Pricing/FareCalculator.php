@@ -111,7 +111,8 @@ class FareCalculator
         }
 
         // Ribbons: price by vehicle class (minibus vs car), like ETO.
-        if ($flag('ribbons')) {
+        // No ribbons on the Rolls-Royce (directors, 10 Dec 2026).
+        if ($flag('ribbons') && ! str_contains((string) $vehicleType->slug, 'rolls')) {
             $isMinibus = str_starts_with((string) $vehicleType->slug, 'minibus') || $vehicleType->slug === 'v-class';
             $unit = (float) ($isMinibus ? ($rates['ribbons_minibus'] ?? 0) : ($rates['ribbons_car'] ?? 0));
             if ($unit > 0) {

@@ -1006,7 +1006,7 @@
                                 </div>
                                 <p class="cet-foot" style="text-align:left;margin:8px 0 2px">Up to 2 seats in total (any mix).</p>
                             </div>
-                            <label class="cet-check cet-check-sm">
+                            <label class="cet-check cet-check-sm" id="b-ribbons-wrap">
                                 <input type="checkbox" id="b-ribbons" name="ribbons" value="1" data-extra="{{ (float) ($sc['ribbons_car'] ?? 0) }}">
                                 <span>Wedding ribbons</span>
                                 {{-- Priced by vehicle class (car vs minibus/V Class), per leg, on the server. --}}
@@ -1022,6 +1022,11 @@
                                         var slug = card ? String(card.getAttribute('data-slug') || '') : '';
                                         var big = slug.indexOf('minibus') === 0 || slug === 'v-class';
                                         px.textContent = '+£' + (big ? px.getAttribute('data-big') : px.getAttribute('data-car'));
+                                        // No ribbons on the Rolls-Royce (directors, 10 Dec 2026).
+                                        var wrap = document.getElementById('b-ribbons-wrap'), rb = document.getElementById('b-ribbons');
+                                        var rolls = slug.indexOf('rolls') !== -1;
+                                        if (wrap) wrap.hidden = rolls;
+                                        if (rolls && rb && rb.checked) { rb.checked = false; rb.dispatchEvent(new Event('change', {bubbles:true})); }
                                     }
                                     document.addEventListener('change', function (e) { if (e.target && e.target.name === 'vehicle_type_id') sync(); }, true);
                                     document.addEventListener('click', function () { setTimeout(sync, 0); });
