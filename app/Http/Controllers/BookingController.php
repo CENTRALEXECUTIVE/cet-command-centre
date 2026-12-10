@@ -738,9 +738,11 @@ class BookingController extends Controller
                     'return_suitcases' => $values['suitcases'],
                     'return_hand_luggage' => $values['hand_luggage'],
                     'return_via_stops' => [''],
-                    // The outbound keeps its own price; the return is priced on its own.
+                    // The outbound keeps its own price; the return is priced on its own and the
+                    // trip total on the form = outbound + return (kept in step by the form).
                     'leg_price_out' => $values['quoted_price'],
                     'leg_price_return' => '',
+                    'keep_out_price' => $values['quoted_price'],
                 ]);
             }
             // "Review & apply" on a customer's own edit (4 Dec 2026): their changes go

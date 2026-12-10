@@ -598,6 +598,9 @@
                         {{-- Per-leg fares from the live quote, so a return stores its own price on each leg. --}}
                         <input type="hidden" id="leg_price_out" name="leg_price_out" value="{{ old('leg_price_out') }}">
                         <input type="hidden" id="leg_price_return" name="leg_price_return" value="{{ old('leg_price_return') }}">
+                        {{-- Adding a return to an existing job: that job's own price is locked; the
+                             trip total = it + the return price (directors, 10 Dec 2026). --}}
+                        <input type="hidden" id="keep_out_price" value="{{ old('keep_out_price') }}">
                         <div id="price-nudge" class="price-nudge" hidden></div>
                         @error('quoted_price') <div class="error">{{ $message }}</div> @enderror
                     </div>
@@ -1400,6 +1403,8 @@
                 function returnLegs() {
                     if (!isReturnTrip()) return null;
                     var o = legAmount(optFor(vehSel.value), 'Outbound leg');
+                    var keepO = parseFloat((document.getElementById('keep_out_price') || {}).value);
+                    if (!isNaN(keepO)) o = keepO; // the existing job's own price, never re-quoted
                     var r = retPriceEl ? parseFloat(retPriceEl.value) : NaN;
                     if (isNaN(r)) r = liveReturn();
                     return (o != null && r != null) ? [o, r] : null;
@@ -1411,6 +1416,16 @@
                 }
                 function setLegPrices(opt) {
                     if (!legOutEl || !legRetEl) return;
+                    var keepOut = parseFloat((document.getElementById('keep_out_price') || {}).value);
+                    if (!isNaN(keepOut) && isReturnTrip()) {
+                        // The existing job keeps its price; the total follows the return price.
+                        var rp = retPriceEl ? parseFloat(retPriceEl.value) : NaN;
+                        if (isNaN(rp)) rp = liveReturn();
+                        legOutEl.value = keepOut.toFixed(2);
+                        legRetEl.value = rp == null || isNaN(rp) ? '' : Number(rp).toFixed(2);
+                        if (priceEl && rp != null && !isNaN(rp)) priceEl.value = (keepOut + Number(rp)).toFixed(2);
+                        return;
+                    }
                     var legs = returnLegs();
                     if (legs) { legOutEl.value = legs[0].toFixed(2); legRetEl.value = legs[1].toFixed(2); return; }
                     var o = legAmount(opt, 'Outbound leg'), r = legAmount(opt, 'Return leg');

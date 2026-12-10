@@ -88,6 +88,7 @@ class ReturnFollowsOutboundTest extends TestCase
         $page->assertSee('Manchester Airport T2');
 
         $page->assertSee('Bessemer Park, Sheffield S9 1DZ');
+        $page->assertSee('id="keep_out_price" value="105.00"', false);
 
         $post = [
             'customer_name' => $out->customer->name, 'customer_phone' => '07700900123', 'customer_email' => 'k@example.com',
