@@ -17,6 +17,7 @@ class GeocodingService
     /** @return array{0: float, 1: float}|null */
     public function coords(?string $address): ?array
     {
+        $address = \App\Support\What3Words::strip($address);
         $key = Setting::mapsKey();
         if (blank($address) || Str::lower(trim($address)) === 'unknown' || ! $key) {
             return null;
@@ -54,6 +55,7 @@ class GeocodingService
      */
     public function postcode(?string $address): ?string
     {
+        $address = \App\Support\What3Words::strip($address);
         $key = Setting::mapsKey();
         if (blank($address) || ! $key) {
             return null;

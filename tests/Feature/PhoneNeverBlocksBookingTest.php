@@ -86,4 +86,14 @@ class PhoneNeverBlocksBookingTest extends TestCase
         $b = Booking::where('is_return_leg', false)->latest('id')->first();
         $this->assertSame('+447700900456', $b->leadPhone());
     }
+
+    public function test_exact_address_detail_goes_on_the_front_of_the_address(): void
+    {
+        $this->seed(VehicleTypeSeeder::class);
+        $this->post(route('widget.book.store'), $this->base(['customer_phone' => '07700900123',
+            'pickup_address' => 'Long Lane, Sheffield S6 9ZZ, UK', 'pickup_postcode' => 'S6 9ZZ', 'pickup_detail' => 'Rose Cottage']))
+            ->assertSessionDoesntHaveErrors();
+        $b = Booking::where('is_return_leg', false)->latest('id')->first();
+        $this->assertSame('Rose Cottage, Long Lane, Sheffield S6 9ZZ, UK', $b->pickup_address);
+    }
 }

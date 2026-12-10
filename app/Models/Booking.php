@@ -513,7 +513,7 @@ class Booking extends Model
         }
         $addr = $which === 'dropoff' ? $this->displayDropoffAddress() : $this->displayPickupAddress();
 
-        return 'https://waze.com/ul?q='.rawurlencode((string) $addr).'&navigate=yes';
+        return 'https://waze.com/ul?q='.rawurlencode(\App\Support\What3Words::strip((string) $addr)).'&navigate=yes';
     }
 
     public function mapsUrl(string $which = 'pickup'): string
@@ -521,9 +521,15 @@ class Booking extends Model
         $coords = $which === 'dropoff' ? $this->dropoffCoords() : $this->pickupCoords();
         $dest = $coords
             ? $coords[0].','.$coords[1]
-            : (string) ($which === 'dropoff' ? $this->displayDropoffAddress() : $this->displayPickupAddress());
+            : \App\Support\What3Words::strip((string) ($which === 'dropoff' ? $this->displayDropoffAddress() : $this->displayPickupAddress()));
 
         return 'https://www.google.com/maps/dir/?api=1&destination='.rawurlencode($dest);
+    }
+
+    /** Free what3words link for the pickup / drop-off, when the customer gave one. */
+    public function what3wordsUrl(string $which = 'pickup'): ?string
+    {
+        return \App\Support\What3Words::url($which === 'dropoff' ? $this->displayDropoffAddress() : $this->displayPickupAddress());
     }
 
     /* ---- Timeline audit: how far each stamp was, and the set-off ETA -------- */

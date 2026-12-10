@@ -289,6 +289,10 @@
         <button type="button" class="btn btn-ghost js-copy-addr" data-addr="{{ $booking->driverAddress('pickup') }}"
                 style="white-space:nowrap">📋 Copy</button>
     </div>
+    @if($w3w = $booking->what3wordsUrl('pickup'))
+        <a class="btn btn-ghost" style="display:block;text-align:center;margin:0 0 8px;border-color:#e11f26;color:#e11f26"
+           href="{{ $w3w }}" target="_blank" rel="noopener">📍 Exact pickup spot (what3words)</a>
+    @endif
     @foreach($viaStops as $i => $stop)
         <div style="display:flex;gap:8px;align-items:stretch;margin-bottom:6px">
             <a class="btn btn-ghost" style="flex:1;text-align:center;{{ $i < $stopsReached ? 'opacity:.55' : '' }}"
@@ -306,6 +310,10 @@
             <button type="button" class="btn btn-ghost js-copy-addr" data-addr="{{ $booking->driverAddress('dropoff') }}"
                     style="white-space:nowrap">📋 Copy</button>
         </div>
+        @if($w3wD = $booking->what3wordsUrl('dropoff'))
+            <a class="btn btn-ghost" style="display:block;text-align:center;margin:0 0 6px;border-color:#e11f26;color:#e11f26"
+               href="{{ $w3wD }}" target="_blank" rel="noopener">📍 Exact drop-off spot (what3words)</a>
+        @endif
     @endif
     <div class="hint" style="font-size:12px">
         Prefer another app?

@@ -1542,7 +1542,7 @@
             <h2>Journey</h2>
             <table>
                 <tr><th>Pickup</th><td>{{ $booking->pickup_at->format('D d M Y, H:i') }}</td></tr>
-                <tr><th>From</th><td>{{ $booking->displayPickupAddress() }}</td></tr>
+                <tr><th>From</th><td>{{ $booking->displayPickupAddress() }}@if($booking->what3wordsUrl('pickup')) <a href="{{ $booking->what3wordsUrl('pickup') }}" target="_blank" rel="noopener" style="white-space:nowrap">📍 what3words</a>@endif</td></tr>
                 @foreach($booking->viaStops() as $i => $stop)
                     <tr><th>Via {{ $i + 1 }}</th><td>
                         🔀 {{ $stop }}
@@ -1554,7 +1554,7 @@
                         @endif
                     </td></tr>
                 @endforeach
-                <tr><th>To</th><td>{{ $booking->displayDropoffAddress() }}</td></tr>
+                <tr><th>To</th><td>{{ $booking->displayDropoffAddress() }}@if($booking->what3wordsUrl('dropoff')) <a href="{{ $booking->what3wordsUrl('dropoff') }}" target="_blank" rel="noopener" style="white-space:nowrap">📍 what3words</a>@endif</td></tr>
                 @if($booking->airport)<tr><th>Airport</th><td>{{ $booking->airport->code }} — {{ $booking->airport->name }}</td></tr>@endif
                 @if($booking->displayFlightNumber())
                     @php $flightIsArrival = \App\Support\AirportMatcher::isAirport($booking->pickup_address); @endphp

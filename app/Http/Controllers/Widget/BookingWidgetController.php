@@ -483,6 +483,8 @@ class BookingWidgetController extends Controller
             'lead_passenger_surname' => ['nullable', 'string', 'max:60', 'required_with:lead_passenger_first_name'],
             'journey_type' => ['nullable', Rule::in(['one_way', 'return', 'hourly'])],
             'pickup_address' => ['required', 'string', 'max:500'],
+            'pickup_detail' => ['nullable', 'string', 'max:200'],
+            'destination_detail' => ['nullable', 'string', 'max:200'],
             'pickup_postcode' => ['nullable', 'string', 'max:12'],
             'destination_address' => ['required_unless:journey_type,hourly', 'nullable', 'string', 'max:500'],
             'destination_postcode' => ['nullable', 'string', 'max:12'],
@@ -568,6 +570,21 @@ class BookingWidgetController extends Controller
             'vehicle_type_id' => 'vehicle', 'flight_landing_at' => 'flight landing time',
             'customer_surname.required_with' => 'Please enter your surname.',
             'lead_passenger_surname.required_with' => 'Please enter the passenger’s surname.']);
+
+        // Exact pickup / drop-off point (house name, farm, directions) goes on the FRONT of
+        // the address, and follows onto the return leg's matching end (10 Dec 2026).
+        foreach (['pickup' => ['pickup_address', 'return_destination_address'], 'destination' => ['destination_address', 'return_pickup_address']] as $end => [$field, $retField]) {
+            $detail = trim((string) ($data[$end.'_detail'] ?? ''));
+            $addr = trim((string) ($data[$field] ?? ''));
+            if ($detail === '' || $addr === '' || stripos($addr, $detail) !== false) {
+                continue;
+            }
+            $full = rtrim($detail, ', ').', '.$addr;
+            if (trim((string) ($data[$retField] ?? '')) === $addr) {
+                $data[$retField] = $full;
+            }
+            $data[$field] = $full;
+        }
 
         $journeyType = $data['journey_type'] ?? 'one_way';
         $isHourly = $journeyType === 'hourly';

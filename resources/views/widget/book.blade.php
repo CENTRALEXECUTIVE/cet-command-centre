@@ -904,6 +904,56 @@
                                 <input id="b-biz-po" name="po_number" autocomplete="off" disabled placeholder="If your company needs one on the invoice"></div>
                         </div>
 
+                        {{-- Exact pickup / drop-off point (directors, 10 Dec 2026): a postcode or a road
+                             without a number (farms, new builds) doesn't tell the driver which door.
+                             Shown only when the chosen address has no house number; added to the front
+                             of the address so the driver sheet, calendar and email all carry it.
+                             Never affects the price (that stays on the postcode). --}}
+                        <div id="b-exact-section" hidden>
+                            <div class="cet-mini-title">📍 Exact address <span class="opt">(optional)</span></div>
+                            <div class="cet-field" id="b-pickup-detail-field" hidden>
+                                <label for="b-pickup-detail">Pickup: <span id="b-pickup-detail-for" style="font-weight:500"></span></label>
+                                <textarea id="b-pickup-detail" name="pickup_detail" maxlength="200" rows="1" autocomplete="off" placeholder="House name or number" data-autogrow style="resize:none;overflow:hidden;min-height:46px;line-height:1.4"></textarea>
+                                <div class="cet-hint" style="font-size:12px;color:var(--muted);margin-top:4px">Add any directions too, e.g. “Rose Cottage, second gate on the left”, or paste your <strong>what3words</strong> (///three.word.address).</div>
+                            </div>
+                            <div class="cet-field" id="b-dropoff-detail-field" hidden>
+                                <label for="b-dropoff-detail">Drop-off: <span id="b-dropoff-detail-for" style="font-weight:500"></span></label>
+                                <textarea id="b-dropoff-detail" name="destination_detail" maxlength="200" rows="1" autocomplete="off" placeholder="House name or number" data-autogrow style="resize:none;overflow:hidden;min-height:46px;line-height:1.4"></textarea>
+                            </div>
+                        </div>
+                        <script>
+                        (function () {
+                            function vague(a) {
+                                a = String(a || '').trim();
+                                if (!a) return false;
+                                if (/airport|terminal|railway station|\(LHR\)|\(MAN\)/i.test(a)) return false; // the driver meets them inside
+                                return !/^\s*(flat|apt|apartment|unit|suite)?\s*\d/i.test(a);           // no house number up front
+                            }
+                            function sync() {
+                                var sec = document.getElementById('b-exact-section'); if (!sec) return;
+                                var any = false;
+                                [['b-pickup', 'b-pickup-detail'], ['b-dropoff', 'b-dropoff-detail']].forEach(function (p) {
+                                    var src = document.getElementById(p[0]), fld = document.getElementById(p[1] + '-field'), lab = document.getElementById(p[1] + '-for');
+                                    if (!src || !fld) return;
+                                    var show = vague(src.value);
+                                    fld.hidden = !show; if (lab) lab.textContent = src.value;
+                                    if (!show) { var i = document.getElementById(p[1]); if (i) i.value = ''; }
+                                    any = any || show;
+                                });
+                                sec.hidden = !any;
+                            }
+                            // Grows to fit as they type (directors: "one of those expandable boxes").
+                            document.querySelectorAll('textarea[data-autogrow]').forEach(function (t) {
+                                var fit = function () { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = Math.max(46, t.scrollHeight + 2) + 'px'; };
+                                t.addEventListener('input', fit); setTimeout(fit, 0);
+                            });
+                            document.addEventListener('change', sync, true);
+                            document.addEventListener('click', function () { setTimeout(sync, 0); });
+                            setInterval(sync, 1200);
+                            sync();
+                        })();
+                        </script>
+
                         {{-- Flight details — a PROMINENT section of its own (not an "extra"),
                              because it's important: for an airport journey we track the
                              flight and set the pickup to the landing time. Shown only when
@@ -918,8 +968,15 @@
 
                         {{-- Extras — just the real add-ons (child seats, wedding ribbons). Meet
                              & greet is applied automatically for airport arrivals, not here. --}}
-                        <div class="cet-mini-title">Extras <span class="opt">(optional)</span></div>
-                        <div class="cet-xtras">
+                        {{-- Folded behind one line (directors, 10 Dec 2026: keep the last page short). --}}
+                        <button type="button" id="b-xtras-toggle" class="cet-xtras-toggle" aria-expanded="false" aria-controls="b-xtras"
+                                style="display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 6px;padding:14px 16px;background:#fff;color:#111;border:1px solid #e6e3da;border-radius:14px;cursor:pointer;text-align:left;box-shadow:0 6px 18px rgba(0,0,0,.18)">
+                            <span style="flex:0 0 32px;height:32px;border-radius:50%;background:#FBBA2A;color:#111;font-weight:800;font-size:20px;line-height:32px;text-align:center">+</span>
+                            <span style="flex:1"><span style="display:block;font-weight:800;font-size:15px">Extras</span><span style="display:block;font-size:13px;color:#555">Child, booster or infant seat · wedding ribbons</span></span>
+                            <span aria-hidden="true" style="font-size:18px;color:#888">›</span>
+                        </button>
+                        <div class="cet-xtras" id="b-xtras" hidden>
+                            <div class="cet-mini-title" style="margin-top:14px">Extras <span class="opt">(optional)</span></div>
                             <label class="cet-check cet-check-sm" id="b-mg-wrap" hidden>
                                 <input type="checkbox" id="b-meet-greet" name="meet_greet" value="1" data-extra="{{ (float) ($sc['meet_greet'] ?? 0) }}">
                                 <span>Meet &amp; greet <span class="opt">— driver waits in arrivals with a name board</span></span>
@@ -957,8 +1014,19 @@
                             </label>
                         </div>
 
+                        <script>
+                        (function () {
+                            var btn = document.getElementById('b-xtras-toggle'), box = document.getElementById('b-xtras');
+                            if (!btn || !box) return;
+                            function open() { box.hidden = false; btn.hidden = true; btn.setAttribute('aria-expanded', 'true'); }
+                            btn.addEventListener('click', open);
+                            // Already chosen (back from an error, or meet & greet shown) → keep it open.
+                            if (box.querySelector('input[type=checkbox]:checked:not(#b-meet-greet)') || [].some.call(box.querySelectorAll('input[data-seat]'), function (i) { return +i.value > 0; })) open();
+                        })();
+                        </script>
+
                         <div class="cet-field" style="margin-top:14px"><label for="b-notes">Extra details <span class="opt">(optional)</span></label>
-                            <textarea id="b-notes" name="notes" rows="2" maxlength="1000" placeholder="Full address, flat / company / buzzer, terminal, or anything else we should know…">{{ old('notes') }}</textarea></div>
+                            <textarea id="b-notes" name="notes" rows="2" maxlength="1000" placeholder="Anything else we should know, e.g. buzzer, wheelchair, terminal…">{{ old('notes') }}</textarea></div>
 
                         <div class="cet-field" style="margin-top:14px"><label for="b-heard">How did you hear about us? <span class="opt">(optional)</span></label>
                             <select id="b-heard" name="heard_about">
