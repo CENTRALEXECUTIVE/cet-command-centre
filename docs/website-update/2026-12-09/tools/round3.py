@@ -12,7 +12,14 @@ CSS = ('<style id="cet-r3">.info-table{width:100%;border-collapse:collapse;margi
        '.info-table th,.info-table td{padding:.6rem .75rem;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;vertical-align:top}'
        '.info-table th{font-weight:600;color:#fff;width:38%}.info-table td{color:#e8e6e1}'
        '.content-section ul{list-style:disc;padding-left:1.2rem;margin:.25rem 0 1rem}.content-section li{margin:.3rem 0}'
-       '.content-section li::marker{color:#FBBA2A}</style>')
+       '.content-section li::marker{color:#FBBA2A}'
+       '.content-section,.content-section p,.content-section li,.content-section strong{color:#e8e6e1}'
+       '.content-section h2{color:#fff;font-family:Sora,sans-serif;font-weight:800;line-height:1.15}'
+       '.content-section a,.faq-a a,.faq-section p a{color:#FBBA2A;text-decoration:underline;text-underline-offset:3px}'
+       '.faq-section p,.faq-section p strong{color:#e8e6e1}'
+       '.info-table th a{color:#FBBA2A}'
+       '.cet-copy p,.cet-copy li,.cet-copy strong,.cet-copy td{color:#cfcfd6 !important}.cet-copy th,.cet-copy h2{color:#fff !important}'
+       '.cet-copy a{color:#FBBA2A !important;text-decoration:underline}.cet-copy ul{list-style:disc;padding-left:1.2rem}</style>')
 
 
 def _section(h2, inner, alt=False):
