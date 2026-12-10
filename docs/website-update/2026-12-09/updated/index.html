@@ -119,6 +119,7 @@ h1,h2{text-wrap:balance}
 .cet-legal,.cet-legal a{color:#a9a9b3 !important;-webkit-text-fill-color:#a9a9b3 !important}
 @media(max-width:400px){.eyebrow,#cet-home .eyebrow{letter-spacing:.2em}}
 </style>
+<style id="cet-revs-fix">#cet-home .rev-shell{position:relative;max-width:820px;margin:.5rem auto 0;padding:0 3.25rem}#cet-home .rev-shell .rev-wrap{margin:0;max-width:none}#cet-home .rev-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(251,186,42,.6);background:rgba(0,0,0,.55);color:#FBBA2A;font-size:1.25rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}#cet-home .rev-arrow:hover{background:#FBBA2A;color:#111}#cet-home .rev-prev{left:0}#cet-home .rev-next{right:0}#cet-home .rev-dot{width:12px;height:12px;margin:0 2px;position:relative}#cet-home .rev-dot::after{content:"";position:absolute;inset:-12px}@media(max-width:560px){#cet-home .rev-shell{padding:0 0 3.5rem}#cet-home .rev-arrow{top:auto;bottom:0;transform:none}#cet-home .rev-prev{left:calc(50% - 52px)}#cet-home .rev-next{right:calc(50% - 52px)}}@media (prefers-reduced-motion:reduce){#cet-home .rev-track{transition:none}}</style>
 <style id="cet-r3">.info-table{width:100%;border-collapse:collapse;margin:.5rem 0 1rem;font-size:.95rem}.info-table th,.info-table td{padding:.6rem .75rem;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;vertical-align:top}.info-table th{font-weight:600;color:#fff;width:38%}.info-table td{color:#e8e6e1}.content-section ul{list-style:disc;padding-left:1.2rem;margin:.25rem 0 1rem}.content-section li{margin:.3rem 0}.content-section li::marker{color:#FBBA2A}.content-section,.content-section p,.content-section li,.content-section strong{color:#e8e6e1}.content-section h2{color:#fff;font-family:Sora,sans-serif;font-weight:800;line-height:1.15}.content-section a,.faq-a a,.faq-section p a{color:#FBBA2A;text-decoration:underline;text-underline-offset:3px}.faq-section p,.faq-section p strong{color:#e8e6e1}.info-table th a{color:#FBBA2A}.cet-copy p,.cet-copy li,.cet-copy strong,.cet-copy td{color:#cfcfd6 !important}.cet-copy th,.cet-copy h2{color:#fff !important}.cet-copy a{color:#FBBA2A !important;text-decoration:underline}.cet-copy ul{list-style:disc;padding-left:1.2rem}</style>
 </head>
 
@@ -446,6 +447,21 @@ It...&rdquo;</p>
                 <figcaption class="who">Kirsten Barry &middot; Google review</figcaption>
               </figure>
             </div>
+                      <div class="rev-slide">
+              <figure class="rev">
+                <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <p>&ldquo;Made a wonderful start and finish to our holiday.  Immaculate luxury car, uniformed friendly and professional driver.  It was also really good value, better than a previous firm we have used which had lower standards.  Communicati...&rdquo;</p>
+                <figcaption class="who">Lynne Richardson &middot; Google review</figcaption>
+              </figure>
+            </div>
+                      <div class="rev-slide">
+              <figure class="rev">
+                <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+                <p>&ldquo;We used Central Executive for our airport transfers from near Sheffield to Heathrow.
+The driver turned up in plenty of time, helped with our bags and gave us a smooth ride to the terminal. The car was spotless and we were provided...&rdquo;</p>
+                <figcaption class="who">Emma Drohan &middot; Google review</figcaption>
+              </figure>
+            </div>
           <!--[if ENDBLOCK]><![endif]-->        </div>
       </div>
       <div class="rev-dots" id="cet-rev-dots"></div>
@@ -511,12 +527,21 @@ It...&rdquo;</p>
     if (!track || !dotsWrap) return;
     var n = track.children.length;
     if (n < 2) return;
-    var i = 0, timer;
+    var wrap = track.parentNode, i = 0, timer = null, stopped = false;
+    var shell = document.createElement('div'); shell.className = 'rev-shell';
+    wrap.parentNode.insertBefore(shell, wrap); shell.appendChild(wrap);
+    function arrow(cls, label, txt, step) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'rev-arrow ' + cls;
+        b.setAttribute('aria-label', label); b.innerHTML = txt;
+        b.addEventListener('click', function () { stop(); go(i + step); }); shell.appendChild(b);
+    }
+    arrow('rev-prev', 'Previous review', '&#8249;', -1);
+    arrow('rev-next', 'Next review', '&#8250;', 1);
     for (var d = 0; d < n; d++) {
-        var b = document.createElement('button');
+        var b = document.createElement('button'); b.type = 'button';
         b.className = 'rev-dot' + (d === 0 ? ' on' : '');
-        b.setAttribute('aria-label', 'Review ' + (d + 1));
-        (function (k) { b.addEventListener('click', function () { go(k); reset(); }); })(d);
+        b.setAttribute('aria-label', 'Review ' + (d + 1) + ' of ' + n);
+        (function (k) { b.addEventListener('click', function () { stop(); go(k); }); })(d);
         dotsWrap.appendChild(b);
     }
     var dots = dotsWrap.children;
@@ -525,11 +550,17 @@ It...&rdquo;</p>
         track.style.transform = 'translateX(-' + (i * 100) + '%)';
         for (var j = 0; j < n; j++) dots[j].className = 'rev-dot' + (j === i ? ' on' : '');
     }
-    function reset() { clearInterval(timer); timer = setInterval(function () { go(i + 1); }, 4500); }
-    reset();
-    var wrap = track.parentNode;
+    function stop() { stopped = true; clearInterval(timer); }
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) timer = setInterval(function () { if (!stopped) go(i + 1); }, 7000);
     wrap.addEventListener('mouseenter', function () { clearInterval(timer); });
-    wrap.addEventListener('mouseleave', reset);
+    wrap.addEventListener('mouseleave', function () { if (!stopped && !reduce) { clearInterval(timer); timer = setInterval(function () { go(i + 1); }, 7000); } });
+    var x0 = null;
+    wrap.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, {passive: true});
+    wrap.addEventListener('touchend', function (e) {
+        if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 40) { stop(); go(i + (dx < 0 ? 1 : -1)); }
+    });
 })();
 </script>
 </section>

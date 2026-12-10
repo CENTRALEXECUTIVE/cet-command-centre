@@ -88,6 +88,59 @@ DASHES = [
 ]
 
 
+REV_CSS = ('<style id="cet-revs-fix">#cet-home .rev-shell{position:relative;max-width:820px;margin:.5rem auto 0;padding:0 3.25rem}'
+           '#cet-home .rev-shell .rev-wrap{margin:0;max-width:none}'
+           '#cet-home .rev-arrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;'
+           'border:1px solid rgba(251,186,42,.6);background:rgba(0,0,0,.55);color:#FBBA2A;font-size:1.25rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}'
+           '#cet-home .rev-arrow:hover{background:#FBBA2A;color:#111}#cet-home .rev-prev{left:0}#cet-home .rev-next{right:0}'
+           '#cet-home .rev-dot{width:12px;height:12px;margin:0 2px;position:relative}#cet-home .rev-dot::after{content:"";position:absolute;inset:-12px}'
+           '@media(max-width:560px){#cet-home .rev-shell{padding:0 0 3.5rem}#cet-home .rev-arrow{top:auto;bottom:0;transform:none}'
+           '#cet-home .rev-prev{left:calc(50% - 52px)}#cet-home .rev-next{right:calc(50% - 52px)}}'
+           '@media (prefers-reduced-motion:reduce){#cet-home .rev-track{transition:none}}</style>')
+
+REV_JS = """(function () {
+    var track = document.getElementById('cet-revs');
+    var dotsWrap = document.getElementById('cet-rev-dots');
+    if (!track || !dotsWrap) return;
+    var n = track.children.length;
+    if (n < 2) return;
+    var wrap = track.parentNode, i = 0, timer = null, stopped = false;
+    var shell = document.createElement('div'); shell.className = 'rev-shell';
+    wrap.parentNode.insertBefore(shell, wrap); shell.appendChild(wrap);
+    function arrow(cls, label, txt, step) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'rev-arrow ' + cls;
+        b.setAttribute('aria-label', label); b.innerHTML = txt;
+        b.addEventListener('click', function () { stop(); go(i + step); }); shell.appendChild(b);
+    }
+    arrow('rev-prev', 'Previous review', '&#8249;', -1);
+    arrow('rev-next', 'Next review', '&#8250;', 1);
+    for (var d = 0; d < n; d++) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'rev-dot' + (d === 0 ? ' on' : '');
+        b.setAttribute('aria-label', 'Review ' + (d + 1) + ' of ' + n);
+        (function (k) { b.addEventListener('click', function () { stop(); go(k); }); })(d);
+        dotsWrap.appendChild(b);
+    }
+    var dots = dotsWrap.children;
+    function go(k) {
+        i = ((k % n) + n) % n;
+        track.style.transform = 'translateX(-' + (i * 100) + '%)';
+        for (var j = 0; j < n; j++) dots[j].className = 'rev-dot' + (j === i ? ' on' : '');
+    }
+    function stop() { stopped = true; clearInterval(timer); }
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) timer = setInterval(function () { if (!stopped) go(i + 1); }, 7000);
+    wrap.addEventListener('mouseenter', function () { clearInterval(timer); });
+    wrap.addEventListener('mouseleave', function () { if (!stopped && !reduce) { clearInterval(timer); timer = setInterval(function () { go(i + 1); }, 7000); } });
+    var x0 = null;
+    wrap.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, {passive: true});
+    wrap.addEventListener('touchend', function (e) {
+        if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+        if (Math.abs(dx) > 40) { stop(); go(i + (dx < 0 ? 1 : -1)); }
+    });
+})();"""
+
+
 def apply(page, h):
     if 'id="cet-r2"' not in h:
         h = h.replace('</head>', CSS + '\n</head>', 1)
@@ -104,6 +157,11 @@ def apply(page, h):
     for a, b in DASHES:
         h = h.replace(a, b)
     h = h.replace('South Yorkshire &middot; 24/7<', 'South Yorkshire&nbsp;&middot;&nbsp;24/7<')
+    if page == 'index':
+        import re as _re
+        if 'id="cet-revs-fix"' not in h:
+            h = h.replace('</head>', REV_CSS + '\n</head>', 1)
+        h = _re.sub(r"\(function \(\) \{\s*var track = document\.getElementById\('cet-revs'\);.*?\}\)\(\);", lambda m: REV_JS, h, count=1, flags=_re.S)
     if page == 'booking':
         h = h.replace('<p>Search, choose your vehicle and price, then complete details and payment in one flow.</p>', '', 1)
     if page in ('terms-and-conditions', 'privacy-policy', 'cancellation-policy'):
