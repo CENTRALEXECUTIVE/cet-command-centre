@@ -373,7 +373,7 @@ class QuoteService
     public static function zoneDefinitions(): array
     {
         return [
-            'sheffield' => ['name' => 'Sheffield', 'prefixes' => ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S17', 'S18', 'S19', 'S35']],
+            'sheffield' => ['name' => 'Sheffield', 'prefixes' => ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S17', 'S18', 'S19', 'S35', 'S36']],
             's20' => ['name' => 'Sheffield S20', 'prefixes' => ['S20']],
             'rotherham' => ['name' => 'Rotherham', 'prefixes' => ['S60', 'S61']],
             'rotherham-deep' => ['name' => 'Deep Rotherham', 'prefixes' => ['S62', 'S63', 'S64', 'S65', 'S66']],
@@ -782,6 +782,11 @@ class QuoteService
      */
     private function localUplift(string $text, string $destKey, string $slug): float
     {
+        // S36 (Penistone, Stocksbridge, Deepcar) is on Sheffield's fares, +£30 to
+        // Heathrow only (directors, 10 Dec 2026: Penistone → Heathrow Executive £320).
+        if ($destKey === 'heathrow' && $this->outward($text) === 'S36') {
+            return 30.0;
+        }
         if ($destKey !== 'manchester' || ! in_array($this->outward($text), ['S25', 'S26'], true)) {
             return 0.0;
         }
