@@ -1701,7 +1701,7 @@ class BookingController extends Controller
     private function makeReturnLeg(Booking $booking, Carbon $when, ?string $flight): Booking
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($booking, $when, $flight) {
-            $leg = $booking->replicate(['reference', 'external_reference', 'status', 'driver_id', 'linked_booking_id', 'quoted_price', 'final_price']);
+            $leg = $booking->replicate(['reference', 'external_reference', 'status', 'driver_id', 'vehicle_id', 'affected_rotation', 'linked_booking_id', 'quoted_price', 'final_price']);
             // Match the outbound's reference so the pair reads as one trip: an …A
             // outbound gets the same reference ending B; an older reference without
             // the A gets "-R". Falls back to a fresh one only if that's taken.
@@ -1736,7 +1736,19 @@ class BookingController extends Controller
                 'postponed_from_pickup_at', 'cancellation_reason', 'cancelled_at', 'status_locked_at', 'status_locked_to',
                 // Arrival-only details and email stamps belong to the outbound.
                 'flight_landing_at', 'customer_email_sent', 'paid_email_sent', 'paid_email_for', 'office_email_new_sent',
-                'office_email_paid_sent', 'office_email_paid_for', 'square_payment', 'pay_link', 'email_log', 'last_edited_at'] as $k) {
+                'office_email_paid_sent', 'office_email_paid_for', 'square_payment', 'pay_link', 'email_log', 'last_edited_at',
+                // A return made from a FINISHED job (directors, 10 Dec 2026) must not inherit that
+                // job's run: progress, waiting, driver links/acks, money and settlement marks.
+                'stop_events', 'stops_reached', 'waiting', 'waiting_time', 'driver_details', 'driver_link_token',
+                'driver_link_aliases', 'driver_link_unbranded', 'tip_token', 'extra_drivers', 'lead_car_passengers', 'lead_car_luggage',
+                'child_seats_collected', 'cash_ack', 'at_risk_ack', 'driver_notes_ack', 'driver_locked', 'driver_tag',
+                'fare_settled', 'confirmed_paid_at', 'payment_text', 'money_emoji', 'total_amount', 'payment_edited_at',
+                'payment_alert_for', 'deposit', 'vat_paid', 'credit', 'credit_amount', 'kept_as_credit', 'credit_returned',
+                'refunds', 'charge', 'cancellation', 'cancelled_by', 'cancellation_email_sent', 'cover_paid',
+                'cover_payment_link', 'customer_cash_tip_noted', 'enroute', 'getting_ready', 'seen_at', 'location_request_at',
+                'proxy_active_phone', 'lead_time_effective', 'matched_return', 'merged_references', 'not_duplicate_refs',
+                'calendar_unverified', 'calendar_scan_attempted_at', 'online_seed', 'sent_via', 'eto_vehicle_reg',
+                'eto_cancel_ignored_at', 'possible_duplicate_of', 'passed_through', 'possible_spam'] as $k) {
                 unset($meta[$k]);
             }
             if (! \App\Support\AirportMatcher::isAirport($leg->pickup_address)) {

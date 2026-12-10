@@ -623,6 +623,11 @@
                 <button type="button" class="btn btn-ghost" style="padding:9px 16px" onclick="document.getElementById('postpone-box').style.display='block';this.style.display='none'">⏸ Postpone</button>
                 <button type="button" class="btn btn-ghost" style="padding:9px 16px;color:#b32020" onclick="document.getElementById('cancel-box').style.display='block';this.style.display='none'">✕ Cancel booking</button>
             @endif
+            @if($booking->status->value === 'complete' && ! $booking->linked_booking_id && ! $booking->is_return_leg)
+                {{-- A finished one-way job can still get its return (same customer, luggage,
+                     passengers, vehicle; ends swapped) — directors, 10 Dec 2026. --}}
+                <button type="button" class="btn btn-ghost" style="padding:9px 16px" onclick="document.getElementById('return-box').style.display='block';this.style.display='none';document.getElementById('return-box').scrollIntoView({block:'center'})">↩ Create return leg</button>
+            @endif
             {{-- Delete is ALWAYS available to an admin, including on terminal jobs
                  (No Show / Cancelled / Completed) — that's exactly when you need to
                  clear a test or junk booking. Soft delete; the calendar is untouched. --}}
@@ -890,7 +895,8 @@
             <p class="hint" style="margin:-8px 0 16px">
                 <strong>Copy summary</strong> puts this booking's key details (time, name, route, vehicle, flight, ref and price) on your clipboard — ready to paste into WhatsApp or an email in one tap.
             </p>
-            @if(! $booking->linked_booking_id && ! $booking->is_return_leg)
+        @endif
+            @if(! $booking->linked_booking_id && ! $booking->is_return_leg && ! in_array($booking->status->value, ['cancelled', 'no_show'], true))
                 <div id="return-box" class="card" style="display:none;border-left:4px solid #111;margin-bottom:16px">
                     <script>if (location.hash === '#add-return') document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('return-box'); b.style.display = 'block'; b.scrollIntoView({ block: 'center' }); });</script>
                     <form method="POST" action="{{ route('bookings.return-leg', $booking) }}">
@@ -925,6 +931,7 @@
                     </div>
                 </div>
             @endif
+        @if(! $booking->status->isTerminal())
             <div id="postpone-box" class="card" style="display:none;border-left:4px solid #FBBA2A;background:rgba(251,186,42,.08);margin-bottom:16px">
                 <form method="POST" action="{{ route('bookings.postpone', $booking) }}">
                     @csrf

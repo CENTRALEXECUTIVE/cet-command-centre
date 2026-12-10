@@ -89,4 +89,38 @@ class BookingReturnLegTest extends TestCase
             'return_pickup_at' => now()->addDays(5)->format('Y-m-d\TH:i'),
         ])->assertForbidden();
     }
+
+    public function test_a_completed_job_can_get_its_return_with_matching_luggage_but_not_its_run(): void
+    {
+        // Directors, 10 Dec 2026: Kevin Mullen's completed job needed a return with the same luggage.
+        $admin = User::factory()->admin()->create();
+        $booking = $this->oneWay();
+        $booking->forceFill(['status' => BookingStatus::Complete, 'pickup_at' => now()->subDays(20), 'payment_status' => 'paid',
+            'meta' => ['suitcases' => 2, 'hand_luggage' => 1, 'payroll' => ['pay' => 90, 'paid' => 90],
+                'stop_events' => ['x'], 'driver_link_token' => 'abc', 'fare_settled' => true, 'payment_text' => 'Paid']])->save();
+
+        $this->actingAs($admin)->get(route('bookings.show', $booking))->assertOk()->assertSee('Create return leg');
+
+        $this->actingAs($admin)->post(route('bookings.return-leg', $booking), [
+            'return_pickup_at' => now()->addDays(3)->setTime(18, 0)->format('Y-m-d\TH:i'),
+        ])->assertRedirect();
+        $return = Booking::where('id', '!=', $booking->id)->latest('id')->first();
+
+        $this->assertSame(BookingStatus::Pending, $return->status);
+        $this->assertSame('pending', $return->payment_status);
+        $this->assertSame(2, (int) $return->meta['suitcases']);
+        $this->assertSame(1, (int) $return->meta['hand_luggage']);
+        foreach (['payroll', 'stop_events', 'driver_link_token', 'fare_settled', 'payment_text'] as $k) {
+            $this->assertArrayNotHasKey($k, $return->meta ?? [], $k.' must not carry onto the new return');
+        }
+        $this->assertSame($return->id, $booking->fresh()->linked_booking_id);
+    }
+
+    public function test_a_cancelled_job_does_not_offer_a_return(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $booking = $this->oneWay();
+        $booking->forceFill(['status' => BookingStatus::Cancelled])->save();
+        $this->actingAs($admin)->get(route('bookings.show', $booking))->assertOk()->assertDontSee('Create return leg');
+    }
 }
