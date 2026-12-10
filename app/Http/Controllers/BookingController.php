@@ -851,6 +851,15 @@ class BookingController extends Controller
 
         $before = $this->bookingFormValues($out);
         $retData = $ret ? $this->bookingFormValues($ret) : $outData;
+        if (! $ret) {
+            // A NEW return starts unpaid, with no deposit and no outside reference of its
+            // own — never the outbound's (10 Dec 2026: Kevin Mullen's return came out
+            // "paid" because the form carries the outbound's payment status).
+            $retData['payment_status'] = 'pending';
+            $retData['deposit_amount'] = null;
+            $retData['deposit_paid'] = false;
+            $retData['external_reference'] = '';
+        }
         foreach (['customer_name', 'lead_name', 'lead_phone', 'customer_phone', 'customer_email', 'payment_method',
             'corporate_account_id', 'cost_code', 'corporate_reference', 'vat_invoice', 'vat_company', 'vat_number',
             'vat_address', 'child_seats', 'booster_seats', 'infant_seats', 'special_requests', 'driver_notes',
@@ -1743,7 +1752,16 @@ class BookingController extends Controller
     private function makeReturnLeg(Booking $booking, Carbon $when, ?string $flight): Booking
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($booking, $when, $flight) {
-            $leg = $booking->replicate(['reference', 'external_reference', 'status', 'driver_id', 'vehicle_id', 'affected_rotation', 'linked_booking_id', 'quoted_price', 'final_price']);
+            $leg = $booking->replicate(['reference', 'external_reference', 'status', 'driver_id', 'vehicle_id', 'affected_rotation', 'linked_booking_id', 'quoted_price', 'final_price',
+                'driver_link_token', 'tip_token']);
+            // Every *_token column is UNIQUE per booking (driver link, tip link…): a copy
+            // must never carry one (10 Dec 2026: the return of CET-65F12A crashed on save
+            // with a duplicate driver_link_token). The new leg gets its own when needed.
+            foreach (array_keys($leg->getAttributes()) as $col) {
+                if (str_ends_with($col, '_token')) {
+                    $leg->setAttribute($col, null);
+                }
+            }
             // Match the outbound's reference so the pair reads as one trip: an …A
             // outbound gets the same reference ending B; an older reference without
             // the A gets "-R". Falls back to a fresh one only if that's taken.

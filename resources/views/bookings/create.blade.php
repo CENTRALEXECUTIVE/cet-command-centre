@@ -1423,7 +1423,14 @@
                         if (isNaN(rp)) rp = liveReturn();
                         legOutEl.value = keepOut.toFixed(2);
                         legRetEl.value = rp == null || isNaN(rp) ? '' : Number(rp).toFixed(2);
-                        if (priceEl && rp != null && !isNaN(rp)) priceEl.value = (keepOut + Number(rp)).toFixed(2);
+                        if (priceEl && rp != null && !isNaN(rp)) {
+                            var want = (keepOut + Number(rp)).toFixed(2);
+                            if (priceEl.value !== want) {
+                                priceEl.value = want;
+                                // Tell the total bar too (it only listens for typing).
+                                priceEl.dispatchEvent(new Event('change'));
+                            }
+                        }
                         return;
                     }
                     var legs = returnLegs();
