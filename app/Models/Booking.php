@@ -3380,6 +3380,68 @@ class Booking extends Model
         ])->save();
     }
 
+    /**
+     * Bring a RETURN leg in line with its outbound (directors, 10 Dec 2026): same
+     * passengers, luggage, passenger name/mobile, booker, vehicle and child seats,
+     * and the SAME DRIVER as the outbound (rotation: a paired return inherits the
+     * outbound driver and never advances the pointer). Anything the office already
+     * changed by hand on the return (edited_fields) is left alone, and a return
+     * that's already running or finished is never touched. Returns what changed.
+     *
+     * @return array<int, string>
+     */
+    public function syncReturnFromOutbound(self $outbound): array
+    {
+        if ($this->status->isTerminal() || ! in_array($this->status->value, ['pending', 'allocated'], true)) {
+            return [];
+        }
+        $edited = (array) ($this->meta['edited_fields'] ?? []);
+        $meta = $this->meta ?? [];
+        $om = $outbound->meta ?? [];
+        $changed = [];
+
+        if (! in_array('passengers', $edited, true) && $outbound->passengers && (int) $this->passengers !== (int) $outbound->passengers) {
+            $this->passengers = $outbound->passengers;
+            $changed[] = 'passengers';
+        }
+        if (! in_array('luggage', $edited, true)) {
+            [$s, $h] = $outbound->displayLuggageCounts();
+            if (((int) ($meta['suitcases'] ?? -1)) !== $s || ((int) ($meta['hand_luggage'] ?? -1)) !== $h) {
+                $meta['suitcases'] = $s;
+                $meta['hand_luggage'] = $h;
+                $this->luggage = $s + $h;
+                $changed[] = 'luggage';
+            }
+        }
+        foreach (['lead_name', 'lead_phone', 'booked_by', 'booker_name', 'booker_phone', 'booker_email',
+            'child_seats', 'booster_seats', 'infant_seats'] as $k) {
+            if (! in_array($k, $edited, true) && filled($om[$k] ?? null) && ($meta[$k] ?? null) !== $om[$k]) {
+                $meta[$k] = $om[$k];
+                $changed[] = $k;
+            }
+        }
+        if (! in_array('vehicle', $edited, true) && $outbound->vehicle_type_id && $this->vehicle_type_id !== $outbound->vehicle_type_id) {
+            $this->vehicle_type_id = $outbound->vehicle_type_id;
+            $changed[] = 'vehicle';
+        }
+        $this->meta = $meta;
+        $this->save();
+
+        // Same driver as the outbound (the driver who did the job, or whose job it was).
+        if (! $this->driver_id && $outbound->driver_id) {
+            $this->refresh();
+            $driver = app(\App\Services\RotationService::class)->allocate($this);
+            if (! $driver) {
+                // Non-rotation vehicle (V-Class, minibus, cover): same driver, no pointer change.
+                $this->forceFill(['driver_id' => $outbound->driver_id])->save();
+                $this->applyDefaultDriverPay();
+            }
+            $changed[] = 'driver';
+        }
+
+        return $changed;
+    }
+
     /** True when this is the return leg of an OFFICE-MATCHED pair. */
     public function isMatchedReturnLeg(): bool
     {

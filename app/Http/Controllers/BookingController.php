@@ -1661,6 +1661,13 @@ class BookingController extends Controller
         }
 
         $booking->linkAsReturnPair($other);
+        // The return follows the outbound: luggage, passengers, names, vehicle and driver.
+        $pair = collect([$booking->fresh(), $other->fresh()]);
+        $ret = $pair->firstWhere('is_return_leg', true);
+        $out = $pair->firstWhere('is_return_leg', false);
+        if ($ret && $out) {
+            $ret->syncReturnFromOutbound($out);
+        }
 
         return redirect()->route('bookings.show', $booking)
             ->with('status', "Matched {$booking->reference} and {$other->reference} as an outbound + return pair — the cash now combines on the outbound leg.");
@@ -1692,9 +1699,12 @@ class BookingController extends Controller
             ?: Carbon::parse($data['return_pickup_at'], config('app.timezone'));
 
         $return = $this->makeReturnLeg($booking, $when, $data['flight_number'] ?? null);
+        // Same driver as the outbound (rotation: inherits, never advances).
+        $return->fresh()->syncReturnFromOutbound($booking->fresh());
+        $return = $return->fresh();
 
         return redirect()->route('bookings.show', $return)
-            ->with('status', "Return leg {$return->reference} created — pickup and drop-off swapped. Set its price and allocate a driver, then add it to Google Calendar yourself (nothing is pushed automatically).");
+            ->with('status', "Return leg {$return->reference} created — pickup and drop-off swapped, same luggage, passengers".($return->driver_id ? ' and driver' : '').". Set its price, then add it to Google Calendar yourself (nothing is pushed automatically).");
     }
 
     /** A return leg for a one-way booking: ends swapped, unpriced, unallocated, linked. */
