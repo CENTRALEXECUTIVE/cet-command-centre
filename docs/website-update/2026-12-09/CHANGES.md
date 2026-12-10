@@ -59,6 +59,11 @@ Rebuild everything from scratch: `python3 tools/restore.py && python3 tools/impr
 - Home, airports page, 4 town pages: fares blocks, drive-time table, how it works, each town's own fares and pickup areas, less duplicated text.
 - Service pages: vehicle-by-occasion table (prom/wedding), group-size guides and fares (V-Class, minibus), long-distance fares (London, Bristol, Exeter, Glasgow), who business accounts suit, executive travel section, unverifiable event venue claims removed, booking page extras table, crawlable fleet text on the gallery.
 
+## Homepage reviews (10 Dec 2026)
+
+- The reviews box now has arrows (tap/click), swipe on phones, bigger dots, and stops moving once someone uses it (slower auto-move, 7s; none for people who turn off motion). All 5 reviews kept.
+- **Web person:** the reviews come from Google's Places feed, which only ever gives a website 5 reviews, so it's always the same 5. To make them change over time, request them with `reviews_sort=newest` (the 5 newest), or keep a hand-picked list of more Google reviews in the template.
+
 ## Waiting on the directors (not done on purpose)
 
 - Worksop and Wakefield are named on route pages: keep (they're served) or remove to match the Google Business Profile service area?
