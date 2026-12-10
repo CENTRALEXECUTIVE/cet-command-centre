@@ -1010,7 +1010,24 @@
                                 <input type="checkbox" id="b-ribbons" name="ribbons" value="1" data-extra="{{ (float) ($sc['ribbons_car'] ?? 0) }}">
                                 <span>Wedding ribbons</span>
                                 {{-- Priced by vehicle class (car vs minibus/V Class), per leg, on the server. --}}
-                                @if(($sc['ribbons_car'] ?? 0) > 0)<span class="px">+£{{ (int) ($sc['ribbons_car']) }}@if(($sc['ribbons_minibus'] ?? 0) > 0 && ($sc['ribbons_minibus'] ?? 0) != ($sc['ribbons_car'] ?? 0)) car · £{{ (int) $sc['ribbons_minibus'] }} minibus / V Class @endif</span>@endif
+                                @if(($sc['ribbons_car'] ?? 0) > 0)<span class="px" id="b-ribbon-px" data-car="{{ (int) ($sc['ribbons_car']) }}" data-big="{{ (int) ($sc['ribbons_minibus'] ?? $sc['ribbons_car']) }}">+£{{ (int) ($sc['ribbons_car']) }}</span>@endif
+                                {{-- Only the price for THEIR vehicle (directors, 10 Dec 2026): minibus / V-Class
+                                     £50, a car £30 — the same rule as FareCalculator. --}}
+                                <script>
+                                (function () {
+                                    var px = document.getElementById('b-ribbon-px'); if (!px) return;
+                                    function sync() {
+                                        var r = document.querySelector('input[name="vehicle_type_id"]:checked');
+                                        var card = r && r.closest('[data-slug]');
+                                        var slug = card ? String(card.getAttribute('data-slug') || '') : '';
+                                        var big = slug.indexOf('minibus') === 0 || slug === 'v-class';
+                                        px.textContent = '+£' + (big ? px.getAttribute('data-big') : px.getAttribute('data-car'));
+                                    }
+                                    document.addEventListener('change', function (e) { if (e.target && e.target.name === 'vehicle_type_id') sync(); }, true);
+                                    document.addEventListener('click', function () { setTimeout(sync, 0); });
+                                    sync();
+                                })();
+                                </script>
                             </label>
                         </div>
 
