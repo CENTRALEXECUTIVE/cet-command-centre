@@ -1,6 +1,6 @@
 # Website update: upload guide (11 Dec 2026)
 
-Everything in the `public_html` folder of this zip goes into **your** `public_html`, in the same place.
+The zip holds a `resources` folder and a `public` folder. Extract it inside **your** `public_html`.
 Every file keeps its real name and folder. Nothing is deleted. Your routes (`web.php`) are **not** touched.
 
 ## Before you start (2 minutes)
@@ -10,7 +10,7 @@ Every file keeps its real name and folder. Nothing is deleted. Your routes (`web
 ## Upload (4 steps)
 1. In File Manager open `public_html`, click **Upload**, choose `cet-website-update.zip`.
 2. Tick the zip → **Extract** → extract to `/public_html`. When asked, **overwrite** existing files.
-   (The zip's top folder is `public_html/...`; if cPanel creates `public_html/public_html`, move its contents up one level.)
+   (The zip holds only a `resources` and a `public` folder, so they land exactly on your existing ones.)
 3. Delete the uploaded zip from the server.
 4. cPanel → **Domains** → turn on **Force HTTPS Redirect** for centralexecutivetransfers.co.uk.
    (This fixes `http://` showing the "One moment, please" page. It's a switch, so it can be turned off again.)
