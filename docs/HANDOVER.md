@@ -27,7 +27,8 @@ it loads automatically when Claude Code opens this repo on this branch.
 - Not in git on purpose: the Claude office API key (Settings → Claude access in the Command Centre; ask the director).
 
 **Website state (11 Dec 2026, ~22:00):**
-- Live site (public_html) = the OLD site, fully working again after tonight's incident (below). The update is NOT live yet.
+- **Website update is LIVE (11 Dec ~22:35):** `cet-website-update-LIVE.zip` extracted; all 29 pages checked against the approved
+  version (match), booking iframe OK, redirects OK. Still to do: cPanel Force HTTPS; acme cron; submit sitemap in Search Console.
 - Upload-ready update: `docs/website-update/2026-12-11-upload/` on `backup/work-in-progress`. Use
   `cet-website-update-LIVE.zip` (only `resources/` + `public/`, files 644 / dirs 755, built on the live Blade source,
   every page render-checked; restored live site verified identical to the build base, 29/29 pages).
@@ -54,6 +55,7 @@ has explicit 644/755; the live app files = `~/recover/public_html` (Oct snapshot
   Still for the directors: GBP service area/posts, citations, gallery alt text in the old site admin.
 
 ## Session log (newest first, one line each)
+- 11 Dec 2026 (d, ~22:35): Website update LIVE and verified (29/29 pages, booking form, redirects). Old backup zips moved out of public_html. Open: Force HTTPS, acme --install-cronjob, Search Console sitemap.
 - 11 Dec 2026 (c, late): Live site broken ~20:31 by an old zip extracted into public_html, restored ~21:40 (see START HERE). Staging cert expired and renewed. Website update rebuilt as `cet-website-update-LIVE.zip` (permissions fixed), ready to upload. Customer page "booked for others" fix deployed earlier.
 - 11 Dec 2026 (b): Booked-for-others also matches ETO's "JELD-WEN UK - Claire Green" booker form and the email parser's customer_email (page went 19 -> 20 only). Expect ~32 outbound trips on Claire's page.
 - 11 Dec 2026: Customer page Trips count + Trip history now include jobs the customer BOOKED for others (filed under the passenger; matched on booker email / booked_by / booker_name / "Booked by" in calendar notes, Customer::bookedForOthers), shown as "for {passenger}" in the one list, no separate section (directors: Claire Green always books for others; page said 19, true total ~36). Migration merges duplicate Claire Green #340 into #614 (guarded). Checked the 18 May ETO CSV: every real booking is in the system except WKA9WQ (30 May, £115, completed+paid) - one-row import file given to the office; VFMMYEb never happened. Erin/Cashel trade reply drafted (Outlook connector is read-only). Test: CustomerBookedForOthersTest.
