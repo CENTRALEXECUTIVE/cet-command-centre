@@ -221,15 +221,13 @@ class Customer extends Model
             ? ['Online account', 'Yes — can sign in', 'good']
             : ['Online account', 'No', 'muted'];
         $facts[] = ['Customer since', $this->created_at ? $this->created_at->timezone(config('app.timezone'))->format('j M Y') : '—', 'muted'];
+        // Includes jobs they booked for someone else (filed under the passenger).
+        $trips += $this->bookedForOthers()
+            ->reject(fn (Booking $b) => $b->is_return_leg || in_array($b->status?->value ?? $b->status, ['cancelled', 'no_show'], true))
+            ->count();
         $facts[] = $trips <= 1
             ? ['Trips', $trips === 1 ? 'First booking' : 'None yet', 'warn']
             : ['Trips', $trips.' — returning customer', 'good'];
-        $forOthers = $this->bookedForOthers()
-            ->reject(fn (Booking $b) => $b->is_return_leg || in_array($b->status?->value ?? $b->status, ['cancelled', 'no_show'], true))
-            ->count();
-        if ($forOthers > 0) {
-            $facts[] = ['Booked for others', $forOthers.' trip'.($forOthers === 1 ? '' : 's').' · '.($trips + $forOthers).' in total', 'good'];
-        }
         if ($this->corporate_account_id) {
             $facts[] = ['Business account', (string) ($this->corporateAccount?->name ?? 'Linked'), 'good'];
         }

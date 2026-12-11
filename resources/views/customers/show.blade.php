@@ -212,7 +212,7 @@
                         <tr>
                             <td><a href="{{ route('bookings.show', $b) }}" class="mono">{{ $b->reference }}</a></td>
                             <td>{{ $b->pickup_at->format('d M Y, H:i') }}</td>
-                            <td style="font-size:13px">{{ \Illuminate\Support\Str::limit($b->pickup_address, 20) }} → {{ \Illuminate\Support\Str::limit($b->destination_address, 20) }}</td>
+                            <td style="font-size:13px">{{ \Illuminate\Support\Str::limit($b->pickup_address, 20) }} → {{ \Illuminate\Support\Str::limit($b->destination_address, 20) }}@if(in_array($b->id, $forOtherIds ?? [], true))<br><span class="muted">for {{ $b->displayName() }}</span>@endif</td>
                             <td>{{ $b->vehicleType?->name }}</td>
                             <td><span class="badge badge-{{ $b->status->value }}">{{ $b->status->label() }}</span></td>
                         </tr>
@@ -221,28 +221,6 @@
             </table>
         @endif
     </div>
-
-    {{-- Jobs this person booked for colleagues/family, filed under the passenger (11 Dec 2026). --}}
-    @if(($bookedForOthers ?? collect())->isNotEmpty())
-        <div class="card">
-            <h2>Booked for others <span class="muted" style="font-size:14px;font-weight:400">({{ $bookedForOthers->count() }})</span></h2>
-            <p class="hint" style="margin:0 0 8px">Jobs {{ $customer->name }} booked for someone else. They're filed under the passenger.</p>
-            <table>
-                <thead><tr><th>Ref</th><th>Pickup</th><th>Passenger</th><th>Route</th><th>Status</th></tr></thead>
-                <tbody>
-                    @foreach($bookedForOthers as $b)
-                        <tr>
-                            <td><a href="{{ route('bookings.show', $b) }}" class="mono">{{ $b->reference }}</a></td>
-                            <td>{{ $b->pickup_at?->format('d M Y, H:i') }}</td>
-                            <td>{{ $b->displayName() }}</td>
-                            <td style="font-size:13px">{{ \Illuminate\Support\Str::limit($b->pickup_address, 20) }} → {{ \Illuminate\Support\Str::limit($b->destination_address, 20) }}</td>
-                            <td><span class="badge badge-{{ $b->status->value }}">{{ $b->status->label() }}</span></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
 
     <script>
         window.CET_MAPS_KEY = "{{ \App\Models\Setting::mapsKey() }}";

@@ -26,7 +26,7 @@ class CustomerBookedForOthersTest extends TestCase
         Booking::factory()->create(['customer_id' => $booker->id, 'status' => 'complete', 'pickup_at' => now()->subMonth()]);
         // Booked by Jane for Tom: by booker name (ETO import) and by booker email (website).
         $byName = Booking::factory()->create(['customer_id' => $colleague->id, 'status' => 'complete',
-            'pickup_at' => now()->subWeeks(3), 'meta' => ['booker_name' => 'Jane  Booker']]);
+            'pickup_at' => now()->subWeeks(3), 'meta' => ['booker_name' => 'Jane  Booker', 'lead_name' => 'Tom Traveller']]);
         $byEmail = Booking::factory()->create(['customer_id' => $colleague->id, 'status' => 'allocated',
             'pickup_at' => now()->addWeek(), 'meta' => ['booked_by' => 'Someone', 'booker_email' => 'JBooker@example.com']]);
         // Cancelled: listed, not counted. Another Jane-ish booker: not matched.
@@ -40,13 +40,16 @@ class CustomerBookedForOthersTest extends TestCase
         $this->assertNotContains($notHers->id, $found);
         $this->assertSame([], $colleague->bookedForOthers()->all());
 
+        // Trips = her own 2 + the 2 live ones she booked for Tom (cancelled not counted).
         $facts = collect($booker->adminFacts())->keyBy(0);
-        $this->assertSame('2 trips · 4 in total', $facts['Booked for others'][1]);
+        $this->assertSame('4 — returning customer', $facts['Trips'][1]);
+        $this->assertArrayNotHasKey('Booked for others', $facts->all());
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->get(route('customers.show', $booker))
             ->assertOk()
-            ->assertSee('Booked for others')
+            ->assertDontSee('Booked for others')
+            ->assertSee('for Tom Traveller')
             ->assertSee($byName->reference)
             ->assertSee($byEmail->reference)
             ->assertDontSee($notHers->reference);

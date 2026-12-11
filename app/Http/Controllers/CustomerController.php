@@ -96,7 +96,11 @@ class CustomerController extends Controller
             ->with(['vehicleType', 'driver'])
             ->orderByDesc('pickup_at')
             ->limit(100)
-            ->get();
+            ->get()
+            // One trip history: their own jobs and the ones they booked for others.
+            ->concat($forOthers = $customer->bookedForOthers())
+            ->sortByDesc(fn ($b) => $b->pickup_at?->getTimestamp() ?? 0)
+            ->values();
 
         $lifetimeValue = (float) $customer->bookings()
             ->whereNotIn('status', [BookingStatus::Cancelled->value, BookingStatus::NoShow->value])
@@ -110,7 +114,7 @@ class CustomerController extends Controller
             'bookings' => $bookings,
             'lifetimeValue' => $lifetimeValue,
             'tripCount' => $bookings->count(),
-            'bookedForOthers' => $customer->bookedForOthers(),
+            'forOtherIds' => $forOthers->pluck('id')->all(),
             'confirmCount' => $toConfirm->count(),
             'jobSummary' => $summaries->summary($customer, $toConfirm),
             'emailSubject' => $summaries->emailSubject($customer, $toConfirm),
