@@ -6,6 +6,9 @@ if dst.exists(): shutil.rmtree(dst)
 shutil.copytree(src,dst)
 CSS='''<style id="cet-polish">
 picture[data-cet-speed]{display:contents}
+body{overflow-x:clip}
+.faq-list+p{margin-top:2rem !important}
+.faq-list+p+p{margin-top:.75rem !important}
 @media (prefers-reduced-motion:no-preference){
 html.cet-anim .cet-reveal{opacity:0;transform:translateY(22px);transition:opacity .75s cubic-bezier(.2,.7,.2,1),transform .75s cubic-bezier(.2,.7,.2,1)}
 html.cet-anim .cet-reveal.in{opacity:1;transform:none}
@@ -60,7 +63,7 @@ REV={
  'gray':('gray bones','Recently utilized the executive service for airport transfer from Manchester to Sheffield (Sep/Oct). Online reservation system was slick and easy and communication throughout has been perfect.'),
  'emma':('Emma Drohan','We used Central Executive for our airport transfers from near Sheffield to Heathrow. The driver turned up in plenty of time, helped with our bags and gave us a smooth ride to the terminal.'),
 }
-PAGES={'sheffield-to-manchester-airport-transfers':['gray','kirsten'],'sheffield-to-heathrow-airport-transfers':['emma','russell'],'executive-chauffeur-sheffield':['russell','kirsten'],'corporate-travel-sheffield':['gray','emma']}
+PAGES={'sheffield-to-manchester-airport-transfers':['gray','kirsten'],'sheffield-to-heathrow-airport-transfers':['emma','russell'],'executive-chauffeur-sheffield':['russell','kirsten'],'corporate-travel-sheffield':['emma','gray']}
 ORDER=['russell','kirsten','gray','emma']
 def review_section(keys):
     keys=keys+[k for k in ORDER if k not in keys]
@@ -129,3 +132,15 @@ for key,(full,short,meet,fee,fares) in AIR.items():
     data=json.loads(m.group(2)); data['mainEntity'].insert(2,{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":H.unescape(a)}})
     t=t[:m.start(2)]+json.dumps(data,ensure_ascii=False)+t[m.end(2):]
     f.write_text(t); print('route unique:',key)
+
+# ---- Design review fixes (11 Dec 2026, phone + desktop design agents) ----
+TOWN={'barnsley':'Barnsley','doncaster':'Doncaster','rotherham':'Rotherham'}
+for f in dst.glob('*.html'):
+    t=f.read_text(); o=t
+    town=f.stem.replace('-airport-transfers','')
+    if town in TOWN:
+        a='<div class="eyebrow">Sheffield &middot; South Yorkshire'; assert t.count(a)==1,f.stem
+        t=t.replace(a,f'<div class="eyebrow">{TOWN[town]} &middot; South Yorkshire')
+    t=t.replace('>V-Class hire</a>','>V&#8209;Class hire</a>')
+    t=t.replace('Rolls Royce','Rolls-Royce').replace('MPV - 7','MPV &ndash; 7')
+    if t!=o: f.write_text(t); print('design fix:',f.stem)
