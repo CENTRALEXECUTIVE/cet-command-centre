@@ -37,8 +37,22 @@ html.cet-anim .cet-reveal.in{opacity:1;transform:none}
 .cet-review .stars{color:#FBBA2A;letter-spacing:.15em;font-size:.95rem;margin-bottom:.5rem}
 .cet-review p{color:#e9e9ee !important;-webkit-text-fill-color:#e9e9ee !important;margin:0 0 .75rem}
 .cet-review .who{color:#a9a9b3;font-size:.875rem}
+.cet-rv{position:relative;max-width:780px;margin:1.4rem auto 0;padding:0 3.1rem}
+.cet-rv-window{overflow:hidden;border-radius:16px}
+.cet-rv-track{display:flex;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.cet-rv-slide{flex:0 0 100%;min-width:100%;padding:2px}
+.cet-rv .cet-review{min-height:100%;padding:1.6rem 1.5rem}
+.cet-rv .cet-review p{font-size:1.05rem;line-height:1.6}
+.cet-rv-arrow{position:absolute;top:calc(50% - 1.2rem);transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:1px solid rgba(251,186,42,.45);background:rgba(11,11,13,.85);color:#FBBA2A;font-size:1.6rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s,transform .2s}
+.cet-rv-arrow:hover{background:#FBBA2A;color:#111}
+.cet-rv-prev{left:0}.cet-rv-next{right:0}
+.cet-rv-dots{display:flex;justify-content:center;gap:.5rem;margin-top:1rem}
+.cet-rv-dot{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.25);cursor:pointer;transition:background .2s,width .2s}
+.cet-rv-dot[aria-current="true"]{background:#FBBA2A;width:22px;border-radius:6px}
+@media (max-width:560px){.cet-rv{padding:0 0 0 0}.cet-rv-arrow{top:auto;bottom:-.35rem;transform:none;width:38px;height:38px}.cet-rv-prev{left:0}.cet-rv-next{right:0}.cet-rv-dots{margin-top:1.1rem;min-height:38px;align-items:center}}
 </style>
 <script id="cet-polish-js">document.addEventListener('DOMContentLoaded',function(){try{if(!('IntersectionObserver' in window)||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches))return;var sel='.content-section .container>*,.feature-card,.fleet-card,.faq-item,.cet-review,.booking-section .container>*,.fleet-section .container>*,.faq-section .container>*,.cta-section .container>*,.contact-section .container>*,#cet-home section .wrap>*,#cet-home .card,#cet-home .fleet-card,#cet-home .links a';var all=[].slice.call(document.querySelectorAll(sel));var set=new Set(all);var els=all.filter(function(e){for(var p=e.parentElement;p;p=p.parentElement){if(set.has(p))return false}return e.getBoundingClientRect().top>window.innerHeight*0.92&&!e.closest('#cet-cookie,.cet-gallery,iframe')});if(!els.length)return;document.documentElement.classList.add('cet-anim');els.forEach(function(e,i){e.classList.add('cet-reveal');e.style.transitionDelay=((i%4)*70)+'ms'});var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target)}})},{rootMargin:'0px 0px -6% 0px'});els.forEach(function(e){io.observe(e)});setTimeout(function(){els.forEach(function(e){e.classList.add('in')})},6000)}catch(err){document.documentElement.classList.remove('cet-anim')}});</script>
+<script id="cet-rv-js">document.addEventListener('DOMContentLoaded',function(){[].forEach.call(document.querySelectorAll('.cet-rv'),function(c){var t=c.querySelector('.cet-rv-track'),sl=c.querySelectorAll('.cet-rv-slide'),dots=c.querySelectorAll('.cet-rv-dot'),n=sl.length,i=0,timer=null,stopped=false;if(!n)return;function go(k){i=(k+n)%n;t.style.transform='translateX('+(-100*i)+'%)';[].forEach.call(dots,function(d,j){d.setAttribute('aria-current',j===i?'true':'false')});[].forEach.call(sl,function(s,j){s.setAttribute('aria-hidden',j===i?'false':'true')})}function stop(){stopped=true;clearInterval(timer)}c.querySelector('.cet-rv-prev').addEventListener('click',function(){stop();go(i-1)});c.querySelector('.cet-rv-next').addEventListener('click',function(){stop();go(i+1)});[].forEach.call(dots,function(d,j){d.addEventListener('click',function(){stop();go(j)})});var x0=null;c.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});c.addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){stop();go(i+(dx<0?1:-1))}});var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(!reduce){timer=setInterval(function(){if(!stopped)go(i+1)},7000);c.addEventListener('mouseenter',function(){clearInterval(timer)});c.addEventListener('mouseleave',function(){if(!stopped&&!reduce){clearInterval(timer);timer=setInterval(function(){go(i+1)},7000)}})}go(0)})});</script>
 '''
 REV={
  'russell':('Russell Vinter','I was provided with a door to door service that took away all the stresses of an airport trip. The car was everything I&rsquo;d hoped for from a prestige service. It was clean with plenty of leg room and comfort.'),
@@ -47,11 +61,18 @@ REV={
  'emma':('Emma Drohan','We used Central Executive for our airport transfers from near Sheffield to Heathrow. The driver turned up in plenty of time, helped with our bags and gave us a smooth ride to the terminal.'),
 }
 PAGES={'sheffield-to-manchester-airport-transfers':['gray','kirsten'],'sheffield-to-heathrow-airport-transfers':['emma','russell'],'executive-chauffeur-sheffield':['russell','kirsten'],'corporate-travel-sheffield':['gray','emma']}
+ORDER=['russell','kirsten','gray','emma']
 def review_section(keys):
-    cards=''.join(f'<figure class="cet-review"><div class="stars" aria-label="5 out of 5">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&ldquo;{REV[k][1]}&rdquo;</p><figcaption class="who">{REV[k][0]} &middot; Google review</figcaption></figure>' for k in keys)
+    keys=keys+[k for k in ORDER if k not in keys]
+    slides=''.join(f'<div class="cet-rv-slide" role="group" aria-roledescription="slide" aria-label="Review {i+1} of {len(keys)}"><figure class="cet-review"><div class="stars" aria-label="5 out of 5">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p>&ldquo;{REV[k][1]}&rdquo;</p><figcaption class="who">{REV[k][0]} &middot; Google review</figcaption></figure></div>' for i,k in enumerate(keys))
+    dots=''.join(f'<button type="button" class="cet-rv-dot" aria-label="Show review {i+1}"></button>' for i in range(len(keys)))
     return ('<section class="content-section alt">\n  <div class="container">\n    <h2 class="sec">What customers say</h2>\n'
-            f'    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;margin-top:1.4rem">{cards}</div>\n'
-            '    <p style="margin-top:1rem"><a href="https://g.co/kgs/CQqsY6t" target="_blank" rel="noopener">Read all our Google reviews</a></p>\n  </div>\n</section>\n')
+            '    <div class="cet-rv" aria-roledescription="carousel" aria-label="Customer reviews">'
+            '<button type="button" class="cet-rv-arrow cet-rv-prev" aria-label="Previous review">&#8249;</button>'
+            f'<div class="cet-rv-window"><div class="cet-rv-track">{slides}</div></div>'
+            '<button type="button" class="cet-rv-arrow cet-rv-next" aria-label="Next review">&#8250;</button>'
+            f'<div class="cet-rv-dots">{dots}</div></div>\n'
+            '    <p style="margin-top:1rem;text-align:center"><a href="https://g.co/kgs/CQqsY6t" target="_blank" rel="noopener">Read all our Google reviews</a></p>\n  </div>\n</section>\n')
 log=[]
 for f in dst.glob('*.html'):
     t=f.read_text()
@@ -59,6 +80,9 @@ for f in dst.glob('*.html'):
     if f.stem in PAGES:
         i=t.find('<section class="faq-section'); assert i>0,f.stem
         t=t[:i]+review_section(PAGES[f.stem])+t[i:]; log.append('reviews '+f.stem)
+    if f.stem=='booking':
+        a='<h2 style="color:#fff;font-size:1.4rem;margin:0 0 .75rem">Included in your fare</h2><ul><li>Fixed price confirmed when you book</li><li>Flight tracking when you give the flight number</li><li>1 hour free waiting after an airport landing</li><li>Pre-booked, 24 hours a day, 7 days a week</li></ul><h2 style="color:#fff;font-size:1.4rem;margin:1.5rem 0 .75rem">Extras, shown before you pay</h2>'
+        assert t.count(a)==1; t=t.replace(a,'<h2 style="color:#fff;font-size:1.4rem;margin:0 0 .75rem">Extras, shown before you pay</h2>'); log.append('booking: Included removed')
     if f.stem=='event-chauffeur-sheffield':
         n=t.count('/assets/images/hero-9'); t=t.replace('/assets/images/hero-9','/assets/images/hero-10'); log.append(f'event hero 9->10 x{n}')
     f.write_text(t)
