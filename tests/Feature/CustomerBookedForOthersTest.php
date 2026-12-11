@@ -35,8 +35,14 @@ class CustomerBookedForOthersTest extends TestCase
         $notHers = Booking::factory()->create(['customer_id' => $other->id, 'status' => 'complete',
             'pickup_at' => now()->subWeek(), 'meta' => ['booked_by' => 'Jane Bookerton']]);
 
+        // ETO keeps the company in front of the booker, and the email parser uses customer_email.
+        $etoStyle = Booking::factory()->create(['customer_id' => $colleague->id, 'status' => 'cancelled',
+            'pickup_at' => now()->subDays(3), 'meta' => ['booker_name' => 'ACME UK - Jane Booker']]);
+        $parserStyle = Booking::factory()->create(['customer_id' => $colleague->id, 'status' => 'cancelled',
+            'pickup_at' => now()->subDays(2), 'meta' => ['customer_email' => 'jbooker@example.com']]);
+
         $found = $booker->bookedForOthers()->pluck('id')->all();
-        $this->assertEqualsCanonicalizing([$byName->id, $byEmail->id, $cancelled->id], $found);
+        $this->assertEqualsCanonicalizing([$byName->id, $byEmail->id, $cancelled->id, $etoStyle->id, $parserStyle->id], $found);
         $this->assertNotContains($notHers->id, $found);
         $this->assertSame([], $colleague->bookedForOthers()->all());
 

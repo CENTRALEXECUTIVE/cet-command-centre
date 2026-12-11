@@ -277,11 +277,23 @@ class Customer extends Model
             ->limit($limit)
             ->get()
             ->filter(function (Booking $b) use ($name, $useName, $email) {
-                if ($email !== '' && strtolower(trim((string) ($b->meta['booker_email'] ?? ''))) === $email) {
-                    return true;
+                foreach (['booker_email', 'customer_email'] as $key) {
+                    if ($email !== '' && strtolower(trim((string) ($b->meta[$key] ?? ''))) === $email) {
+                        return true;
+                    }
+                }
+                if (! $useName) {
+                    return false;
+                }
+                // ETO stores the booker as "JELD-WEN UK - Claire Green" (company first).
+                $names = array_merge($b->knownBookerNames(), [Booking::normaliseName($b->meta['eto_customer'] ?? '')]);
+                foreach ($names as $n) {
+                    if ($n === $name || str_ends_with($n, ' - '.$name) || str_starts_with($n, $name.' - ')) {
+                        return true;
+                    }
                 }
 
-                return $useName && in_array($name, $b->knownBookerNames(), true);
+                return false;
             })
             ->values();
     }
