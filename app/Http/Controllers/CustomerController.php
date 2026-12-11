@@ -110,6 +110,7 @@ class CustomerController extends Controller
             'bookings' => $bookings,
             'lifetimeValue' => $lifetimeValue,
             'tripCount' => $bookings->count(),
+            'bookedForOthers' => $customer->bookedForOthers(),
             'confirmCount' => $toConfirm->count(),
             'jobSummary' => $summaries->summary($customer, $toConfirm),
             'emailSubject' => $summaries->emailSubject($customer, $toConfirm),

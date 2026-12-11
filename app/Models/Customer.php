@@ -224,6 +224,12 @@ class Customer extends Model
         $facts[] = $trips <= 1
             ? ['Trips', $trips === 1 ? 'First booking' : 'None yet', 'warn']
             : ['Trips', $trips.' — returning customer', 'good'];
+        $forOthers = $this->bookedForOthers()
+            ->reject(fn (Booking $b) => $b->is_return_leg || in_array($b->status?->value ?? $b->status, ['cancelled', 'no_show'], true))
+            ->count();
+        if ($forOthers > 0) {
+            $facts[] = ['Booked for others', $forOthers.' trip'.($forOthers === 1 ? '' : 's').' · '.($trips + $forOthers).' in total', 'good'];
+        }
         if ($this->corporate_account_id) {
             $facts[] = ['Business account', (string) ($this->corporateAccount?->name ?? 'Linked'), 'good'];
         }
@@ -234,6 +240,52 @@ class Customer extends Model
         }
 
         return $facts;
+    }
+
+    /**
+     * Bookings this person MADE for someone else, filed under the passenger's own record
+     * (11 Dec 2026: Claire Green at JELD-WEN showed 19 trips; she'd booked 36, most of
+     * them for colleagues). Matched on the booker stored on the job (booker email, or
+     * booked_by / booker_name / "Booked by X" in the calendar notes), never by guesswork.
+     *
+     * @return \Illuminate\Support\Collection<int, Booking>
+     */
+    public function bookedForOthers(int $limit = 300): \Illuminate\Support\Collection
+    {
+        if (! $this->exists) {
+            return collect();
+        }
+        $name = Booking::normaliseName($this->name);
+        $email = strtolower(trim((string) $this->email));
+        $useName = mb_strlen($name) >= 5 && str_contains($name, ' ') && ! str_contains($name, '(merged into');
+        if (! $useName && $email === '') {
+            return collect();
+        }
+
+        return Booking::query()
+            ->where(fn ($q) => $q->whereNull('customer_id')->orWhere('customer_id', '!=', $this->id))
+            ->where(function ($q) use ($useName, $email) {
+                if ($useName) {
+                    $first = strtok($this->name, ' ');
+                    $q->orWhere('meta', 'like', '%'.$first.'%');
+                    $q->orWhereHas('calendarEvent', fn ($c) => $c->where('description', 'like', '%'.$first.'%'));
+                }
+                if ($email !== '') {
+                    $q->orWhere('meta', 'like', '%'.$email.'%');
+                }
+            })
+            ->with(['calendarEvent', 'vehicleType'])
+            ->orderByDesc('pickup_at')
+            ->limit($limit)
+            ->get()
+            ->filter(function (Booking $b) use ($name, $useName, $email) {
+                if ($email !== '' && strtolower(trim((string) ($b->meta['booker_email'] ?? ''))) === $email) {
+                    return true;
+                }
+
+                return $useName && in_array($name, $b->knownBookerNames(), true);
+            })
+            ->values();
     }
 
     /**
