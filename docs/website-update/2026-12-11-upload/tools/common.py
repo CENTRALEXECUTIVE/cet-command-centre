@@ -1,6 +1,6 @@
 import re,pathlib,collections
 P=pathlib.Path('/tmp/claude-0/s/181899906569/scratchpad')
-U=P/'site/update/updated2'; O=P/'site/update/original'
+U=P/'site/update/updated3'; O=P/'site/update/original'
 SEO=[f.stem for f in O.glob('*.html') if f.stem not in ('index','gallery','booking')]
 def norm(h):
     out=[]
