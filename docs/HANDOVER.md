@@ -12,7 +12,49 @@ the directors approve every deploy by saying "deploy"). Updated 4 Nov 2026.
 - Decisions made only in chat (no code) still go in the log, e.g. "stopped ads".
 - Only one session should push at a time; fetch right before pushing.
 
+## START HERE if you are a new Claude account (updated 11 Dec 2026, late evening)
+
+**The toolkit is in git, so you already have it.** `.claude/` holds 44 agents, 52 skills and the SEO vendor kit;
+it loads automatically when Claude Code opens this repo on this branch.
+- Agents (`.claude/agents/`): pa, customer-comms, b2b-sales-hunter, social-media-manager, reviews-retention,
+  google-ads-strategist, ops-booking-qa, product-strategist, business-analyst, startup-analyst, ui-designer,
+  design-system-architect, accessibility-expert, seo-local-search + 30 `seo-*` agents (technical, local, schema,
+  content, content-auditor, geo, sxo, maps, sitemap, visual, performance, backlinks, keyword-strategist, meta-optimizer…).
+- Skills (`.claude/skills/`): pa, reply, monday-brief, social-week, ads-review, marketing-council (the advisory board),
+  copywriting, copy-editing, humanizer, cold-email, content-strategy, social, referrals, video, video-edit,
+  marketing-psychology, ad-creative, schema, seo + ~30 `seo-*` skills, frontend-design, responsive-design, etc.
+- Vendor: `.claude/vendor/claude-seo` (see `.claude/vendor/README-CET.md`). Brand/positioning: `.claude/product-marketing.md`.
+- Not in git on purpose: the Claude office API key (Settings → Claude access in the Command Centre; ask the director).
+
+**Website state (11 Dec 2026, ~22:00):**
+- Live site (public_html) = the OLD site, fully working again after tonight's incident (below). The update is NOT live yet.
+- Upload-ready update: `docs/website-update/2026-12-11-upload/` on `backup/work-in-progress`. Use
+  `cet-website-update-LIVE.zip` (only `resources/` + `public/`, files 644 / dirs 755, built on the live Blade source,
+  every page render-checked; restored live site verified identical to the build base, 29/29 pages).
+  Restore: `RESTORE-original-files.zip` (same paths, correct permissions). Guide: `UPLOAD-GUIDE.md`.
+  Steps: public_html must contain NO other zips → upload → extract ONLY that zip into /public_html → check pages.
+  Force HTTPS in cPanel (Domains) only after the pages check out.
+- The director has cPanel **Terminal** (cPanel → Terminal). Cloud Claude sessions cannot reach cPanel/SSH/FTP
+  (proxy allows only port 443 and there is no 443 cPanel host), so guide the director; never ask for passwords.
+
+**11 Dec incident (do not repeat):** at 20:31 an old zip already sitting in public_html (`cet-command-centre.zip` or
+`CET-site-update-FLAT.zip`) was extracted along with the update and overwrote the live site's `routes/web.php`,
+`config/`, `bootstrap/`, parts of `app/` (incl. the provider that registers `x-frontend::app`), composer files and
+`public/index.php|css`. Homepage became the Command Centre login, then 404/500. A restore zip I built gave
+`public/.htaccess` mode 0600 → 403 on everything until set to 0644 (my error). Fixed by: web.php from the
+director's morning copy; `bootstrap/`, `config/`, `app/` copied back from `~/recover/public_html` (old ones kept as
+`*-broken`, `routes/web-broken.php`); those zips deleted. Lessons: no zips left in public_html; every file shipped
+has explicit 644/755; the live app files = `~/recover/public_html` (Oct snapshot) + `routes/web.php` from 11 Dec.
+- Same night, staging's Let's Encrypt cert EXPIRED (21:25) → Command Centre + website booking iframe "offline".
+  Renewed via Terminal: `~/.acme.sh/acme.sh --renew -d staging.centralexecutivetransfers.co.uk --ecc --force`
+  (deploys to cPanel via UAPI; www.staging install warns, staging OK). Its cron never ran (renew due 11 Nov);
+  director to run `~/.acme.sh/acme.sh --install-cronjob` and confirm `crontab -l | grep acme`. Next renewal ~9 Feb 2027.
+- Agent SEO reviews of the update: `agent-technical.md`, `agent-onpage.md`, `agent-local.md` in the same folder.
+  Director decisions: open-account "front of the queue" stays (selling point); "reviewed within one working day" true.
+  Still for the directors: GBP service area/posts, citations, gallery alt text in the old site admin.
+
 ## Session log (newest first, one line each)
+- 11 Dec 2026 (c, late): Live site broken ~20:31 by an old zip extracted into public_html, restored ~21:40 (see START HERE). Staging cert expired and renewed. Website update rebuilt as `cet-website-update-LIVE.zip` (permissions fixed), ready to upload. Customer page "booked for others" fix deployed earlier.
 - 11 Dec 2026 (b): Booked-for-others also matches ETO's "JELD-WEN UK - Claire Green" booker form and the email parser's customer_email (page went 19 -> 20 only). Expect ~32 outbound trips on Claire's page.
 - 11 Dec 2026: Customer page Trips count + Trip history now include jobs the customer BOOKED for others (filed under the passenger; matched on booker email / booked_by / booker_name / "Booked by" in calendar notes, Customer::bookedForOthers), shown as "for {passenger}" in the one list, no separate section (directors: Claire Green always books for others; page said 19, true total ~36). Migration merges duplicate Claire Green #340 into #614 (guarded). Checked the 18 May ETO CSV: every real booking is in the system except WKA9WQ (30 May, £115, completed+paid) - one-row import file given to the office; VFMMYEb never happened. Erin/Cashel trade reply drafted (Outlook connector is read-only). Test: CustomerBookedForOthersTest.
 - **10 Dec 2026** — Settings → Zones: S36 added to Sheffield in the saved list and every built-in zone synced (merge only, office edits kept, no fare changed — migration 2026_12_10_000001); a read-only "Special pricing rules" panel lists the rules that live in code (S36 Heathrow +£30, S25/S26 MAN uplift, deep zones, London, mileage towns, meet & greet, holidays) so Maj can check them. New booking: Ex VAT / Inc VAT view toggle on the vehicle prices + "Inc VAT: £x" under the total (display only, never changes the saved price; remembered per browser).
