@@ -87,3 +87,45 @@ for f in dst.glob('*.html'):
         n=t.count('/assets/images/hero-9'); t=t.replace('/assets/images/hero-9','/assets/images/hero-10'); log.append(f'event hero 9->10 x{n}')
     f.write_text(t)
 print('\n'.join(log)); print('pages',len(list(dst.glob('*.html'))))
+
+# ---- Unique per-route content (11 Dec 2026, directors: route pages must not be one template) ----
+# Facts: review/round3-route-facts.md (each airport's own site, Dec 2026). [UNCERTAIN] fees left out.
+# Drop-off/parking charges are included in our fixed price (directors, 11 Dec 2026).
+import json
+AIR={
+ 'manchester':('Manchester Airport','Manchester',"Pre-booked cars can&rsquo;t collect at the terminal kerb at Manchester. Your chauffeur parks in the short-stay car park and meets you inside arrivals at Terminal 2, or Terminal 3 if you fly Ryanair, with a name board, then walks you to the car.","Manchester charges &pound;5.50 for five minutes at the Terminal 2 and 3 drop-off zones (2026).",{'Rotherham':105,'Barnsley':105,'Chesterfield':110,'Doncaster':140}),
+ 'leeds-bradford':('Leeds Bradford Airport','Leeds Bradford',"Leeds Bradford has one terminal, at Yeadon. Your chauffeur meets you in arrivals with a name board and walks you to the car, parked in the Terminal Front Express car park a short walk away.",None,{'Rotherham':105,'Barnsley':105,'Chesterfield':115,'Doncaster':140}),
+ 'east-midlands':('East Midlands Airport','East Midlands',"East Midlands has one terminal. Your chauffeur meets you in arrivals with a name board and walks you to the car in the airport&rsquo;s short-stay or rapid drop-off area.","East Midlands charges &pound;8 for up to 10 minutes to drop off at the terminal (since September 2026).",{'Rotherham':105,'Barnsley':105,'Chesterfield':90,'Doncaster':120}),
+ 'birmingham':('Birmingham Airport','Birmingham',"Birmingham has one terminal. Your chauffeur meets you in the arrivals hall with a name board and walks you to the car.",None,{'Rotherham':150,'Barnsley':165,'Chesterfield':140,'Doncaster':185}),
+ 'liverpool':('Liverpool John Lennon Airport','Liverpool',"At Liverpool, pre-booked private hire must drop off and collect in the airport car parks, not at the kerb. Your chauffeur meets you in arrivals with a name board and walks you to the car.",None,{'Rotherham':170,'Barnsley':170,'Chesterfield':185,'Doncaster':210}),
+ 'heathrow':('Heathrow Airport','Heathrow',"Heathrow doesn&rsquo;t allow pick-ups on the terminal forecourts. Your chauffeur parks in your terminal&rsquo;s short-stay car park, about two minutes&rsquo; walk away, and meets you inside the terminal with a name board.","Heathrow charges &pound;7 per visit to drop off at a terminal (since January 2026).",{'Rotherham':290,'Barnsley':290,'Chesterfield':285,'Doncaster':320}),
+ 'gatwick':('Gatwick Airport','Gatwick',"Gatwick has a North and a South Terminal, and cars can&rsquo;t cross between their forecourts, so tell us your terminal when you book. Your chauffeur meets you at the arrivals exit of the right terminal with a name board.","Gatwick charges &pound;10 for 10 minutes to drop off, the highest in the UK (2026).",{'Rotherham':350,'Barnsley':350,'Chesterfield':340,'Doncaster':365}),
+ 'stansted':('Stansted Airport','Stansted',"Stansted has one terminal. Your chauffeur meets you in the arrivals hall with a name board and walks you to the short-stay car park, two or three minutes away.","Stansted charges &pound;10 for up to 15 minutes to drop off (since March 2026).",{'Rotherham':280,'Barnsley':280,'Chesterfield':295,'Doncaster':320}),
+ 'luton':('Luton Airport','Luton',"Luton has one terminal. Your chauffeur meets you in the arrivals hall with a name board and walks you to the car park.","Luton charges &pound;9 for up to 12 minutes to drop off at the terminal (2026).",{'Rotherham':255,'Barnsley':255,'Chesterfield':250,'Doncaster':280}),
+ 'newcastle':('Newcastle Airport','Newcastle',"Newcastle has one terminal, with the Express pick-up car park right outside. Your chauffeur meets you at the arrivals exit with a name board.",None,{'Rotherham':255,'Barnsley':255,'Chesterfield':250}),
+}
+def fares_answer(f):
+    parts=[]
+    rb=[t for t in ('Rotherham','Barnsley') if t in f]
+    if len(rb)==2 and f['Rotherham']==f['Barnsley']: parts.append(f"from Rotherham and Barnsley it is from &pound;{f['Rotherham']}")
+    else: parts+= [f"from {t} it is from &pound;{f[t]}" for t in rb]
+    for t in ('Chesterfield','Doncaster'):
+        if t in f: parts.append(f"from {t} &pound;{f[t]}")
+    s='In an Executive saloon, '+', '.join(parts[:-1])+(' and ' if len(parts)>1 else '')+parts[-1]+'.'
+    if 'Doncaster' not in f: return s+' From Doncaster, and for a few outlying postcodes, your exact fixed price shows when you book.'
+    return s+' A few outlying postcodes differ slightly, and your exact fixed price shows when you book.'
+for key,(full,short,meet,fee,fares) in AIR.items():
+    f=dst/f'sheffield-to-{key}-airport-transfers.html'; t=f.read_text()
+    para2=(f"<p>{fee} Airport drop-off and parking charges are included in your fixed price.</p>" if fee else "<p>Airport drop-off and parking charges are included in your fixed price.</p>")
+    sec=(f'<section class="content-section">\n  <div class="container">\n    <h2 class="sec">Meeting your driver at {short}</h2>\n'
+         f'    <p>{meet}</p>{para2}<p>Your flight is tracked, so if you land early or late your chauffeur adjusts, with 1 hour of free waiting after landing.</p>\n  </div>\n</section>\n')
+    k=t.find('at a glance</h2>'); e=t.find('</section>',k)+len('</section>\n'); assert k>0
+    t=t[:e]+sec+t[e:]
+    q=f"How much is it from Rotherham, Barnsley, Chesterfield or Doncaster to {short}?"; a=fares_answer(fares)
+    items=[m.end() for m in re.finditer(r'<div class="faq-item">.*?</div></div>\n',t)]; assert len(items)>=2, key
+    t=t[:items[1]]+f'      <div class="faq-item"><button class="faq-q" aria-expanded="false">{q}<span class="faq-plus" aria-hidden="true">+</span></button><div class="faq-a">{a}</div></div>\n'+t[items[1]:]
+    m=re.search(r'(<script type="application/ld\+json">\s*)(\{"@context": "https://schema.org", "@type": "FAQPage".*?\})(\s*</script>)',t,re.S); assert m,key
+    import html as H
+    data=json.loads(m.group(2)); data['mainEntity'].insert(2,{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":H.unescape(a)}})
+    t=t[:m.start(2)]+json.dumps(data,ensure_ascii=False)+t[m.end(2):]
+    f.write_text(t); print('route unique:',key)
