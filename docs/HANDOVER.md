@@ -54,6 +54,19 @@ has explicit 644/755; the live app files = `~/recover/public_html` (Oct snapshot
   Director decisions: open-account "front of the queue" stays (selling point); "reviewed within one working day" true.
   Still for the directors: GBP service area/posts, citations, gallery alt text in the old site admin.
 
+## NEXT JOB: Sophie, the AI phone agent (directors, 12 Dec 2026). Start a FRESH session for this.
+Already built (see Session log 24 Nov–5 Dec): Twilio voice route `/webhooks/ai-voice?secret=…`, tools (quote, booking,
+my_booking, request_change, find my driver, message), ElevenLabs tool endpoints `/webhooks/voice-tools/*` + post-call
+`/webhooks/elevenlabs`, setup page **AI phone calls → Voice setup** (`/phone-calls/setup`: prompt, tools, URLs to paste),
+**Test Sophie** (`/phone-calls/test`, type as a caller; shows the AI error reason if it fails).
+To finish, in order (mostly director clicks):
+1. Test Sophie in the Command Centre; if "trouble on the line", read the shown reason (key / model / credit / timeout) and fix that first.
+2. Quick trial without the human voice: point the spare Twilio number 07700 159929 "A call comes in" webhook at the
+   URL shown in Voice setup → Quick start. Ring it and test quote / booking / "where's my driver".
+3. Human voice: create the ElevenLabs agent, paste the prompt + tool URLs from Voice setup, import the Twilio number
+   in ElevenLabs (no Twilio keys go into our app), set ELEVENLABS_WEBHOOK_SECRET.
+4. Only when happy: move the office landline/forwarding to Sophie. Keep the "nothing auto-sends to customers" rule.
+
 ## Session log (newest first, one line each)
 - 12 Dec 2026 (b): 'Our Fleet' (/gallery) added to the main menu on every page (desktop + phone), menu never wraps at mid widths; robots.txt now has the Sitemap line; /booking-success sends X-Robots-Tag noindex (public/.htaccess). Live SEO retest by seo-technical agent: all 29 sitemap pages pass (report docs/website-update/2026-12-11-upload/seo-retest.md on backup branch). acme cron installed (4x daily). Director submitting sitemap in Search Console. Remaining limits are off-site: citations/links, Google reviews, recrawl time.
 - 12 Dec 2026: Website polish LIVE + verified (29/29 pages vs approved, phone screenshots): scroll/entrance animations (reduced-motion safe), review carousel (arrows/dots/swipe) on Manchester/Heathrow/Executive/Corporate, unique 'Meeting your driver at X' + town-fares FAQ (with schema) on all 10 airport pages, booking 'Included in your fare' removed, event hero swapped, layout fixes (<style> restore, <picture> display:contents, gallery eager, table overflow). Two ui-designer agents reviewed every page (no blockers; reports in docs/website-update/2026-12-11-upload/review-*.md on backup/work-in-progress). cPanel Force HTTPS ON for the main domain (http/www -> https, 1 hop). Open: Search Console sitemap submit; acme --install-cronjob; one footer/CTA across all pages; real photos. Source of truth for the site: pkg built by docs/website-update/2026-12-11-upload/tools (polish.py + rebuild.sh) on backup branch.
