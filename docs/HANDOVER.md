@@ -27,7 +27,7 @@ it loads automatically when Claude Code opens this repo on this branch.
 - Not in git on purpose: the Claude office API key (Settings → Claude access in the Command Centre; ask the director).
 
 **Website state (11 Dec 2026, ~22:00):**
-- **Website update is LIVE (11 Dec ~22:35):** `cet-website-update-LIVE.zip` extracted; all 29 pages checked against the approved
+- **12 Dec: polish update also LIVE; Force HTTPS ON.** Earlier: **Website update is LIVE (11 Dec ~22:35):** `cet-website-update-LIVE.zip` extracted; all 29 pages checked against the approved
   version (match), booking iframe OK, redirects OK. Still to do: cPanel Force HTTPS; acme cron; submit sitemap in Search Console.
 - Upload-ready update: `docs/website-update/2026-12-11-upload/` on `backup/work-in-progress`. Use
   `cet-website-update-LIVE.zip` (only `resources/` + `public/`, files 644 / dirs 755, built on the live Blade source,
@@ -55,6 +55,7 @@ has explicit 644/755; the live app files = `~/recover/public_html` (Oct snapshot
   Still for the directors: GBP service area/posts, citations, gallery alt text in the old site admin.
 
 ## Session log (newest first, one line each)
+- 12 Dec 2026: Website polish LIVE + verified (29/29 pages vs approved, phone screenshots): scroll/entrance animations (reduced-motion safe), review carousel (arrows/dots/swipe) on Manchester/Heathrow/Executive/Corporate, unique 'Meeting your driver at X' + town-fares FAQ (with schema) on all 10 airport pages, booking 'Included in your fare' removed, event hero swapped, layout fixes (<style> restore, <picture> display:contents, gallery eager, table overflow). Two ui-designer agents reviewed every page (no blockers; reports in docs/website-update/2026-12-11-upload/review-*.md on backup/work-in-progress). cPanel Force HTTPS ON for the main domain (http/www -> https, 1 hop). Open: Search Console sitemap submit; acme --install-cronjob; one footer/CTA across all pages; real photos. Source of truth for the site: pkg built by docs/website-update/2026-12-11-upload/tools (polish.py + rebuild.sh) on backup branch.
 - 11 Dec 2026 (d, ~22:35): Website update LIVE and verified (29/29 pages, booking form, redirects). Old backup zips moved out of public_html. Open: Force HTTPS, acme --install-cronjob, Search Console sitemap.
 - 11 Dec 2026 (c, late): Live site broken ~20:31 by an old zip extracted into public_html, restored ~21:40 (see START HERE). Staging cert expired and renewed. Website update rebuilt as `cet-website-update-LIVE.zip` (permissions fixed), ready to upload. Customer page "booked for others" fix deployed earlier.
 - 11 Dec 2026 (b): Booked-for-others also matches ETO's "JELD-WEN UK - Claire Green" booker form and the email parser's customer_email (page went 19 -> 20 only). Expect ~32 outbound trips on Claire's page.
