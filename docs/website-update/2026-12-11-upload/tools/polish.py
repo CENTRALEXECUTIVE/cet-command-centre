@@ -6,7 +6,9 @@ if dst.exists(): shutil.rmtree(dst)
 shutil.copytree(src,dst)
 CSS='''<style id="cet-polish">
 picture[data-cet-speed]{display:contents}
-body{overflow-x:clip}
+html,body{overflow-x:clip}
+.info-table{max-width:100%}
+@media (max-width:560px){.info-table th,.info-table td{padding:.55rem .45rem}}
 .faq-list+p{margin-top:2rem !important}
 .faq-list+p+p{margin-top:.75rem !important}
 @media (prefers-reduced-motion:no-preference){
