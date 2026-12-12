@@ -7,6 +7,8 @@ shutil.copytree(src,dst)
 CSS='''<style id="cet-polish">
 picture[data-cet-speed]{display:contents}
 html,body{overflow-x:clip}
+.cet-hd nav>a,.cet-hd .drop>button{white-space:nowrap}
+@media (max-width:1240px) and (min-width:941px){.cet-hd .bar{gap:.9rem}.cet-hd nav{gap:.1rem}.cet-hd nav>a,.cet-hd .drop>button{padding:.55rem .55rem}.cet-hd .bar .tel{display:none}}
 .info-table{max-width:100%}
 @media (max-width:560px){.info-table th,.info-table td{padding:.55rem .45rem}}
 .faq-list+p{margin-top:2rem !important}
@@ -146,3 +148,10 @@ for f in dst.glob('*.html'):
     t=t.replace('>V-Class hire</a>','>V&#8209;Class hire</a>')
     t=t.replace('Rolls Royce','Rolls-Royce').replace('MPV - 7','MPV &ndash; 7')
     if t!=o: f.write_text(t); print('design fix:',f.stem)
+
+# ---- Gallery in the main menu (directors, 12 Dec 2026: "not seen it anywhere") ----
+for f in dst.glob('*.html'):
+    t=f.read_text(); o=t
+    t=t.replace('      <a href="/open-account">Business Accounts</a>','      <a href="/gallery">Our Fleet</a>\n      <a href="/open-account">Business Accounts</a>',1)
+    t=t.replace('    <a href="/open-account">Business Accounts</a>\n    <a href="/#contact">Contact</a>','    <a href="/gallery">Our Fleet</a>\n    <a href="/open-account">Business Accounts</a>\n    <a href="/#contact">Contact</a>',1)
+    if t!=o: f.write_text(t)
