@@ -63,4 +63,29 @@ class PayrollExtraCarSameDriverTest extends TestCase
 
         $this->assertSame(['Sam Jones'], collect($drivers)->pluck('name')->unique()->values()->all());
     }
+
+    public function test_mark_all_paid_also_pays_the_extra_car(): void
+    {
+        $admin = User::factory()->admin()->create(['name' => 'Abdi']);
+        $majid = User::factory()->driver()->create(['name' => 'Majid Ali', 'phone' => '07700 900111']);
+        $c = Customer::factory()->create();
+        $lead = Booking::factory()->create([
+            'customer_id' => $c->id, 'driver_id' => $majid->id, 'pickup_at' => now()->startOfMonth()->addDays(2)->setTime(10, 30),
+            'quoted_price' => 125, 'status' => BookingStatus::Complete->value,
+            'meta' => ['payroll' => ['pay' => 112.50]],
+        ]);
+        $multi = Booking::factory()->create([
+            'customer_id' => $c->id, 'pickup_at' => now()->startOfMonth()->addDays(5)->setTime(20, 0),
+            'quoted_price' => 660, 'status' => BookingStatus::Complete->value,
+            'meta' => ['extra_drivers' => [['token' => 'car2', 'name' => 'Majid', 'phone' => '+44 7700 900111', 'pay' => 297]]],
+        ]);
+        $period = ['from' => now()->startOfMonth()->toDateString(), 'to' => now()->endOfMonth()->toDateString()];
+
+        $this->actingAs($admin)->post(route('payroll.mark-driver-paid'), $period + ['payee' => 'Majid Ali'])->assertRedirect();
+
+        $this->assertSame(0.0, $multi->fresh()->extraDriverPayRemaining('car2'));
+        $this->assertSame(0.0, (float) $lead->fresh()->driverPayRemaining());
+        $card = collect($this->actingAs($admin)->get(route('payroll.index', $period))->viewData('drivers'))->firstWhere('name', 'Majid Ali');
+        $this->assertSame(0.0, (float) $card['remaining']);
+    }
 }

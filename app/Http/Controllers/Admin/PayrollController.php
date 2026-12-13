@@ -286,6 +286,20 @@ class PayrollController extends Controller
             }
         }
 
+        // Extra cars on this payee's card (folded in by payrollFor) are paid too —
+        // "Mark all paid" left Majid's Car 2 (£297) owed (directors, 13 Dec 2026).
+        [, $drivers] = $this->payrollFor($start, $end);
+        $card = $drivers->firstWhere('name', $data['payee']);
+        foreach (($card['car_jobs'] ?? collect()) as $c) {
+            $token = (string) ($c['entry']['token'] ?? '');
+            $owed = $token !== '' ? ($c['booking']->extraDriverPayRemaining($token) ?? 0) : 0;
+            if ($owed > 0) {
+                $c['booking']->recordExtraDriverPayment($token, $owed, $request->user()->name, 'Mark all paid (payroll)');
+                $count++;
+                $total += $owed;
+            }
+        }
+
         return redirect()->to(route('payroll.index', $periodParam).'#driver-'.\Illuminate\Support\Str::slug($data['payee']))
             ->with('status', $count === 0
                 ? "Nothing outstanding for {$data['payee']} in this period."
