@@ -145,7 +145,7 @@ class PayrollController extends Controller
                 if (($d['pay'] ?? null) === null) {
                     continue; // no pay figure set yet
                 }
-                $name = $d['name'] ?? 'Extra driver';
+                $name = $this->extraCarPayee($d, $rows);
                 $rows[$name] ??= $blank($name);
                 $pay = (float) ($d['pay'] ?? 0);
                 $paid = (float) ($d['paid'] ?? 0);
@@ -172,6 +172,42 @@ class PayrollController extends Controller
         $drivers = collect(array_values($rows))->sortByDesc('remaining')->values();
 
         return [$bookings, $drivers];
+    }
+
+    /**
+     * Which payroll card an extra car's pay belongs on. Matched on the PHONE
+     * (last 10 digits, like the driver app) before the name, so "Majid" typed on
+     * an extra car lands on Majid Ali's card instead of a separate one
+     * (directors, 13 Dec 2026). Falls back to the full-name resolver, then the
+     * typed name.
+     *
+     * @param  array<string, mixed>  $entry
+     * @param  array<string, array<string, mixed>>  $rows
+     */
+    private function extraCarPayee(array $entry, array $rows): string
+    {
+        $name = trim((string) ($entry['name'] ?? '')) ?: 'Extra driver';
+        $tail = fn (?string $p) => substr(preg_replace('/\D+/', '', (string) $p), -10);
+        $phone = $tail($entry['phone'] ?? null);
+
+        if (strlen($phone) === 10) {
+            foreach ($rows as $key => $row) {
+                if ($tail($row['phone'] ?? null) === $phone) {
+                    return (string) $key;
+                }
+            }
+            $user = \App\Models\User::where('role', \App\Enums\UserRole::Driver->value)->whereNotNull('phone')->get(['id', 'name', 'phone'])
+                ->first(fn ($u) => $tail($u->phone) === $phone);
+            if ($user) {
+                return $user->name;
+            }
+        }
+
+        if (isset($rows[$name])) {
+            return $name;
+        }
+
+        return Booking::resolveDriverFullName($name) ?? $name;
     }
 
     /**
