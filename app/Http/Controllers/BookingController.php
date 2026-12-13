@@ -127,10 +127,15 @@ class BookingController extends Controller
         $driverName = trim((string) $request->query('driver'));
         if ($driverName !== '') {
             $aliases = Booking::driverNameAliases($driverName);
-            $query->where(function ($sub) use ($driverName, $aliases) {
+            $extraIds = $this->extraCarBookingIds($driverName, $aliases);
+            $query->where(function ($sub) use ($driverName, $aliases, $extraIds) {
                 $sub->whereHas('driver', fn ($d) => $d->where('name', $driverName));
                 foreach ($aliases as $alias) {
                     $sub->orWhereRaw("lower(json_extract(meta, '$.driver_details.name')) = ?", [$alias]);
+                }
+                // ...and the jobs they did as an EXTRA car on a multi-car job.
+                if ($extraIds !== []) {
+                    $sub->orWhereIn('id', $extraIds);
                 }
             });
         }
@@ -230,6 +235,46 @@ class BookingController extends Controller
         }
 
         return compact('query', 'q', 'month', 'filter', 'statusFilter', 'driverName');
+    }
+
+    /**
+     * Bookings where this driver ran an EXTRA car (meta extra_drivers), matched the
+     * way payroll and the driver app match them: the phone's last 10 digits, else
+     * the name (or a short name / callsign that resolves to it).
+     *
+     * @param  array<int, string>  $aliases
+     * @return array<int, int>
+     */
+    private function extraCarBookingIds(string $driverName, array $aliases): array
+    {
+        $last10 = fn (?string $p) => substr(preg_replace('/\D+/', '', (string) $p), -10);
+        $user = \App\Models\User::with('coverDriver')->where('name', $driverName)->first();
+        $directory = $user?->coverDriver ?? \App\Models\CoverDriver::where('name', $driverName)->first();
+        $phones = array_values(array_filter(array_unique([
+            $last10($user?->phone), $last10($directory?->phone),
+        ]), fn ($p) => strlen($p) === 10));
+
+        $metaText = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'mysql' ? 'CAST(meta AS CHAR)' : 'meta';
+
+        return Booking::query()->select(['id', 'meta'])
+            ->whereRaw("{$metaText} LIKE ?", ['%extra_drivers%'])
+            ->get()
+            ->filter(function (Booking $b) use ($aliases, $phones, $last10) {
+                foreach ($b->extraDrivers() as $e) {
+                    $p = $last10($e['phone'] ?? null);
+                    if ($p !== '' && strlen($p) === 10 && in_array($p, $phones, true)) {
+                        return true;
+                    }
+                    $name = mb_strtolower(trim((string) ($e['name'] ?? '')));
+                    $full = $name !== '' ? mb_strtolower((string) Booking::resolveDriverFullName($name)) : '';
+                    if ($name !== '' && (in_array($name, $aliases, true) || in_array($full, $aliases, true))) {
+                        return true;
+                    }
+                }
+
+                return false;
+            })
+            ->pluck('id')->all();
     }
 
     /**
