@@ -441,6 +441,19 @@ export function applyUpdates(state, ops = []) {
       // Only these tax settings can be changed by an update.
       for (const k of ['skipSources', 'privatePct', 'rate', 'potId']) if (k in op) state.settings.tax[k] = op[k];
       notes.push('tax settings updated');
+    } else if (op.op === 'setRecurring') {
+      // Add or update repeating payments (matched by name, or by the first word of the name).
+      const accId = (n) => byName(state.accounts, n)?.id;
+      let n = 0;
+      for (const it of op.items || []) {
+        const first = String(it.match || it.name).toLowerCase().split(/\s+/)[0];
+        let r = byName(state.recurring, it.name) || state.recurring.find((x) => String(x.name).toLowerCase().startsWith(first));
+        if (!r) { r = { id: Math.random().toString(36).slice(2, 10) }; state.recurring.push(r); }
+        Object.assign(r, { name: it.name, type: it.type || 'expense', amount: C.round2(it.amount), category: it.category || '', subcategory: it.subcategory || '', accountId: accId(it.account) || r.accountId || state.accounts[0]?.id, freq: it.freq || 'monthly', next: it.next, auto: it.auto !== false });
+        if (it.type === 'transfer') r.toAccountId = accId(it.toAccount) || r.toAccountId;
+        n++;
+      }
+      if (n) notes.push(`${n} repeating payments set up`);
     } else if (op.op === 'setGoal') {
       const g = byName(state.goals.sinking, op.goal);
       if (!g) continue;

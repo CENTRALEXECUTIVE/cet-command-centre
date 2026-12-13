@@ -214,6 +214,32 @@ const wait = (p, ms = 250) => p.waitForTimeout(ms);
     await go('review'); check(`${name} year review`, /in money/.test(await text('.main h1')));
     await go('driving'); check(`${name} driving page`, /a month/.test(await text('.main h1')));
 
+    // 12c. weekly and from–to dates, the note dropdown, account buttons, repeating transfers
+    await go('trans'); await p.click('[data-ttab=weekly]'); await wait(p);
+    check(`${name} weekly view`, /–/.test(await text('.main h1')));
+    await p.click('[data-month-step="-1"]'); await wait(p);
+    check(`${name} weekly step back`, /–/.test(await text('.main h1')));
+    await p.click('[data-ttab=period]'); await p.click('[data-trange="29"]'); await wait(p);
+    check(`${name} date range view`, (await p.locator('#tx-from').count()) === 1 && /30 days/.test(await text('.range-note')));
+    await p.fill('#tx-from', '2020-01-01'); await p.press('#tx-from', 'Tab'); await wait(p);
+    check(`${name} custom from date`, /2020/.test(await text('.main h1')));
+    await p.click('[data-ttab=daily]'); await wait(p);
+    await go('home'); await p.click(name === 'phone' ? '.fab' : '.page-head [data-action=quick-add]');
+    await p.click('[data-tacct="cash"]'); check(`${name} account buttons`, (await p.inputValue('#tx-acct')) === 'cash');
+    await p.fill('#tx-amount', '7.20'); await p.click('#tx-note'); await p.keyboard.type('Te'); await wait(p, 150);
+    const sugg = await p.locator('#note-sugg .ns-item').count();
+    check(`${name} note dropdown shows matches`, sugg >= 1, `${sugg}`);
+    await p.fill('#tx-note', ''); await p.keyboard.type('Tes'); await wait(p, 150);
+    if (await p.locator('#note-sugg .ns-item').count()) { await p.click('#note-sugg .ns-item >> nth=0'); await wait(p); check(`${name} note picked from dropdown`, (await p.inputValue('#tx-note')).length > 3 && (await p.inputValue('#tx-amount')) === '7.20'); }
+    await p.click('[data-close]');
+    await go('recurring'); await p.click('.page-head [data-add=recurring]'); await wait(p);
+    const nm = p.locator('#rep-editor [data-bind$="|name"]'); await nm.fill('E2E Hagbad'); await nm.press('Tab'); await wait(p);
+    await p.selectOption('#rep-editor [data-bind$="|type"]', 'transfer'); await wait(p);
+    await p.selectOption('#rep-editor [data-bind$="|toAccountId"]', 'savings'); await wait(p);
+    const am = p.locator('#rep-editor [data-bind$="|amount"]'); await am.fill('50'); await am.press('Tab'); await wait(p);
+    check(`${name} repeating transfer listed`, /Transfers/.test(await text('.rep-list')) && /E2E Hagbad/.test(await text('.rep-list')));
+    await p.click('[data-rec-log] >> nth=0').catch(() => {}); await wait(p);
+
     check(`${name} no script errors`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await c.close();
   }

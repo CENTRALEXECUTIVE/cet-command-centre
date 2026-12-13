@@ -231,6 +231,7 @@ app.addEventListener('click', (e) => {
   if (d.add) {
     const list = getPath(ctx.state, d.add);
     list.push({ id: Store.uid(), ...JSON.parse(d.tpl || '{}') });
+    if (d.add === 'recurring') { ctx.ui.repEdit = list.at(-1).id; commit(); requestAnimationFrame(() => document.getElementById('rep-editor')?.scrollIntoView({ behavior: 'smooth' })); return; }
     commit();
     requestAnimationFrame(() => { const rows = app.querySelectorAll(`[data-bind^="${CSS.escape(d.add)}|${list.at(-1).id}|"]`); rows[0]?.focus(); });
     return;
@@ -255,6 +256,8 @@ app.addEventListener('click', (e) => {
   if (d.budgetBasis) { ctx.ui.budgetBasis = d.budgetBasis; render(); return; }
   if (d.fscope != null) { ctx.ui.fscope = d.fscope; render(); return; }
   if (d.ttab) { ctx.ui.ttab = d.ttab; render(); return; }
+  if (d.trange) { ctx.ui.tto = C.today(); ctx.ui.tfrom = C.addDays(C.today(), -+d.trange); render(); return; }
+  if (d.monthStep && ctx.ui.ttab === 'weekly') { ctx.ui.wanchor = C.addDays(ctx.ui.wanchor || C.today(), 7 * +d.monthStep); render(); return; }
   if (d.monthStep) { ctx.ui.month = C.monthKey(C.addMonths(ctx.ui.month + '-01', ctx.ui.ttab === 'monthly' ? 12 * +d.monthStep : +d.monthStep)); render(); return; }
   if (d.calDay) { ctx.ui.calDay = d.calDay; render(); return; }
   if (d.gotoMonth) { ctx.ui.month = d.gotoMonth; ctx.ui.ttab = 'daily'; render(); return; }
@@ -266,6 +269,7 @@ app.addEventListener('click', (e) => {
     render(); return;
   }
   if (d.filterAcct) { ctx.ui.facct = d.filterAcct; return; }
+  if (d.repEdit != null) { ctx.ui.repEdit = d.repEdit; render(); if (d.repEdit) requestAnimationFrame(() => document.getElementById('rep-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })); return; }
   if (d.recLog) return logRecurring(d.recLog);
   if (d.recSkip) { const r = ctx.state.recurring.find((x) => x.id === d.recSkip); r.next = C.nextDate(r.next, r.freq); commit(); toast(`Skipped. Next ${r.name}: ${niceDate(r.next)}`); return; }
   if (d.ask) { ctx.ui.ask = { q: d.ask, result: I.answer(d.ask, ctx.state) }; render(); return; }
@@ -425,7 +429,6 @@ function openTx(t, preset = {}) {
   const s = ctx.state;
   const editing = !!t;
   const v = t ? { ...t } : { type: 'expense', date: C.today(), accountId: s.accounts.find((a) => a.group === 'card')?.id || s.accounts[0]?.id, category: '', subcategory: '', note: '', description: '', amount: '', ...preset };
-  const notes = [...new Set(s.transactions.map((x) => x.note).filter(Boolean))].slice(0, 400);
   const subs = [...new Set(s.transactions.map((x) => x.subcategory).filter(Boolean))].slice(0, 200);
   const quick = C.frequentEntries(s.transactions, 8, C.addMonths(C.today(), -3));
   const modal = $('#modal');
@@ -440,13 +443,13 @@ function openTx(t, preset = {}) {
         <label class="amount-in"><span>£</span><input id="tx-amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0" required value="${esc(v.amount)}" placeholder="${v.hint ? esc(Number(v.hint).toFixed(2)) : '0.00'}" aria-label="Amount">${v.hint && !String(v.amount || '').trim() ? `<small class="muted amount-hint">last time £${esc(Number(v.hint).toFixed(2))}</small>` : ''}</label>
         <div class="form-grid">
           <label class="lbl">Date<input id="tx-date" class="in" name="date" type="date" required value="${esc(v.date)}"></label>
-          <label class="lbl">${v.type === 'transfer' ? 'From' : 'Account'}<select id="tx-acct" class="in" name="accountId">${s.accounts.map((a) => `<option value="${a.id}" ${a.id === v.accountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
-          ${v.type === 'transfer' ? `<label class="lbl">To<select id="tx-to" class="in" name="toAccountId">${s.accounts.map((a) => `<option value="${a.id}" ${a.id === v.toAccountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
         </div>
+        <p class="lbl">${v.type === 'transfer' ? 'From' : 'Account'}</p><div class="chips acct-grid" role="radiogroup" aria-label="Account">${s.accounts.map((a) => `<button type="button" class="chip ${a.id === v.accountId ? 'on' : ''}" data-tacct="${a.id}" role="radio" aria-checked="${a.id === v.accountId}">${esc(a.name)}</button>`).join('')}</div><input type="hidden" id="tx-acct" name="accountId" value="${esc(v.accountId || '')}">
+        ${v.type === 'transfer' ? `<p class="lbl">To</p><div class="chips acct-grid" role="radiogroup" aria-label="To account">${s.accounts.map((a) => `<button type="button" class="chip ${a.id === v.toAccountId ? 'on' : ''}" data-tto="${a.id}" role="radio" aria-checked="${a.id === v.toAccountId}">${esc(a.name)}</button>`).join('')}</div><input type="hidden" id="tx-to" name="toAccountId" value="${esc(v.toAccountId || '')}">` : ''}
         ${v.type === 'transfer' ? '' : `<p class="lbl">Category</p><div class="chips cats">${cats.map((c) => `<button type="button" class="chip ${c === v.category ? 'on' : ''}" data-tcat="${esc(c)}">${esc(c)}</button>`).join('')}</div>`}
         ${v.type !== 'transfer' && v.category && !v.splits ? (() => { const ss = subsOf(v.category, v.type); return `<p class="lbl">Subcategory <span class="muted">(optional)</span></p><div class="chips small subs">${ss.map((x) => `<button type="button" class="chip ${x.name === v.subcategory ? 'on' : ''}" data-tsub="${esc(x.name)}">${esc(x.name)}</button>`).join('')}<button type="button" class="chip ghost-chip" data-tsub-new>+ New</button></div>`; })() : ''}
         <div class="form-grid">
-          <label class="lbl">${v.type === 'income' ? 'From (payer)' : 'Note (where / what)'}<input id="tx-note" class="in" name="note" list="dl-notes" value="${esc(v.note)}" placeholder="${v.type === 'income' ? 'Uber, Bolt, Central job…' : 'Costa, Fuel, EE SIM…'}"></label>
+          <label class="lbl">${v.type === 'income' ? 'From (payer)' : 'Note (where / what)'}<span class="note-wrap"><input id="tx-note" class="in" name="note" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="note-sugg" aria-expanded="false" value="${esc(v.note)}" placeholder="${v.type === 'income' ? 'Uber, Bolt, Central job…' : 'Costa, Fuel, EE SIM…'}"><div id="note-sugg" class="note-sugg" role="listbox" hidden></div></span></label>
           ${v.type === 'transfer' || !v.subNew ? `<input type="hidden" name="subcategory" value="${esc(v.subcategory || '')}">` : `<label class="lbl">New subcategory<input id="tx-sub" class="in" name="subcategory" value="${esc(v.subcategory || '')}" placeholder="e.g. Fuel, Eating out"></label>`}
           <label class="lbl">Description<input id="tx-desc" class="in" name="description" value="${esc(v.description)}" placeholder="Optional detail"></label>
           ${v.type === 'transfer' ? '' : `<label class="lbl inline biz"><input id="tx-biz" type="checkbox" class="check" name="business" ${v.business ? 'checked' : ''}> Business (work / CET)</label>`}
@@ -455,7 +458,7 @@ function openTx(t, preset = {}) {
         </div>
         ${v.type === 'expense' && !editing ? (v.splits ? `<div class="split-box"><p class="lbl">Split ${gbp(C.num(v.amount))} across categories</p>${v.splits.map((sp, i) => `<div class="split-row"><select id="sp-cat-${i}" class="in" name="sp-cat-${i}" aria-label="Part ${i + 1} category">${cats.map((c) => `<option ${c === sp.category ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select><input id="sp-amt-${i}" class="in" name="sp-amt-${i}" type="number" step="0.01" inputmode="decimal" value="${esc(sp.amount)}" placeholder="0.00" aria-label="Part ${i + 1} amount"><button type="button" class="icon-btn danger" data-sp-del="${i}" aria-label="Remove part">✕</button></div>`).join('')}
           <div class="row-btns"><button type="button" class="btn ghost small" data-sp-add>+ Add part</button><span class="muted">${(() => { const left = C.round2(C.num(v.amount) - v.splits.reduce((t, x) => t + C.num(x.amount), 0)); return left === 0 ? 'Parts add up' : `${gbp(Math.abs(left))} ${left > 0 ? 'still to assign' : 'too much'}`; })()}</span><button type="button" class="link" data-sp-off>Don't split</button></div></div>` : '<button type="button" class="link" data-sp-on>Split across categories</button>') : ''}
-        <datalist id="dl-notes">${notes.map((n) => `<option value="${esc(n)}">`).join('')}</datalist><datalist id="dl-subs">${subs.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
+        <datalist id="dl-subs">${subs.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
         <p class="form-err neg" id="tx-err" hidden></p>
         <div class="row-btns end">
           ${editing ? `<button type="button" class="btn ghost danger" data-tdel>${v._confirmDel ? 'Tap again to delete' : 'Delete'}</button>` : '<button type="submit" class="btn ghost" data-again="1">Save & add another</button>'}
@@ -477,11 +480,48 @@ function openTx(t, preset = {}) {
       else v[k] = val;
     }
   };
+  // Money Manager style note list: every note you've used, best matches first (same category,
+  // then starting with what you typed, then most used). Tapping one fills the note, and the
+  // category and last amount if you haven't chosen them yet.
+  const noteBook = (() => {
+    const m = new Map();
+    for (const x of s.transactions) {
+      const n = String(x.note || '').trim(); if (!n) continue;
+      const k = n.toLowerCase(); const e = m.get(k) || { note: n, n: 0, last: '' };
+      e.n++; if (x.date >= e.last) Object.assign(e, { last: x.date, type: x.type, category: x.category, sub: x.subcategory, amount: x.amount });
+      m.set(k, e);
+    }
+    return [...m.values()];
+  })();
+  let shown = [];
+  const suggest = () => {
+    const box = $('#note-sugg', modal), inp = $('#tx-note', modal); if (!box || !inp) return;
+    const q = inp.value.trim().toLowerCase();
+    shown = noteBook.filter((e) => (v.type === 'transfer' ? e.type === 'transfer' : e.type === v.type) && (!q || e.note.toLowerCase().includes(q)) && e.note.toLowerCase() !== q)
+      .map((e) => ({ e, score: (v.category && e.category === v.category ? 1000 : 0) + (v.subcategory && e.sub === v.subcategory ? 500 : 0) + (q && e.note.toLowerCase().startsWith(q) ? 300 : 0) + Math.min(e.n, 200) }))
+      .sort((a, b) => b.score - a.score).slice(0, 8).map((x) => x.e);
+    box.innerHTML = shown.map((e, i) => `<button type="button" class="ns-item" role="option" data-ns="${i}"><span>${esc(e.note)}</span><small>${esc(e.category || '')}${e.sub ? ' › ' + esc(e.sub) : ''} · ${gbp(e.amount)}</small></button>`).join('');
+    box.hidden = !shown.length; inp.setAttribute('aria-expanded', String(!!shown.length));
+  };
+  const hideSuggest = () => { const box = $('#note-sugg', modal); if (box) box.hidden = true; $('#tx-note', modal)?.setAttribute('aria-expanded', 'false'); };
+  modal.oninput = (e) => { if (e.target.id === 'tx-note') suggest(); };
+  modal.onfocusin = (e) => { if (e.target.id === 'tx-note') suggest(); };
+  modal.onfocusout = (e) => { if (e.target.id === 'tx-note') setTimeout(hideSuggest, 150); };
+  modal.onpointerdown = (e) => { if (e.target.closest('.ns-item')) e.preventDefault(); }; // keep the keyboard up while choosing
   draw();
   setTimeout(() => $('#tx-amount', modal)?.focus(), 50);
   modal.onclick = (e) => {
     if (e.target === modal || e.target.closest('[data-close]')) return closeModal();
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.ns != null) {
+      const p = shown[+b.dataset.ns]; if (!p) return;
+      collect(); v.note = p.note;
+      if (!v.category && p.category && catsOf(v.type === 'income' ? 'income' : 'expense').includes(p.category)) { v.category = p.category; v.subcategory = p.sub || ''; }
+      if (!String(v.amount || '').trim()) v.hint = p.amount;
+      draw(); hideSuggest(); const amt = $('#tx-amount', modal); if (!String(v.amount || '').trim()) amt?.focus(); return;
+    }
+    if (b.dataset.tacct) { collect(); v.accountId = b.dataset.tacct; draw(); return; }
+    if (b.dataset.tto) { collect(); v.toAccountId = b.dataset.tto; draw(); return; }
     if (b.dataset.ttype) { collect(); v.type = b.dataset.ttype; draw(); return; }
     if (b.dataset.tcat) { collect(); if (v.category !== b.dataset.tcat) { v.subcategory = ''; v.subNew = false; } v.category = b.dataset.tcat; draw(); return; }
     if (b.dataset.tsub != null) { collect(); v.subNew = false; v.subcategory = v.subcategory === b.dataset.tsub ? '' : b.dataset.tsub; draw(); return; }
@@ -513,6 +553,7 @@ function openTx(t, preset = {}) {
       ctx.state.settings.lastLog = C.today();
       commit(); toast(`Saved ${parts.length} parts: ${gbp(amount)}`); closeModal(); return;
     }
+    if (v.type === 'transfer' && !v.toAccountId) return err('Choose which account the money goes to.');
     if (v.type === 'transfer' && v.accountId === v.toAccountId) return err('Choose two different accounts.');
     const rec = { id: t?.id || Store.uid(), date: v.date, time: t?.time || new Date().toTimeString().slice(0, 5), type: v.type, amount, accountId: v.accountId, toAccountId: v.type === 'transfer' ? v.toAccountId : undefined, category: v.type === 'transfer' ? '' : v.category, subcategory: v.subcategory || '', note: (v.note || '').trim(), description: (v.description || '').trim(), source: t?.source || 'manual', importKey: t?.importKey, recurringId: t?.recurringId, splitId: t?.splitId, business: v.type === 'transfer' ? false : !!v.business };
     if (editing) ctx.state.transactions = ctx.state.transactions.map((x) => (x.id === t.id ? rec : x));
@@ -551,10 +592,22 @@ function openMore() {
 }
 
 // ---------- recurring ----------
+// One entry from a repeating item (expense, income or a transfer between accounts).
+function recEntry(r, d) {
+  const transfer = r.type === 'transfer';
+  return { id: Store.uid(), date: d, time: '', type: r.type || 'expense', amount: C.round2(r.amount), accountId: r.accountId, toAccountId: transfer ? r.toAccountId : undefined, category: transfer ? '' : r.category, subcategory: transfer ? '' : r.subcategory || '', note: r.name, description: '', source: 'recurring', recurringId: r.id };
+}
+// Already logged by hand (same amount, similar name, within 3 days)? Then don't add it twice.
+function alreadyLogged(r, d) {
+  const key = String(r.name || '').toLowerCase().split(/\s+/)[0];
+  return ctx.state.transactions.some((t) => t.recurringId === r.id && t.date === d) ||
+    ctx.state.transactions.some((t) => Math.abs(C.daysBetween(t.date, d)) <= 3 && C.round2(t.amount) === C.round2(r.amount) && (t.type || 'expense') === (r.type || 'expense') && key && String(t.note || '').toLowerCase().includes(key));
+}
 function logRecurring(id, date) {
   const r = ctx.state.recurring.find((x) => x.id === id);
   const d = date || r.next;
-  ctx.state.transactions.push({ id: Store.uid(), date: d, time: '', type: r.type, amount: C.round2(r.amount), accountId: r.accountId, category: r.category, subcategory: r.subcategory || '', note: r.name, description: '', source: 'recurring', recurringId: r.id });
+  if (r.type === 'transfer' && !r.toAccountId) { toast('Choose which account it goes to first.'); ctx.ui.repEdit = r.id; render(); return; }
+  ctx.state.transactions.push(recEntry(r, d));
   r.next = C.nextDate(d, r.freq);
   commit(); toast(`Logged ${r.name} ${gbp(r.amount)}`);
 }
@@ -563,7 +616,8 @@ function autoPostRecurring() {
   for (const r of ctx.state.recurring) {
     if (!r.auto || !r.next) continue;
     const { dates, next } = C.dueOccurrences(r);
-    dates.forEach((d) => { ctx.state.transactions.push({ id: Store.uid(), date: d, time: '', type: r.type, amount: C.round2(r.amount), accountId: r.accountId, category: r.category, subcategory: r.subcategory || '', note: r.name, description: '', source: 'recurring', recurringId: r.id }); n++; });
+    if (r.type === 'transfer' && !r.toAccountId) continue;
+    dates.forEach((d) => { if (alreadyLogged(r, d)) return; ctx.state.transactions.push(recEntry(r, d)); n++; });
     r.next = next;
   }
   if (n) { Store.save(ctx.state); setTimeout(() => toast(`${n} repeating payment${n > 1 ? 's' : ''} logged automatically`), 400); }

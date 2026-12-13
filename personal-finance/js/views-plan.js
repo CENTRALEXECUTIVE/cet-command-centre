@@ -276,15 +276,33 @@ export function recurring() {
   const s = S(), t = C.today();
   const accOpts = s.accounts.map((a) => [a.id, a.name]);
   const due = s.recurring.filter((r) => r.next && r.next <= t);
-  const monthlyOut = C.sum(s.recurring.filter((r) => r.type === 'expense'), (r) => (r.freq === 'weekly' ? (C.num(r.amount) * 52) / 12 : r.freq === 'fortnightly' ? (C.num(r.amount) * 26) / 12 : r.freq === 'yearly' ? C.num(r.amount) / 12 : C.num(r.amount)));
-  return `<header class="page-head"><div><p class="eyebrow">Repeating</p><h1>Bills & regular payments</h1></div></header>
-  <p class="muted">Regular payments get logged for you, so you don't forget them. Ticked “Log automatically” posts on the due date; otherwise it waits here for one tap.</p>
-  ${due.length ? `<section class="card"><div class="card-head"><h2>Due now</h2></div>${due.map((r) => `<div class="due-row"><span><b>${esc(r.name)}</b> <span class="muted">${niceDate(r.next)} · ${esc(accountName(r.accountId))}</span></span><b class="${r.type === 'income' ? 'pos' : 'neg'}">${gbp(r.amount)}</b><button class="btn primary small" data-rec-log="${r.id}">Log it</button><button class="btn ghost small" data-rec-skip="${r.id}">Skip</button></div>`).join('')}</section>` : ''}
-  <section class="card"><div class="card-head"><h2>All repeating</h2><span class="muted">≈ ${gbp0(monthlyOut)} a month out</span></div>
-    <div class="table-wrap"><table class="table edit"><thead><tr><th>Name</th><th>Type</th><th>Amount</th><th>Category</th><th>Account</th><th>Every</th><th>Next</th><th>Log automatically</th><th></th></tr></thead><tbody>
-    ${s.recurring.map((r) => `<tr><td>${field(`recurring|${r.id}|name`, r.name, { label: 'Name' })}</td><td>${select(`recurring|${r.id}|type`, r.type, [['expense', 'Expense'], ['income', 'Income']], { label: 'Type' })}</td><td>${field(`recurring|${r.id}|amount`, r.amount, { type: 'money', label: 'Amount' })}</td>
-      <td>${select(`recurring|${r.id}|category`, r.category, catsOf(r.type), { label: 'Category' })}</td><td>${select(`recurring|${r.id}|accountId`, r.accountId, accOpts, { label: 'Account' })}</td>
-      <td>${select(`recurring|${r.id}|freq`, r.freq, [['weekly', 'Week'], ['fortnightly', '2 weeks'], ['monthly', 'Month'], ['yearly', 'Year']], { label: 'Frequency' })}</td><td>${field(`recurring|${r.id}|next`, r.next, { type: 'date', label: 'Next date' })}</td>
-      <td class="c"><input id="auto-${r.id}" type="checkbox" class="check" data-bind="recurring|${r.id}|auto" data-kind="bool" ${r.auto ? 'checked' : ''} aria-label="Log automatically"></td><td>${delBtn('recurring', r.id)}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Nothing yet. Add one below, or tick “Repeat” when you add a transaction.</td></tr>'}
-    </tbody></table></div>${addBtn('recurring', 'Add repeating payment', { name: '', type: 'expense', amount: 0, category: catsOf('expense')[0] || 'Other', subcategory: '', accountId: s.accounts[0]?.id, freq: 'monthly', next: t, auto: false })}</section>`;
+  const perMonth = (r) => (r.freq === 'weekly' ? (C.num(r.amount) * 52) / 12 : r.freq === 'fortnightly' ? (C.num(r.amount) * 26) / 12 : r.freq === 'yearly' ? C.num(r.amount) / 12 : C.num(r.amount));
+  const EVERY = { weekly: 'Every week', fortnightly: 'Every 2 weeks', monthly: 'Every month', yearly: 'Every year' };
+  const short = (iso) => (iso ? `${iso.slice(8)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
+  // Money Manager style: grouped by type, soonest first, with each group's monthly total.
+  const groups = [['expense', 'Expenses', 'neg'], ['income', 'Income', 'pos'], ['transfer', 'Transfers', '']].map(([k, n, cls]) => {
+    const list = s.recurring.filter((r) => (r.type || 'expense') === k).sort((a, b) => String(a.next).localeCompare(String(b.next)));
+    if (!list.length) return '';
+    return `<div class="rep-group"><div class="rep-head"><span>${n}</span><b class="${cls}">${gbp(C.sum(list, perMonth))}</b></div>
+      ${list.map((r) => `<button class="rep-row" data-rep-edit="${r.id}"><span class="rep-date">${short(r.next)}<small>${EVERY[r.freq] || r.freq}</small></span>
+        <span class="rep-main"><b>${esc(r.name)}</b><small>${k === 'transfer' ? `${esc(accountName(r.accountId))} → ${esc(accountName(r.toAccountId))}` : `${esc(accountName(r.accountId))} · ${esc(r.category || '')}${r.subcategory ? '/' + esc(r.subcategory) : ''}`}${r.auto ? '' : ' · <i>waits for a tap</i>'}</small></span>
+        <b class="rep-amt ${cls}">${gbp(r.amount)}</b></button>`).join('')}</div>`;
+  }).join('');
+  const ed = s.recurring.find((r) => r.id === ctx.ui.repEdit);
+  const typeOf = (r) => r.type || 'expense';
+  return `<header class="page-head"><div><p class="eyebrow">Repeating</p><h1>Bills & regular payments</h1><p class="lede">${gbp0(C.sum(s.recurring.filter((r) => typeOf(r) === 'expense'), perMonth))} a month goes out on repeat. Each one is logged for you on its date, like Money Manager.</p></div>
+    <button class="btn primary" data-add="recurring" data-tpl="${esc(JSON.stringify({ name: '', type: 'expense', amount: 0, category: catsOf('expense')[0] || 'Other', subcategory: '', accountId: s.accounts[0]?.id, freq: 'monthly', next: t, auto: true }))}">+ Add</button></header>
+  ${due.length ? `<section class="card"><div class="card-head"><h2>Waiting for you</h2></div>${due.map((r) => `<div class="due-row"><span><b>${esc(r.name)}</b> <span class="muted">${niceDate(r.next)} · ${esc(accountName(r.accountId))}</span></span><b class="${r.type === 'income' ? 'pos' : 'neg'}">${gbp(r.amount)}</b><button class="btn primary small" data-rec-log="${r.id}">Log it</button><button class="btn ghost small" data-rec-skip="${r.id}">Skip</button></div>`).join('')}</section>` : ''}
+  <section class="card flush rep-list">${groups || '<p class="empty">Nothing on repeat yet. Tap + Add, or tick “Repeat” when you add an entry.</p>'}</section>
+  ${ed ? `<section class="card" id="rep-editor"><div class="card-head"><h2>Edit: ${esc(ed.name || 'new')}</h2><button class="btn ghost small" data-rep-edit="">Done</button></div>
+    <div class="form-grid">
+      <label class="lbl">Name${field(`recurring|${ed.id}|name`, ed.name)}</label>
+      <label class="lbl">Type${select(`recurring|${ed.id}|type`, typeOf(ed), [['expense', 'Expense'], ['income', 'Income'], ['transfer', 'Transfer']])}</label>
+      <label class="lbl">Amount${field(`recurring|${ed.id}|amount`, ed.amount, { type: 'money' })}</label>
+      <label class="lbl">${typeOf(ed) === 'transfer' ? 'From' : 'Account'}${select(`recurring|${ed.id}|accountId`, ed.accountId, accOpts)}</label>
+      ${typeOf(ed) === 'transfer' ? `<label class="lbl">To${select(`recurring|${ed.id}|toAccountId`, ed.toAccountId || '', [['', '— choose —'], ...accOpts])}</label>` : `<label class="lbl">Category${select(`recurring|${ed.id}|category`, ed.category, catsOf(typeOf(ed)))}</label><label class="lbl">Subcategory${field(`recurring|${ed.id}|subcategory`, ed.subcategory || '', { placeholder: 'optional' })}</label>`}
+      <label class="lbl">Every${select(`recurring|${ed.id}|freq`, ed.freq, [['weekly', 'Week'], ['fortnightly', '2 weeks'], ['monthly', 'Month'], ['yearly', 'Year']])}</label>
+      <label class="lbl">Next date${field(`recurring|${ed.id}|next`, ed.next, { type: 'date' })}</label>
+      <label class="lbl inline"><input type="checkbox" class="check" data-bind="recurring|${ed.id}|auto" data-kind="bool" ${ed.auto ? 'checked' : ''}> Log it automatically on the date</label>
+    </div><div class="row-btns end">${delBtn('recurring', ed.id, ed.name)}</div></section>` : ''}`;
 }

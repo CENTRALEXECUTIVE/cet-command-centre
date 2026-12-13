@@ -166,13 +166,22 @@ export function trans() {
   const filt = (t) => (!ui.fscope || (ui.fscope === 'business') === !!t.business) && (!ui.facct || t.accountId === ui.facct || t.toAccountId === ui.facct) && (!ui.fcat || (ui.fcat.includes('||') ? `${t.category}||${t.subcategory}` === ui.fcat : t.category === ui.fcat)) && (!ui.ftype || t.type === ui.ftype) &&
     (!q || `${t.note} ${t.description} ${t.category} ${t.subcategory} ${t.amount}`.toLowerCase().includes(q));
   const year = ui.month.slice(0, 4);
-  const scope = ui.ttab === 'monthly' ? tx().filter((t) => t.date.startsWith(year)) : tx().filter((t) => C.monthKey(t.date) === ui.month);
+  // Weekly (Monday to Sunday) and any from–to dates, as well as by month and year.
+  ui.wanchor ||= C.today();
+  const wFrom = C.addDays(ui.wanchor, -((new Date(ui.wanchor + 'T12:00').getDay() + 6) % 7)), wTo = C.addDays(wFrom, 6);
+  ui.tfrom ||= C.addDays(C.today(), -13); ui.tto ||= C.today();
+  const [pFrom, pTo] = ui.tfrom <= ui.tto ? [ui.tfrom, ui.tto] : [ui.tto, ui.tfrom];
+  const scope = ui.ttab === 'monthly' ? tx().filter((t) => t.date.startsWith(year))
+    : ui.ttab === 'weekly' ? tx().filter((t) => t.date >= wFrom && t.date <= wTo)
+    : ui.ttab === 'period' ? tx().filter((t) => t.date >= pFrom && t.date <= pTo)
+    : tx().filter((t) => C.monthKey(t.date) === ui.month);
   const list = scope.filter(filt).sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
   const inc = C.sum(list.filter((t) => t.type === 'income'), (t) => t.amount), exp = C.sum(list.filter((t) => t.type === 'expense'), (t) => t.amount);
-  const label = ui.ttab === 'monthly' ? year : monthLabel(ui.month);
+  const short = (d) => niceDate(d).replace(` ${C.today().slice(0, 4)}`, '');
+  const label = ui.ttab === 'monthly' ? year : ui.ttab === 'weekly' ? `${short(wFrom)} – ${short(wTo)}` : ui.ttab === 'period' ? `${short(pFrom)} – ${short(pTo)}` : monthLabel(ui.month);
   const s = S();
   let body = '';
-  if (ui.ttab === 'daily') {
+  if (['daily', 'weekly', 'period'].includes(ui.ttab)) {
     const days = new Map();
     list.forEach((t) => { if (!days.has(t.date)) days.set(t.date, []); days.get(t.date).push(t); });
     body = [...days].map(([d, ts]) => {
@@ -204,9 +213,13 @@ export function trans() {
       return `<tr class="click" data-goto-month="${mk}"><td>${monthLabel(mk, true)}</td><td class="r pos">${gbp(a)}</td><td class="r neg">${gbp(b)}</td><td class="r ${a - b < 0 ? 'neg' : ''}">${gbp(a - b)}</td></tr>`;
     }).join('')}</tbody></table>`;
   }
-  return `<header class="page-head"><div class="month-nav"><button class="icon-btn" data-month-step="-1" aria-label="Previous">‹</button><h1>${esc(label)}</h1><button class="icon-btn" data-month-step="1" aria-label="Next">›</button></div>
+  const days = ui.ttab === 'period' ? C.daysBetween(pFrom, pTo) + 1 : 0;
+  return `<header class="page-head"><div class="month-nav"><button class="icon-btn" data-month-step="-1" aria-label="Previous" ${ui.ttab === 'period' ? 'hidden' : ''}>‹</button><h1>${esc(label)}</h1><button class="icon-btn" data-month-step="1" aria-label="Next" ${ui.ttab === 'period' ? 'hidden' : ''}>›</button></div>
       <button class="btn primary" data-action="quick-add">+ Add</button></header>
-    <div class="tabs" role="tablist">${['daily', 'calendar', 'monthly'].map((t) => `<button role="tab" class="tab ${ui.ttab === t ? 'on' : ''}" data-ttab="${t}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+    <div class="tabs" role="tablist">${[['daily', 'Daily'], ['weekly', 'Weekly'], ['calendar', 'Calendar'], ['monthly', 'Monthly'], ['period', 'Dates']].map(([t, n]) => `<button role="tab" class="tab ${ui.ttab === t ? 'on' : ''}" data-ttab="${t}">${n}</button>`).join('')}</div>
+    ${ui.ttab === 'period' ? `<div class="range-row"><label class="lbl">From<input id="tx-from" class="in" type="date" data-ui="tfrom" value="${esc(ui.tfrom)}"></label><label class="lbl">To<input id="tx-to" class="in" type="date" data-ui="tto" value="${esc(ui.tto)}"></label>
+      <div class="chips small">${[['Last 7 days', 6], ['Last 14 days', 13], ['Last 30 days', 29], ['Last 90 days', 89]].map(([n, d]) => `<button class="chip ${ui.tto === C.today() && ui.tfrom === C.addDays(C.today(), -d) ? 'on' : ''}" data-trange="${d}">${n}</button>`).join('')}</div></div>
+      <p class="muted range-note">${days} day${days > 1 ? 's' : ''} · about ${gbp0(exp / Math.max(1, days) * 7)} spent a week</p>` : ''}
     <div class="totals"><div><span>Income</span><b class="pos">${gbp(inc)}</b></div><div><span>Expenses</span><b class="neg">${gbp(exp)}</b></div><div><span>Total</span><b>${gbp(inc - exp)}</b></div></div>
     <div class="filters">
       <input id="tx-search" class="in" type="search" placeholder="Search notes, payees, amounts" value="${esc(ui.q || '')}" data-ui="q" aria-label="Search">
