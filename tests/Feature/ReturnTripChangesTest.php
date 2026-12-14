@@ -146,6 +146,42 @@ class ReturnTripChangesTest extends TestCase
         $this->assertGreaterThan(strpos($html, 'Return journey'), strpos($html, '>UPDATED<'));
     }
 
+    public function test_editing_only_the_return_on_the_real_form_tags_only_the_return(): void
+    {
+        // 14 Dec 2026, CET-72E85A/B: the office edited only the return pickup from
+        // JELD-WEN. The outbound must stay clear. Older trip: emailed before snapshots,
+        // and the outbound carries an old "edited" stamp from before that email.
+        $old = now()->subDay()->toIso8601String();
+        $this->out->forceFill(['meta' => array_merge($this->out->meta, ['last_edited_at' => now()->subDays(2)->toIso8601String()])])->save();
+        $this->ret->forceFill(['meta' => array_merge($this->ret->meta, ['customer_email_sent' => $old])])->save();
+        Carbon::setTestNow(now()->addMinutes(10));
+
+        $ctl = app(\App\Http\Controllers\BookingController::class);
+        $call = fn ($m, ...$a) => (function () use ($m, $a) {
+            return $this->$m(...$a);
+        })->call($ctl);
+        $values = array_merge(
+            $call('bookingFormValues', $this->out->fresh(['customer', 'stops'])),
+            $call('returnFormValues', $this->out->fresh(['customer', 'stops']), $this->ret->fresh(['customer', 'stops'])),
+        );
+        $values['return_pickup_at'] = '2026-11-03T18:15';
+        $values['via_stops'] = array_values(array_filter($values['via_stops']));
+        $values['return_via_stops'] = array_values(array_filter($values['return_via_stops']));
+        $values['privacy_consent'] = '1';
+        $values = array_filter($values, fn ($v) => $v !== null);
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->put(route('bookings.update', $this->out), $values)->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('bookings.updated-email', $this->out))->assertSessionHas('status');
+
+        $html = $this->sentHtml();
+        $this->assertSame(1, substr_count($html, '>UPDATED<'));
+        $this->assertGreaterThan(strpos($html, 'Return journey'), strpos($html, '>UPDATED<'));
+
+        // Sending clears the marks: the next updated email starts clean.
+        $this->assertArrayNotHasKey('changed_for_customer', $this->ret->fresh()->meta);
+    }
+
     public function test_sending_from_the_return_leg_page_reads_the_same_outbound_first(): void
     {
         $this->actingAs($this->admin())->post(route('bookings.resend-confirmation', $this->ret));

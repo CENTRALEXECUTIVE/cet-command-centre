@@ -46,8 +46,13 @@ class BookingConfirmationMail extends Mailable
             // One email covers the whole trip, so the trip was last emailed at the
             // latest stamp on ANY leg (some paths only stamped the leg they were sent from).
             $tripSent = $legs->map(fn ($l) => $l->meta['customer_email_sent'] ?? null)->filter()->max();
+            // The office's own edits say exactly which leg changed (set on save, cleared
+            // on send): when any leg carries that mark, ONLY the marked legs are UPDATED.
+            $marked = $legs->filter(fn ($l) => filled($l->meta['changed_for_customer'] ?? null));
             foreach ($legs as $leg) {
-                if (filled($snap = $leg->meta['customer_email_fingerprint'] ?? null)) {
+                if ($marked->isNotEmpty()) {
+                    $this->legChanged[$leg->id] = $marked->contains(fn ($m) => $m->is($leg));
+                } elseif (filled($snap = $leg->meta['customer_email_fingerprint'] ?? null)) {
                     $this->legChanged[$leg->id] = $snap !== $leg->customerFacingFingerprint();
                 } elseif ($tripSent) {
                     // Emailed before snapshots: check the edit history since that email.

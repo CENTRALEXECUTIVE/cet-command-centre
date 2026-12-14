@@ -1026,6 +1026,12 @@ class BookingController extends Controller
         $data = $request->validated();
         $ret = $this->returnLegOf($booking);
         $tripNote = '';
+        // What each leg shows the customer BEFORE this save, so only a leg that really
+        // changed is marked for the "UPDATED" tag (directors, 14 Dec 2026).
+        $fpBefore = [$booking->id => $booking->customerFacingFingerprint()];
+        if ($ret) {
+            $fpBefore[$ret->id] = $ret->fresh()->customerFacingFingerprint();
+        }
 
         // Edit saves the WHOLE trip (directors, 28 Nov 2026): the outbound and the
         // return are updated together; picking Return on a one-way adds the return.
@@ -1058,6 +1064,13 @@ class BookingController extends Controller
         if ($request->boolean('apply_customer_change')) {
             app(\App\Services\CustomerRequests::class)->markHandled($booking->fresh(), $request->user());
             $tripNote .= ' The customer\'s changes are applied and the alerts have stopped: send them the updated confirmation.';
+        }
+
+        foreach (array_filter([$booking, $this->returnLegOf($booking->fresh())]) as $leg) {
+            $leg = $leg->fresh();
+            if (! isset($fpBefore[$leg->id]) || $fpBefore[$leg->id] !== $leg->customerFacingFingerprint()) {
+                $leg->markChangedForCustomer();
+            }
         }
 
         return redirect()
@@ -2539,8 +2552,12 @@ class BookingController extends Controller
 
         $previousFare = $booking->fareAmount();
         $price = $data['final_price'] ?? null; // missing field = clear the price, never a crash
+        $fp = $booking->customerFacingFingerprint();
         $booking->forceFill(['final_price' => $price === '' ? null : $price])->save();
         $this->stampEdited($booking);
+        if ($fp !== $booking->fresh()->customerFacingFingerprint()) {
+            $booking->fresh()->markChangedForCustomer();
+        }
 
         // A corrected price must cascade: recompute the AUTO driver pay (90% of the
         // new fare) so driver income and payroll follow the new figure at once. A

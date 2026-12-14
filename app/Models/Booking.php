@@ -204,15 +204,35 @@ class Booking extends Model
     public function customerFacingChangedSince(\Carbon\CarbonInterface $since): bool
     {
         $cols = ['pickup_at', 'pickup_address', 'destination_address', 'flight_number', 'vehicle_type_id', 'passengers',
-            'suitcases', 'hand_luggage', 'quoted_price', 'final_price', 'payment_method', 'special_requests', 'customer_id', 'journey_type'];
+            'quoted_price', 'final_price', 'payment_method', 'special_requests', 'customer_id', 'journey_type'];
         $metaKeys = ['meet_greet', 'meet_and_greet', 'child_seats', 'booster_seats', 'infant_seats', 'vehicle_count', 'lead_name', 'hours'];
         $decode = fn ($v) => is_array($v) ? $v : (json_decode((string) $v, true) ?: []);
+        // Compare VALUES, not formats: "110.00" = 110, '1' = true, null = 0 = '' (a re-save
+        // of the edit form rewrites these without changing anything the customer sees).
+        $norm = function ($v) {
+            if (is_bool($v) || $v === null || $v === '' || $v === '0' || $v === '1' || $v === 0 || $v === 1) {
+                return (bool) $v ? '1' : '';
+            }
+            if (is_numeric($v)) {
+                return (string) round((float) $v, 2);
+            }
+            if (is_array($v)) {
+                return json_encode($v);
+            }
+            $t = trim((string) $v);
+            // Datetimes: compare to the minute.
+            if (preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/', $t)) {
+                return substr(str_replace('T', ' ', $t), 0, 16);
+            }
+
+            return $t;
+        };
 
         foreach ($this->auditLogs()->where('action', 'updated')->where('created_at', '>=', $since)->get() as $log) {
             $old = (array) $log->old_values;
             $new = (array) $log->new_values;
             foreach ($cols as $c) {
-                if (array_key_exists($c, $new) && (string) ($old[$c] ?? '') !== (string) ($new[$c] ?? '')) {
+                if (array_key_exists($c, $new) && $norm($old[$c] ?? null) !== $norm($new[$c] ?? null)) {
                     return true;
                 }
             }
@@ -220,7 +240,7 @@ class Booking extends Model
                 $om = $decode($old['meta'] ?? null);
                 $nm = $decode($new['meta']);
                 foreach ($metaKeys as $k) {
-                    if (json_encode($om[$k] ?? null) !== json_encode($nm[$k] ?? null)) {
+                    if ($norm($om[$k] ?? null) !== $norm($nm[$k] ?? null)) {
                         return true;
                     }
                 }
@@ -233,9 +253,22 @@ class Booking extends Model
     /** Note the customer was emailed now, with what this leg said at the time. */
     public function markCustomerEmailed(?string $sentAt = null): void
     {
-        $this->forceFill(['meta' => array_merge($this->meta ?? [], [
+        $meta = array_merge($this->meta ?? [], [
             'customer_email_sent' => $sentAt ?? now()->toIso8601String(),
             'customer_email_fingerprint' => $this->customerFacingFingerprint(),
+        ]);
+        unset($meta['changed_for_customer']);
+        $this->forceFill(['meta' => $meta])->save();
+    }
+
+    /**
+     * The office changed something the customer sees on THIS leg (edit / re-price).
+     * The next "updated" email tags exactly these legs; sending clears it.
+     */
+    public function markChangedForCustomer(): void
+    {
+        $this->forceFill(['meta' => array_merge($this->meta ?? [], [
+            'changed_for_customer' => now()->toIso8601String(),
         ])])->save();
     }
 
