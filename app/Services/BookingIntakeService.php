@@ -314,6 +314,7 @@ class BookingIntakeService
         $slug = match (true) {
             str_contains($l, 'v class') || str_contains($l, 'v-class') || str_contains($l, 'vclass') => 'v-class',
             str_contains($l, 'rolls') => 'rolls-royce-ghost',
+            (bool) preg_match('/\\bs[\\s-]?class\\b/', $l) => 's-class',
             str_contains($l, 'estate') => 'estate',
             str_contains($l, 'xl') => 'minibus-8-xl',
             str_contains($l, 'minibus') || str_contains($l, '8 seat') || str_contains($l, 'mini bus') => 'minibus-8',
