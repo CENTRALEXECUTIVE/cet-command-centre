@@ -1437,6 +1437,17 @@ class BookingController extends Controller
             if ($needsInvoice) {
                 $meta['vat_invoice_requested'] = true;
             }
+            // Booking for someone else: the preview names the lead passenger and the
+            // booker exactly like the saved booking (14 Dec 2026: "Bob Feeser" was typed
+            // but the preview left him out).
+            $leadTyped = trim((string) $request->input('lead_name', ''));
+            $bookerTyped = trim((string) $request->input('customer_name', ''));
+            if ($leadTyped !== '' && mb_strtolower($leadTyped) !== mb_strtolower($bookerTyped)) {
+                $meta['lead_name'] = $leadTyped;
+                if ($bookerTyped !== '') {
+                    $meta['booked_by'] = $bookerTyped;
+                }
+            }
             // Meet & greet is an ARRIVALS thing: only when the PICKUP is the airport,
             // never a drop-off/departure (mirrors the fixed form rule).
             if ($request->boolean('meet_greet') && $this->looksLikeAirport($request->input('pickup_address'))) {

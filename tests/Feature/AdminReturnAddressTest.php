@@ -187,6 +187,20 @@ class AdminReturnAddressTest extends TestCase
         $this->assertSame(0, Booking::count());
     }
 
+    public function test_the_new_booking_preview_shows_the_lead_passenger_when_booking_for_someone_else(): void
+    {
+        // 14 Dec 2026: "Bob Feeser" typed as lead passenger, missing from the preview.
+        $res = $this->actingAs(User::factory()->admin()->create())
+            ->post(route('bookings.confirmation-email.preview-new'), $this->payload([
+                'customer_name' => 'Steve Webster', 'customer_email' => 'swebster@example.com', 'lead_name' => 'Bob Feeser',
+            ]))
+            ->assertOk();
+
+        $res->assertSee('Lead passenger:', false);
+        $res->assertSee('Bob Feeser', false);
+        $res->assertSee('Steve Webster', false);
+    }
+
     public function test_the_new_booking_preview_is_admin_only(): void
     {
         $this->actingAs(User::factory()->driver()->create())
