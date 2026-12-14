@@ -174,6 +174,38 @@ class Booking extends Model
     }
 
     /**
+     * A hash of what the customer's confirmation shows for THIS leg. Saved when the
+     * customer is emailed, so the "UPDATED" tag only marks a leg whose details really
+     * differ from what they were sent (14 Dec 2026: editing only the return tagged the
+     * untouched outbound UPDATED too).
+     */
+    public function customerFacingFingerprint(): string
+    {
+        $m = $this->meta ?? [];
+
+        return md5(json_encode([
+            $this->pickup_at?->copy()->timezone(config('app.timezone'))->format('Y-m-d H:i'),
+            trim((string) $this->pickup_address), trim((string) $this->destination_address), $this->viaStops(),
+            strtoupper(trim((string) $this->flight_number)), (int) $this->vehicle_type_id, (int) ($m['vehicle_count'] ?? 1),
+            $this->passengerCount() ?? $this->passengers, $this->displaySuitcases(), $this->displayHandLuggage(),
+            (int) ($m['child_seats'] ?? 0), (int) ($m['booster_seats'] ?? 0), (int) ($m['infant_seats'] ?? 0),
+            ! empty($m['meet_greet']) || ! empty($m['meet_and_greet']),
+            $this->fareAmount() !== null ? round((float) $this->fareAmount(), 2) : null,
+            $this->payment_method?->value, trim((string) $this->displayCustomerName()),
+            trim((string) $this->special_requests), $this->hourlyHours(),
+        ]));
+    }
+
+    /** Note the customer was emailed now, with what this leg said at the time. */
+    public function markCustomerEmailed(?string $sentAt = null): void
+    {
+        $this->forceFill(['meta' => array_merge($this->meta ?? [], [
+            'customer_email_sent' => $sentAt ?? now()->toIso8601String(),
+            'customer_email_fingerprint' => $this->customerFacingFingerprint(),
+        ])])->save();
+    }
+
+    /**
      * Intermediate stops (via points) for this journey — the places the driver
      * must travel to BETWEEN pickup and drop-off. Taken from the stops table
      * (structured) or, failing that, ETO's free-text "Via" field. Returns the

@@ -311,9 +311,7 @@ class PublicBookingController extends Controller
             try {
                 \Illuminate\Support\Facades\Mail::to($customer->email)
                     ->send(new \App\Mail\BookingConfirmationMail($booking->fresh(), paid: false));
-                $booking->forceFill(['meta' => array_merge($booking->meta ?? [], [
-                    'customer_email_sent' => now()->toIso8601String(),
-                ])])->save();
+                $booking->fresh()->markCustomerEmailed();
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('[web] enquiry email failed: '.$e->getMessage());
             }

@@ -111,6 +111,24 @@ class ReturnTripChangesTest extends TestCase
         $this->assertSame(1, Mail::sent(BookingConfirmationMail::class)->count());
     }
 
+    public function test_only_the_leg_whose_details_changed_is_tagged_updated(): void
+    {
+        // 14 Dec 2026: only the return was changed, yet the outbound said UPDATED too.
+        $this->actingAs($this->admin())->post(route('bookings.resend-confirmation', $this->out));
+        $this->assertNotEmpty($this->out->fresh()->meta['customer_email_fingerprint'] ?? null);
+
+        Carbon::setTestNow(now()->addMinutes(10));
+        $this->edit($this->ret, ['pickup_at' => Carbon::parse('2026-11-03 18:15', 'Europe/London')]);
+        // The outbound is touched (stamped as edited) but nothing the customer sees changes.
+        $this->edit($this->out, []);
+
+        $this->actingAs($this->admin())->post(route('bookings.updated-email', $this->out))->assertSessionHas('status');
+
+        $html = $this->sentHtml();
+        $this->assertSame(1, substr_count($html, '>UPDATED<'));
+        $this->assertGreaterThan(strpos($html, 'Return journey'), strpos($html, '>UPDATED<'));
+    }
+
     public function test_sending_from_the_return_leg_page_reads_the_same_outbound_first(): void
     {
         $this->actingAs($this->admin())->post(route('bookings.resend-confirmation', $this->ret));

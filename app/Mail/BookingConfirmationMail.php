@@ -39,7 +39,19 @@ class BookingConfirmationMail extends Mailable
         if ($name = $booking->pvtMailer()) {
             $this->pinMailer($name);
         }
+        // Which legs changed since the customer was last emailed, worked out NOW: the
+        // send then saves a fresh snapshot, and a queued/late render must not lose it.
+        if ($updated && ! $previewLegs) {
+            foreach ($booking->tripBookings() as $leg) {
+                if (filled($snap = $leg->meta['customer_email_fingerprint'] ?? null)) {
+                    $this->legChanged[$leg->id] = $snap !== $leg->customerFacingFingerprint();
+                }
+            }
+        }
     }
+
+    /** @var array<int, bool> leg id => changed since the last customer email */
+    public array $legChanged = [];
 
     public function envelope(): Envelope
     {
@@ -85,8 +97,20 @@ class BookingConfirmationMail extends Mailable
             $title = fn ($b, $i) => $isPair ? ($b->is_return_leg ? 'Return journey' : 'Outbound journey') : 'Journey '.($i + 1);
             // "UPDATED" marks a leg edited since the customer was last emailed.
             $lastSent = fn ($b) => $b->meta['customer_email_sent'] ?? null;
-            $changed = fn ($b) => $this->updated && filled($b->meta['last_edited_at'] ?? null)
-                && (! $lastSent($b) || \Illuminate\Support\Carbon::parse($b->meta['last_edited_at'])->gt(\Illuminate\Support\Carbon::parse($lastSent($b))));
+            // A leg emailed with a snapshot is UPDATED only when what it shows now differs
+            // from what was sent (14 Dec 2026: editing just the return tagged the outbound
+            // too); older legs without one fall back to the edit time.
+            $changed = function ($b) use ($lastSent) {
+                if (! $this->updated) {
+                    return false;
+                }
+                if (array_key_exists($b->id, $this->legChanged)) {
+                    return $this->legChanged[$b->id];
+                }
+
+                return filled($b->meta['last_edited_at'] ?? null)
+                    && (! $lastSent($b) || \Illuminate\Support\Carbon::parse($b->meta['last_edited_at'])->gt(\Illuminate\Support\Carbon::parse($lastSent($b))));
+            };
             $vatNet = 0.0;
             $vatAmt = 0.0;
             foreach ($legs as $leg) {
