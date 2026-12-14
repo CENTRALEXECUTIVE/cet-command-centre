@@ -94,7 +94,7 @@ class CustomerBookingMailer
         $sentAt = now()->toIso8601String();
         foreach (($group->count() > 1 ? $group : collect([$booking])) as $leg) {
             $leg = $leg->is($booking) ? $booking : $leg->fresh();
-            $leg->forceFill(['meta' => array_merge($leg->meta ?? [], ['customer_email_sent' => $sentAt])])->save();
+            $leg->markCustomerEmailed($sentAt);
         }
 
         return true;

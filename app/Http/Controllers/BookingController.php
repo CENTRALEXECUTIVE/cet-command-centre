@@ -508,7 +508,7 @@ class BookingController extends Controller
                     $sentAt = now()->toIso8601String();
                     foreach (($group->isNotEmpty() ? $group : collect([$leg])) as $each) {
                         $each = $each->fresh();
-                        $each->forceFill(['meta' => array_merge($each->meta ?? [], ['customer_email_sent' => $sentAt])])->save();
+                        $each->markCustomerEmailed($sentAt);
                     }
                 } catch (\Throwable $e) {
                     \App\Support\MailFailure::report('admin booking confirmation', $e, $leg);

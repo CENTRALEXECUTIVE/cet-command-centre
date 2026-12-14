@@ -70,7 +70,7 @@ class BookingCommsController extends Controller
         $sentAt = now()->toIso8601String();
         foreach (($booking->tripBookings()->count() > 1 ? $booking->tripBookings() : collect([$booking])) as $leg) {
             $leg = $leg->fresh();
-            $leg->forceFill(['meta' => array_merge($leg->meta ?? [], ['customer_email_sent' => $sentAt])])->save();
+            $leg->markCustomerEmailed($sentAt);
         }
 
         return back()
