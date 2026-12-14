@@ -146,7 +146,28 @@ class VehicleType extends Model
     /** Whether this class is quote-only (Rolls/Luxury) rather than instant-priced. */
     public function isQuoteOnly(): bool
     {
-        return $this->slug === 'rolls-royce-ghost' || str_contains(strtolower($this->name), 'luxury');
+        return in_array($this->slug, ['rolls-royce-ghost', 's-class'], true) || str_contains(strtolower($this->name), 'luxury');
+    }
+
+    /**
+     * Mercedes S-Class (directors, 14 Dec 2026): OFFICE ONLY — customers never see
+     * it (Backend only). Priced by hand (quote-only), allocated by hand (no rotation).
+     * Never overrides an availability the office has since set in Settings → Vehicles.
+     */
+    public static function ensureSClass(): self
+    {
+        $vt = static::firstOrCreate(['slug' => 's-class'], [
+            'name' => 'S Class', 'passenger_capacity' => 3, 'luggage_capacity' => 2,
+            'affects_rotation' => false, 'uses_third_party_driver' => false, 'is_active' => false,
+            'sort_order' => ((int) static::max('sort_order')) + 1,
+        ]);
+        $meta = (array) \App\Models\Setting::get('vehicle_meta', []);
+        if (! isset($meta['s-class']['availability'])) {
+            $meta['s-class'] = array_merge((array) ($meta['s-class'] ?? []), ['availability' => 'backend']);
+            \App\Models\Setting::set('vehicle_meta', $meta, 'json', 'fleet');
+        }
+
+        return $vt;
     }
 
     /** Short marketing subtitle under the name on the booking cards. */
@@ -164,6 +185,7 @@ class VehicleType extends Model
             'minibus-8-xl' => 'Ford Tourneo, Mercedes Vito or similar',
             'v-class' => 'Mercedes V-Class',
             'rolls-royce-ghost' => 'Rolls-Royce',
+            's-class' => 'Mercedes S-Class',
             default => null,
         };
     }
