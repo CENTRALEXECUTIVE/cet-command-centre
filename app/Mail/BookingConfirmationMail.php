@@ -34,6 +34,9 @@ class BookingConfirmationMail extends Mailable
         // Unsaved legs for the New Booking form's preview (nothing is in the DB
         // yet), so a return previews as the same combined email it will send.
         public ?\Illuminate\Support\Collection $previewLegs = null,
+        // The office's own pick of which legs say UPDATED (tick-boxes by the send
+        // button). When given it wins over any detection: [] = tag nothing.
+        ?array $markLegIds = null,
     ) {
         // The PVT LTD company sends through its own mailer, kept separate.
         if ($name = $booking->pvtMailer()) {
@@ -59,7 +62,28 @@ class BookingConfirmationMail extends Mailable
                     $this->legChanged[$leg->id] = $leg->customerFacingChangedSince(\Illuminate\Support\Carbon::parse($tripSent)->timezone(config('app.timezone')));
                 }
             }
+            if ($markLegIds !== null) {
+                $ids = array_map('intval', $markLegIds);
+                foreach ($legs as $leg) {
+                    $this->legChanged[$leg->id] = in_array((int) $leg->id, $ids, true);
+                }
+            }
         }
+    }
+
+    /** Whether this leg will show UPDATED (also used to pre-tick the boxes on the booking page). */
+    public function legIsChanged(Booking $b): bool
+    {
+        if (! $this->updated) {
+            return false;
+        }
+        if (array_key_exists($b->id, $this->legChanged)) {
+            return $this->legChanged[$b->id];
+        }
+        $lastSent = $b->meta['customer_email_sent'] ?? null;
+
+        return filled($b->meta['last_edited_at'] ?? null)
+            && (! $lastSent || \Illuminate\Support\Carbon::parse($b->meta['last_edited_at'])->gt(\Illuminate\Support\Carbon::parse($lastSent)));
     }
 
     /** @var array<int, bool> leg id => changed since the last customer email */
@@ -113,22 +137,7 @@ class BookingConfirmationMail extends Mailable
             $legs = $group->sortBy(fn ($b) => $b->pickup_at?->timestamp ?? 0)->values();
             $isPair = $legs->count() === 2 && $legs->contains(fn ($b) => $b->is_return_leg);
             $title = fn ($b, $i) => $isPair ? ($b->is_return_leg ? 'Return journey' : 'Outbound journey') : 'Journey '.($i + 1);
-            // "UPDATED" marks a leg edited since the customer was last emailed.
-            $lastSent = fn ($b) => $b->meta['customer_email_sent'] ?? null;
-            // A leg emailed with a snapshot is UPDATED only when what it shows now differs
-            // from what was sent (14 Dec 2026: editing just the return tagged the outbound
-            // too); older legs without one fall back to the edit time.
-            $changed = function ($b) use ($lastSent) {
-                if (! $this->updated) {
-                    return false;
-                }
-                if (array_key_exists($b->id, $this->legChanged)) {
-                    return $this->legChanged[$b->id];
-                }
-
-                return filled($b->meta['last_edited_at'] ?? null)
-                    && (! $lastSent($b) || \Illuminate\Support\Carbon::parse($b->meta['last_edited_at'])->gt(\Illuminate\Support\Carbon::parse($lastSent($b))));
-            };
+            // "UPDATED" marks only the legs that changed: see legIsChanged().
             $vatNet = 0.0;
             $vatAmt = 0.0;
             foreach ($legs as $leg) {
@@ -145,7 +154,7 @@ class BookingConfirmationMail extends Mailable
             $lineNet = fn ($b) => $b->vatInvoiceRequested() ? (float) $vatSvc->fromGross($lineAmount($b))['net'] : $lineAmount($b);
             $trip = [
                 'refs' => $legs->map(fn ($b) => $b->external_reference ?: $b->reference)->implode(' / '),
-                'legs' => $legs->map(fn ($b, $i) => ['booking' => $b, 'title' => $title($b, $i), 'changed' => $changed($b)])->all(),
+                'legs' => $legs->map(fn ($b, $i) => ['booking' => $b, 'title' => $title($b, $i), 'changed' => $this->legIsChanged($b)])->all(),
                 'lines' => $legs->map(fn ($b, $i) => [
                     'label' => ($isPair ? ($b->is_return_leg ? 'Return' : 'Outbound') : 'Journey '.($i + 1)).' — '.($b->pickup_at?->format('D d M, H:i') ?? 'time not set'),
                     'amount' => $vatAmt > 0 ? $lineNet($b) : $lineAmount($b),

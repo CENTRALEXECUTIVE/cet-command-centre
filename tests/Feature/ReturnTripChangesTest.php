@@ -182,6 +182,37 @@ class ReturnTripChangesTest extends TestCase
         $this->assertArrayNotHasKey('changed_for_customer', $this->ret->fresh()->meta);
     }
 
+    public function test_the_office_picks_which_journeys_say_updated(): void
+    {
+        // 14 Dec 2026, CET-72E85A/B: whatever the app guesses, the office's tick wins.
+        $this->edit($this->out, ['pickup_at' => Carbon::parse('2026-11-02 14:30', 'Europe/London')]);
+        $this->edit($this->ret, ['pickup_at' => Carbon::parse('2026-11-03 18:15', 'Europe/London')]);
+        $admin = $this->admin();
+
+        // The booking page offers a tick-box per journey.
+        $this->actingAs($admin)->get(route('bookings.show', $this->out))->assertOk()
+            ->assertSee('name="mark_legs[]" value="'.$this->ret->id.'"', false)
+            ->assertSee('name="mark_legs[]" value="'.$this->out->id.'"', false);
+
+        // Preview with only the return ticked.
+        $html = $this->actingAs($admin)->get(route('bookings.confirmation-email.preview', [
+            'booking' => $this->out, 'updated' => 1, 'mark_legs_shown' => 1, 'mark_legs' => [$this->ret->id],
+        ]))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, '>UPDATED<'));
+        $this->assertGreaterThan(strpos($html, 'Return journey'), strpos($html, '>UPDATED<'));
+
+        // Send with only the return ticked.
+        $this->actingAs($admin)->post(route('bookings.updated-email', $this->out), ['mark_legs_shown' => 1, 'mark_legs' => [$this->ret->id]])
+            ->assertSessionHas('status');
+        $html = $this->sentHtml();
+        $this->assertSame(1, substr_count($html, '>UPDATED<'));
+        $this->assertGreaterThan(strpos($html, 'Return journey'), strpos($html, '>UPDATED<'));
+
+        // Nothing ticked = no tags at all.
+        $this->actingAs($admin)->post(route('bookings.updated-email', $this->out), ['mark_legs_shown' => 1]);
+        $this->assertSame(0, substr_count($this->sentHtml(), '>UPDATED<'));
+    }
+
     public function test_sending_from_the_return_leg_page_reads_the_same_outbound_first(): void
     {
         $this->actingAs($this->admin())->post(route('bookings.resend-confirmation', $this->ret));

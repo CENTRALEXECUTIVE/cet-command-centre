@@ -2000,14 +2000,34 @@
                     <a href="{{ route('bookings.confirmation-email.preview', $booking) }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:8px 14px">👁 Preview</a> <a href="{{ route('bookings.confirmation-email.download', $booking) }}" class="btn btn-light" style="padding:8px 14px" title="Download the confirmation as a PDF to send on WhatsApp or print">⬇ Download PDF</a>
                     <span style="width:1px;height:28px;background:var(--line,#ddd)"></span>
                     <form method="POST" action="{{ route('bookings.updated-email', $booking) }}" style="margin:0;display:flex;gap:6px;align-items:center"
-                          onsubmit="return confirm(@js('Email the UPDATED booking to '.$commsTo.'? It replaces their earlier confirmation.'))">
+                          onsubmit="if (this.dataset.preview) { delete this.dataset.preview; return true; } return confirm(@js('Email the UPDATED booking to '.$commsTo.'? It replaces their earlier confirmation.'))">
                         @csrf
                         @if($commsImported)
                             <label style="font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" name="send_anyway" value="1"> Send anyway</label>
                         @endif
+                        @php
+                            // Return trip: the office ticks which journeys say UPDATED (pre-ticked
+                            // with the app's own guess). Directors, 14 Dec 2026.
+                            $markTrip = $booking->tripBookings()->sortBy(fn ($b) => $b->pickup_at?->timestamp ?? 0)->values();
+                            $markGuess = $markTrip->count() > 1 ? new \App\Mail\BookingConfirmationMail($booking->fresh(), updated: true) : null;
+                        @endphp
+                        @if($markGuess)
+                            <input type="hidden" name="mark_legs_shown" value="1">
+                            <input type="hidden" name="updated" value="1">
+                            <span style="font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Mark UPDATED:
+                                @foreach($markTrip as $mLeg)
+                                    <label style="display:flex;gap:4px;align-items:center"><input type="checkbox" name="mark_legs[]" value="{{ $mLeg->id }}" @checked($markGuess->legIsChanged($mLeg))> {{ $mLeg->is_return_leg ? 'Return' : 'Outbound' }} ({{ $mLeg->external_reference ?: $mLeg->reference }})</label>
+                                @endforeach
+                            </span>
+                        @endif
                         <button class="btn {{ $editedSince ? 'btn-primary' : 'btn-ghost' }}" style="padding:8px 14px">✉ Email the customer the updated booking</button>
+                        @if($markGuess)
+                            <button type="submit" formmethod="GET" formtarget="_blank" formnovalidate formaction="{{ route('bookings.confirmation-email.preview', $booking) }}" onclick="this.form.dataset.preview='1'" class="btn btn-light" style="padding:8px 14px">👁 Preview updated</button>
+                        @endif
                     </form>
-                    <a href="{{ route('bookings.confirmation-email.preview', ['booking' => $booking, 'updated' => 1]) }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:8px 14px">👁 Preview updated</a>
+                    @unless($markGuess)
+                        <a href="{{ route('bookings.confirmation-email.preview', ['booking' => $booking, 'updated' => 1]) }}" target="_blank" rel="noopener" class="btn btn-light" style="padding:8px 14px">👁 Preview updated</a>
+                    @endunless
                 </div>
                 @if($booking->invoiceGroupBookings()->count() > 1)
                     <p class="hint" style="margin:8px 0 0">Return trip: one email covers both journeys and the whole-trip total — send it from either leg's page.</p>

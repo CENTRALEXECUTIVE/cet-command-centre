@@ -53,11 +53,15 @@ class BookingCommsController extends Controller
 
         $state = ConfirmationEmailState::for($booking);
         $email = $booking->customer->email;
+        // The office ticked which journeys say UPDATED (only shown on a return trip).
+        $markLegIds = $updated && $request->boolean('mark_legs_shown')
+            ? array_values(array_filter(array_map('intval', (array) $request->input('mark_legs', []))))
+            : null;
         $note = $imported ? 'Sent anyway — imported '.strtoupper($booking->source_system).' booking' : null;
 
         try {
             BookingEmailLog::withNote($note, fn () => Mail::to($email)->send(
-                new BookingConfirmationMail($booking, paid: $state['paid'], payUrl: $state['payUrl'], updated: $updated)
+                new BookingConfirmationMail($booking, paid: $state['paid'], payUrl: $state['payUrl'], updated: $updated, markLegIds: $markLegIds)
             ));
         } catch (\Throwable $e) {
             MailFailure::report($what, $e, $booking, $email);

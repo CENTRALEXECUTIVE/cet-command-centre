@@ -1277,6 +1277,7 @@ class BookingController extends Controller
 
         return response((new \App\Mail\BookingConfirmationMail(
             $fresh, paid: $state['paid'], payUrl: $state['payUrl'], updated: $request->boolean('updated'),
+            markLegIds: $request->boolean('mark_legs_shown') ? array_values(array_filter(array_map('intval', (array) $request->query('mark_legs', [])))) : null,
         ))->render());
     }
 
