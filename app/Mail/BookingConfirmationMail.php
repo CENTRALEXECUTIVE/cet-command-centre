@@ -42,9 +42,16 @@ class BookingConfirmationMail extends Mailable
         // Which legs changed since the customer was last emailed, worked out NOW: the
         // send then saves a fresh snapshot, and a queued/late render must not lose it.
         if ($updated && ! $previewLegs) {
-            foreach ($booking->tripBookings() as $leg) {
+            $legs = $booking->tripBookings();
+            // One email covers the whole trip, so the trip was last emailed at the
+            // latest stamp on ANY leg (some paths only stamped the leg they were sent from).
+            $tripSent = $legs->map(fn ($l) => $l->meta['customer_email_sent'] ?? null)->filter()->max();
+            foreach ($legs as $leg) {
                 if (filled($snap = $leg->meta['customer_email_fingerprint'] ?? null)) {
                     $this->legChanged[$leg->id] = $snap !== $leg->customerFacingFingerprint();
+                } elseif ($tripSent) {
+                    // Emailed before snapshots: check the edit history since that email.
+                    $this->legChanged[$leg->id] = $leg->customerFacingChangedSince(\Illuminate\Support\Carbon::parse($tripSent)->timezone(config('app.timezone')));
                 }
             }
         }

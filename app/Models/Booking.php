@@ -196,6 +196,40 @@ class Booking extends Model
         ]));
     }
 
+    /**
+     * For a leg emailed before snapshots existed: did anything the customer sees
+     * change after $since? Read from the edit history (audit log), ignoring the
+     * internal stamps that live in meta.
+     */
+    public function customerFacingChangedSince(\Carbon\CarbonInterface $since): bool
+    {
+        $cols = ['pickup_at', 'pickup_address', 'destination_address', 'flight_number', 'vehicle_type_id', 'passengers',
+            'suitcases', 'hand_luggage', 'quoted_price', 'final_price', 'payment_method', 'special_requests', 'customer_id', 'journey_type'];
+        $metaKeys = ['meet_greet', 'meet_and_greet', 'child_seats', 'booster_seats', 'infant_seats', 'vehicle_count', 'lead_name', 'hours'];
+        $decode = fn ($v) => is_array($v) ? $v : (json_decode((string) $v, true) ?: []);
+
+        foreach ($this->auditLogs()->where('action', 'updated')->where('created_at', '>=', $since)->get() as $log) {
+            $old = (array) $log->old_values;
+            $new = (array) $log->new_values;
+            foreach ($cols as $c) {
+                if (array_key_exists($c, $new) && (string) ($old[$c] ?? '') !== (string) ($new[$c] ?? '')) {
+                    return true;
+                }
+            }
+            if (array_key_exists('meta', $new)) {
+                $om = $decode($old['meta'] ?? null);
+                $nm = $decode($new['meta']);
+                foreach ($metaKeys as $k) {
+                    if (json_encode($om[$k] ?? null) !== json_encode($nm[$k] ?? null)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
     /** Note the customer was emailed now, with what this leg said at the time. */
     public function markCustomerEmailed(?string $sentAt = null): void
     {

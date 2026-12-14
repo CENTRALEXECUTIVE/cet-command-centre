@@ -129,6 +129,23 @@ class ReturnTripChangesTest extends TestCase
         $this->assertGreaterThan(strpos($html, 'Return journey'), strpos($html, '>UPDATED<'));
     }
 
+    public function test_a_trip_emailed_before_snapshots_uses_the_edit_history(): void
+    {
+        // CET-72E85A/B: emailed before snapshots existed, and only the RETURN leg
+        // carried the "emailed" stamp. Editing just the return must not tag the outbound.
+        $this->ret->forceFill(['meta' => array_merge($this->ret->meta, ['customer_email_sent' => now()->toIso8601String()])])->save();
+
+        Carbon::setTestNow(now()->addMinutes(10));
+        $this->edit($this->ret, ['pickup_at' => Carbon::parse('2026-11-03 18:15', 'Europe/London')]);
+        $this->edit($this->out, []); // touched, nothing the customer sees changed
+
+        $this->actingAs($this->admin())->post(route('bookings.updated-email', $this->out))->assertSessionHas('status');
+
+        $html = $this->sentHtml();
+        $this->assertSame(1, substr_count($html, '>UPDATED<'));
+        $this->assertGreaterThan(strpos($html, 'Return journey'), strpos($html, '>UPDATED<'));
+    }
+
     public function test_sending_from_the_return_leg_page_reads_the_same_outbound_first(): void
     {
         $this->actingAs($this->admin())->post(route('bookings.resend-confirmation', $this->ret));
