@@ -334,6 +334,20 @@ class ReturnTripChangesTest extends TestCase
         $this->assertStringContainsString($this->out->reference, $html);
     }
 
+    public function test_cancelling_the_return_after_the_outbound_ran_does_not_list_it_as_still_booked(): void
+    {
+        // 15 Dec 2026 (CET-507515): the outbound had already run, yet the email said
+        // "Still booked: outbound journey".
+        $this->payTrip();
+        $this->out->forceFill(['status' => \App\Enums\BookingStatus::Complete])->save();
+        $this->actingAs($this->admin())->post(route('bookings.cancel', $this->ret), ['cancellation_reason' => 'Return not needed']);
+        $this->actingAs($this->admin())->post(route('bookings.cancellation-email.send', $this->ret))->assertSessionHas('status');
+
+        $html = Mail::sent(\App\Mail\BookingCancellationMail::class)->first()->render();
+        $this->assertStringNotContainsString('Still booked', $html);
+        $this->assertStringContainsString($this->ret->reference, $html);
+    }
+
     public function test_cancelling_the_whole_trip_cancels_both_and_sends_one_email(): void
     {
         $this->payTrip();

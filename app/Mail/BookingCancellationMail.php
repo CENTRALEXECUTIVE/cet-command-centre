@@ -53,7 +53,9 @@ class BookingCancellationMail extends Mailable
             'cancelled' => $all->filter(fn (Booking $b) => $b->is($this->booking)
                 || ($isOff($b) && (empty($b->meta['cancellation_email_sent'])
                     || ($b->meta['cancellation_email_sent'] ?? null) === $ownSend)))->values(),
-            'still' => $all->reject($isOff)->values(),
+            // Only journeys still to RUN: a leg already completed isn't "still booked"
+            // (15 Dec 2026: cancelling a return listed the finished outbound).
+            'still' => $all->reject(fn (Booking $b) => $isOff($b) || $b->status === \App\Enums\BookingStatus::Complete)->values(),
         ];
     }
 
