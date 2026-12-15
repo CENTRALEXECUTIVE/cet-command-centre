@@ -1,16 +1,15 @@
 import sys
 QR=open('qr.svg').read()
+base={'bg': 'radial-gradient(ellipse 120% 95% at 28% 12%, #1E2E4A 0%, #132038 45%, #0A1222 100%)', 'ink': '#F5F1E8', 'mute': '#AEB6C6', 'gold': '#FBBA2A', 'mono': True}
 V={
- 'A':dict(title='Navy · Cormorant + Montserrat (CET monogram)',
-   bg='radial-gradient(ellipse 120% 95% at 28% 12%, #1E2E4A 0%, #132038 45%, #0A1222 100%)',
-   ink='#F5F1E8', mute='#AEB6C6', gold='#FBBA2A', serif="'Cormorant Garamond'", sw=600, sans='Montserrat', mono=True),
- 'B':dict(title='Navy · Playfair + Montserrat (full name, no monogram)',
-   bg='radial-gradient(ellipse 120% 95% at 70% 10%, #1D2C46 0%, #111D33 50%, #09101E 100%)',
-   ink='#F5F1E8', mute='#AEB6C6', gold='#FBBA2A', serif="'Playfair Display'", sw=500, sans='Montserrat', mono=False),
- 'C':dict(title='Midnight · Cinzel + Montserrat (gold CET)',
-   bg='radial-gradient(ellipse 120% 95% at 30% 10%, #232A38 0%, #141924 50%, #07090E 100%)',
-   ink='#F4F2EE', mute='#A7ACB6', gold='#FBBA2A', serif="'Cinzel'", sw=600, sans='Montserrat', mono=True, goldmark=True),
+ 'A1':dict(base, title='Cormorant Garamond + Montserrat (current)', serif="'Cormorant Garamond'", sw=600, sans='Montserrat', fonts='Cormorant+Garamond:wght@600&family=Montserrat:wght@400;500;600'),
+ 'A2':dict(base, title='Cinzel + Montserrat', serif="'Cinzel'", sw=600, sans='Montserrat', fonts='Cinzel:wght@600&family=Montserrat:wght@400;500;600'),
+ 'A3':dict(base, title='Playfair Display + Raleway', serif="'Playfair Display'", sw=500, sans='Raleway', fonts='Playfair+Display:wght@500&family=Raleway:wght@400;500;600'),
+ 'A4':dict(base, title='Bodoni Moda + Montserrat', serif="'Bodoni Moda'", sw=500, sans='Montserrat', fonts='Bodoni+Moda:wght@500&family=Montserrat:wght@400;500;600'),
+ 'A5':dict(base, title='Marcellus + Jost', serif="'Marcellus'", sw=400, sans='Jost', fonts='Marcellus&family=Jost:wght@400;500;600'),
+ 'A6':dict(base, title='Libre Caslon Display + Lato', serif="'Libre Caslon Display'", sw=400, sans='Lato', fonts='Libre+Caslon+Display&family=Lato:wght@400;700'),
 }
+base=None
 ICON={
 'phone':'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
 'wa':'<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.4L3 21z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.3-1.3-2-1-.8.8a4 4 0 0 1-2.5-2.5l.8-.8-1-2L9 9.5z"/>',
@@ -30,7 +29,7 @@ def page(k,v):
         back_head=f'<div class="bword">Central Executive Transfers</div>'
     g=v['gold']
     return f'''<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600&family=Cinzel:wght@500;600&family=Montserrat:wght@400;500;600&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family={v['fonts']}&display=block" rel="stylesheet">
 <style>
 @page {{ size:91mm 61mm; margin:0 }} *{{box-sizing:border-box;margin:0;padding:0}}
 body{{font-family:{v['sans']},sans-serif;color:{v['ink']};-webkit-print-color-adjust:exact;print-color-adjust:exact}}
