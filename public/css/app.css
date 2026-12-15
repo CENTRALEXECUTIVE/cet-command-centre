@@ -386,6 +386,30 @@ html[data-theme="dark"] .date-today { background: var(--gold); color: #111; bord
 .nav-fold summary:hover { color: #bbb; }
 .nav-fold a { padding-left: 22px; font-size: 13.5px; }
 
+/* Combined menu (15 Dec 2026): icon + label + "needs you" count. */
+.side-nav a[data-nav-key] { display: flex; align-items: center; gap: 8px; }
+.side-nav .nav-ico { width: 20px; text-align: center; flex: none; }
+.side-nav .nav-lbl { flex: 1; min-width: 0; }
+.nav-badge { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+    background: #e5484d; color: #fff; font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; }
+.nav-badge-sm { min-width: 17px; height: 17px; line-height: 17px; font-size: 10px; padding: 0 5px; margin-left: 6px; letter-spacing: 0; }
+.side-nav a.active .nav-badge { background: #111; color: var(--gold); }
+.nav-fold summary .nav-badge { margin-left: auto; }
+.nav-head { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #6f6f6f; padding: 4px 12px; }
+.side-nav a.nav-customise { margin-top: 18px; font-size: 13px; color: #8a8a8a; }
+
+/* Tabs across the top of a combined page. Scrolls sideways on a phone. */
+.page-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 16px; padding: 4px;
+    background: rgba(0,0,0,.04); border-radius: 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.page-tabs::-webkit-scrollbar { display: none; }
+.page-tabs a { flex: none; display: inline-flex; align-items: center; padding: 8px 14px; border-radius: 9px;
+    font-size: 13.5px; font-weight: 600; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.page-tabs a:hover { color: var(--ink, #111); background: rgba(0,0,0,.04); text-decoration: none; }
+.page-tabs a.active { background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+html[data-theme="dark"] .page-tabs { background: rgba(255,255,255,.05); }
+html[data-theme="dark"] .page-tabs a { color: #9aa3b2; }
+html[data-theme="dark"] .page-tabs a.active { background: var(--gold); color: #111; }
+
 /* Sidebar scrollbar — slim and dark */
 .sidebar::-webkit-scrollbar { width: 8px; }
 .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 8px; }
@@ -481,6 +505,8 @@ html[data-theme="dark"] .table-modern.table-cards tbody td { border-bottom-color
     cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .tabbar .ico { font-size: 21px; line-height: 1; }
+  .tabbar .ico { position: relative; }
+  .tabbar .tab-badge { position: absolute; top: -5px; right: -12px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #e5484d; color: #fff; font-size: 9.5px; font-weight: 800; line-height: 16px; text-align: center; }
   .tabbar a:hover { text-decoration: none; }
   .tabbar a.active { color: var(--gold-dark); }
 }

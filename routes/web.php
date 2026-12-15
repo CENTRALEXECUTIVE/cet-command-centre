@@ -300,6 +300,10 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
             ->middleware('throttle:60,1')->name('customers.vat-details');
         // The top search box: everything, as you type.
         Route::get('quick-search', [\App\Http\Controllers\Admin\QuickSearchController::class, 'search'])->middleware('throttle:120,1')->name('quick-search');
+        // Customise menu (15 Dec 2026): pinned pages + the phone bottom bar, per director.
+        Route::get('menu', [\App\Http\Controllers\Admin\MenuController::class, 'edit'])->name('menu.customise');
+        Route::post('menu', [\App\Http\Controllers\Admin\MenuController::class, 'update'])->name('menu.update');
+        Route::post('menu/reset', [\App\Http\Controllers\Admin\MenuController::class, 'reset'])->name('menu.reset');
         // Same person on several records (5 Dec 2026): list + merge.
         Route::get('customers-duplicates', [\App\Http\Controllers\Admin\CustomerDuplicatesController::class, 'index'])->name('customers.duplicates');
         Route::post('customers-duplicates/merge', [\App\Http\Controllers\Admin\CustomerDuplicatesController::class, 'merge'])->middleware('throttle:30,1')->name('customers.duplicates.merge');
