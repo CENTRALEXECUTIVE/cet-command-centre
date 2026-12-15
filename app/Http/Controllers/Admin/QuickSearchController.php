@@ -50,6 +50,12 @@ class QuickSearchController extends Controller
 
         $groups = [];
 
+        // Pages first ("vat", "payroll", "rotation" jump straight there).
+        $pages = \App\Support\AdminNav::searchPages($request->user(), $q);
+        if ($pages !== []) {
+            $groups[] = ['label' => 'Pages', 'items' => $pages];
+        }
+
         // Bookings: reference, ETO ref, customer, lead passenger, addresses, flight, driver.
         $bookings = Booking::with(['customer', 'driver'])
             ->where(function ($w) use ($like, $refLike, $phoneLikes) {

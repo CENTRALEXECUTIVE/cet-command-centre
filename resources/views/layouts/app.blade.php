@@ -29,34 +29,18 @@
         </a>
 
         <nav class="side-nav">
-            {{-- Daily essentials — always visible, no clutter. Everything else
-                 folds into groups below (auto-open on the section you're in). --}}
+            @if($u->isAdmin())
+                @include('partials.admin-nav')
+            @else
+            {{-- Drivers and business clients keep their short menu. --}}
             <div class="nav-group">
                 <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">🏠 Dashboard</a>
-                @if($u->isAdmin() || $u->isCorporateClient())
+                @if($u->isCorporateClient())
                     <a href="{{ route('bookings.index') }}" class="{{ request()->routeIs('bookings.index') || request()->routeIs('bookings.show') ? 'active' : '' }}">📋 Bookings</a>
-                @endif
-                @if($u->isAdmin())
-                    <a href="{{ route('despatch.board') }}" class="{{ request()->routeIs('despatch.*') ? 'active' : '' }}">🚦 Dispatch board</a>
-                    <a href="{{ route('calendar.index') }}" class="{{ request()->routeIs('calendar.*') ? 'active' : '' }}">📅 Calendar</a>
-                    <a href="{{ route('fleet.map') }}" class="{{ request()->routeIs('fleet.*') ? 'active' : '' }}">🗺 Live map</a>
-                @endif
-                @if($u->isAdmin() || $u->isCorporateClient())
                     <a href="{{ route('bookings.create') }}" class="{{ request()->routeIs('bookings.create') ? 'active' : '' }}">➕ New booking</a>
                 @endif
-                @if($u->isAdmin())
-                    <a href="{{ route('assistant.index') }}" class="{{ request()->routeIs('assistant.*') ? 'active' : '' }}">🧑‍💼 My assistant</a>
-                    <a href="{{ route('intake.index') }}" class="{{ request()->routeIs('intake.*') ? 'active' : '' }}">📥 Paste a booking</a>
-                    <a href="{{ route('phone-calls.index') }}" class="{{ request()->routeIs('phone-calls.*') ? 'active' : '' }}">☎ AI phone calls</a>
-                @endif
-                @if($u->isAdmin() || $u->isDriver())
+                @if($u->isDriver())
                     <a href="{{ route('driver.jobs') }}" class="{{ request()->routeIs('driver.jobs') || request()->routeIs('driver.job') || request()->routeIs('driver.earnings') ? 'active' : '' }}">🚘 My jobs</a>
-                @endif
-                @if($u->isAdmin())
-                    <a href="{{ route('payroll.index') }}" class="{{ request()->routeIs('payroll.index') ? 'active' : '' }}">💷 Payroll</a>
-                    <a href="{{ route('payroll.daily') }}" class="{{ request()->routeIs('payroll.daily') ? 'active' : '' }}">🧾 Cash &amp; pay (day)</a>
-                @endif
-                @if($u->isDriver() && ! $u->isAdmin())
                     <a href="{{ route('driver.documents') }}" class="{{ request()->routeIs('driver.documents*') ? 'active' : '' }}">📄 My documents</a>
                 @endif
             </div>
@@ -67,71 +51,6 @@
                     <a href="{{ route('corporate.statement') }}" class="{{ request()->routeIs('corporate.*') ? 'active' : '' }}">My account</a>
                 </div>
             @endif
-
-            @if($u->isAdmin())
-                @php
-                    $inSales = request()->routeIs('enquiries.*', 'customers.*', 'accounts.*', 'invoices.*', 'cover-invoices.*', 'payments.*', 'pricing.*', 'waiting-list.*', 'outreach.*');
-                    $inMarketing = request()->routeIs('review.*', 'marketing.*', 'reports.*', 'social.*');
-                    $inFleet = request()->routeIs('compliance.*', 'driver-documents.*', 'cover-drivers.*', 'rotation.*', 'route-order.*', 'fleet-photos.*', 'driver.documents*');
-                    $inAdmin = request()->routeIs('imports.*', 'audit.*', 'booking-log.*', 'business-leads.*', 'users.*', 'settings.*', 'gdpr.*');
-                @endphp
-
-                <details class="nav-fold" @if($inSales) open @endif>
-                    <summary>Sales &amp; customers</summary>
-                    <a href="{{ route('enquiries.index') }}" class="{{ request()->routeIs('enquiries.*') ? 'active' : '' }}">Enquiries</a>
-                    <a href="{{ route('customers.index') }}" class="{{ request()->routeIs('customers.*') ? 'active' : '' }}">Customers</a>
-                    <a href="{{ route('accounts.index') }}" class="{{ request()->routeIs('accounts.*') ? 'active' : '' }}">Business accounts</a>
-                    <a href="{{ route('invoices.index') }}" class="{{ request()->routeIs('invoices.*') ? 'active' : '' }}">Invoices</a>
-                    <a href="{{ route('cover-invoices.index') }}" class="{{ request()->routeIs('cover-invoices.*') ? 'active' : '' }}">🤝 Cover invoices</a>
-                    <a href="{{ route('payments.index') }}" class="{{ request()->routeIs('payments.*') ? 'active' : '' }}">Payments</a>
-                    <a href="{{ route('pricing.index') }}" class="{{ request()->routeIs('pricing.*') ? 'active' : '' }}">Pricing</a>
-                    <a href="{{ route('waiting-list.index') }}" class="{{ request()->routeIs('waiting-list.*') ? 'active' : '' }}">Waiting list</a>
-                    <a href="{{ route('outreach.index') }}" class="{{ request()->routeIs('outreach.*') ? 'active' : '' }}">📣 Outreach</a>
-                </details>
-
-                <details class="nav-fold" @if($inMarketing) open @endif>
-                    <summary>Marketing &amp; reports</summary>
-                    <a href="{{ route('marketing.growth') }}" class="{{ request()->routeIs('marketing.growth*') ? 'active' : '' }}">📈 Growth dashboard</a>
-                    <a href="{{ route('social.index') }}" class="{{ request()->routeIs('social.*') ? 'active' : '' }}">📱 Social media</a>
-                    <a href="{{ route('marketing.studio') }}" class="{{ request()->routeIs('marketing.studio*') ? 'active' : '' }}">🎨 Marketing Studio</a>
-                    <a href="{{ route('review.index') }}" class="{{ request()->routeIs('review.*') || request()->routeIs('reports.business') ? 'active' : '' }}">Review</a>
-                    <a href="{{ route('marketing.ads') }}" class="{{ request()->routeIs('marketing.ads') ? 'active' : '' }}">Google Ads</a>
-                    <a href="{{ route('marketing.keywords') }}" class="{{ request()->routeIs('marketing.keywords*') ? 'active' : '' }}">Keywords</a>
-                    <a href="{{ route('marketing.seo') }}" class="{{ request()->routeIs('marketing.seo*') ? 'active' : '' }}">SEO</a>
-                    <a href="{{ route('reports.profit') }}" class="{{ request()->routeIs('reports.profit') ? 'active' : '' }}">💰 Profit</a>
-                    <a href="{{ route('reports.owed') }}" class="{{ request()->routeIs('reports.owed') ? 'active' : '' }}">💷 Money owed</a>
-                    <a href="{{ route('reports.revenue') }}" class="{{ request()->routeIs('reports.revenue') ? 'active' : '' }}">Revenue reports</a>
-                    <a href="{{ route('reports.customers') }}" class="{{ request()->routeIs('reports.customers') ? 'active' : '' }}">👥 New customers</a>
-                    <a href="{{ route('reports.sources') }}" class="{{ request()->routeIs('reports.sources') ? 'active' : '' }}">📊 Bookings by source</a>
-                    <a href="{{ route('reports.vat') }}" class="{{ request()->routeIs('reports.vat') ? 'active' : '' }}">🧾 VAT report</a>
-                </details>
-
-                <details class="nav-fold" @if($inFleet) open @endif>
-                    <summary>Fleet &amp; drivers</summary>
-                    <a href="{{ route('compliance.index') }}" class="{{ request()->routeIs('compliance.*') ? 'active' : '' }}">Compliance</a>
-                    <a href="{{ route('driver-documents.index') }}" class="{{ request()->routeIs('driver-documents.*') ? 'active' : '' }}">Driver documents</a>
-                    <a href="{{ route('cover-drivers.index') }}" class="{{ request()->routeIs('cover-drivers.*') ? 'active' : '' }}">Drivers directory</a>
-                    <a href="{{ route('rotation.index') }}" class="{{ request()->routeIs('rotation.*', 'route-order.*') ? 'active' : '' }}">Driver rotation</a>
-                    <a href="{{ route('vehicles.index') }}" class="{{ request()->routeIs('vehicles.*') ? 'active' : '' }}">Vehicles</a>
-                    <a href="{{ route('fleet-photos.index') }}" class="{{ request()->routeIs('fleet-photos.*') ? 'active' : '' }}">Vehicle photos</a>
-                    <a href="{{ route('driver.documents') }}" class="{{ request()->routeIs('driver.documents*') ? 'active' : '' }}">My documents</a>
-                </details>
-
-                <details class="nav-fold" @if($inAdmin) open @endif>
-                    <summary>Admin &amp; data</summary>
-                    <a href="{{ route('imports.index') }}" class="{{ request()->routeIs('imports.*') ? 'active' : '' }}">Imports</a>
-                    <a href="{{ route('booking-log.index') }}" class="{{ request()->routeIs('booking-log.*') ? 'active' : '' }}">Booking log</a>
-                    <a href="{{ route('business-leads.index') }}" class="{{ request()->routeIs('business-leads.*') ? 'active' : '' }}">Business leads</a>
-                    <a href="{{ route('audit.index') }}" class="{{ request()->routeIs('audit.*') ? 'active' : '' }}">ETO audit</a>
-                    <a href="{{ route('users.index') }}" class="{{ request()->routeIs('users.*') ? 'active' : '' }}">Users</a>
-                    <a href="{{ route('settings.hub') }}" class="{{ request()->routeIs('settings.*', 'vehicles.*', 'free-roam.*', 'extras.*', 'pricing.*') ? 'active' : '' }}">⚙️ Settings</a>
-                    <a href="{{ route('web-widgets.index') }}" class="{{ request()->routeIs('web-widgets.*') ? 'active' : '' }}">Web widgets</a>
-                    <a href="{{ route('widget.book') }}" target="_blank" rel="noopener">🌐 Online booking page ↗</a>
-                    @if($u->isSuperAdmin())
-                        <a href="{{ route('notifications.index') }}" class="{{ request()->routeIs('notifications.*') ? 'active' : '' }}">Notifications</a>
-                    @endif
-                    <a href="{{ route('gdpr.erasure') }}" class="{{ request()->routeIs('gdpr.*') ? 'active' : '' }}">GDPR</a>
-                </details>
             @endif
         </nav>
     </aside>
@@ -245,6 +164,9 @@
                 </div>
             @endif
 
+            @if($u->isAdmin())
+                @include('partials.admin-page-tabs')
+            @endif
             @yield('content')
 
             <footer class="site-footer">
@@ -259,10 +181,14 @@
     @unless(request()->routeIs('driver.job'))
     <nav class="tabbar" aria-label="Primary">
         @if($u->isAdmin())
-            <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}"><span class="ico">🏠</span>Home</a>
-            <a href="{{ route('despatch.board') }}" class="{{ request()->routeIs('despatch.*') ? 'active' : '' }}"><span class="ico">🚦</span>Dispatch</a>
-            <a href="{{ route('bookings.index') }}" class="{{ request()->routeIs('bookings.index','bookings.show','bookings.create') ? 'active' : '' }}"><span class="ico">📋</span>Bookings</a>
-            <a href="{{ route('fleet.map') }}" class="{{ request()->routeIs('fleet.*') ? 'active' : '' }}"><span class="ico">🗺</span>Fleet</a>
+            {{-- The four shortcuts each director chose (Customise menu); defaults Home/Dispatch/Bookings/Fleet. --}}
+            @php $barItems = \App\Support\AdminNav::itemsFor($u); $barBadges = \App\Support\AdminNav::badges(); @endphp
+            @foreach(\App\Support\AdminNav::prefs($u)['bar'] as $bk)
+                @isset($barItems[$bk])
+                    @php $bi = $barItems[$bk]; $bn = $bi['badge'] ? (int) ($barBadges[$bi['badge']] ?? 0) : 0; @endphp
+                    <a href="{{ $bi['url'] }}" class="{{ \App\Support\AdminNav::itemIsActive($bi) ? 'active' : '' }}" @if($bi['external']) target="_blank" rel="noopener" @endif><span class="ico">{{ $bi['icon'] }}@if($bn > 0)<span class="tab-badge">{{ $bn > 99 ? '99+' : $bn }}</span>@endif</span>{{ $bi['short'] }}</a>
+                @endisset
+            @endforeach
         @elseif($u->isDriver())
             <a href="{{ route('driver.jobs') }}" class="{{ request()->routeIs('driver.jobs','driver.job') ? 'active' : '' }}"><span class="ico">🚘</span>Jobs</a>
             <a href="{{ route('driver.earnings') }}" class="{{ request()->routeIs('driver.earnings') ? 'active' : '' }}"><span class="ico">💷</span>Earnings</a>
