@@ -94,7 +94,7 @@ export function flush() { if (pending) { clearTimeout(timer); return save(pendin
 export function migrate(s) {
   const base = blankState();
   const out = { ...base, ...s, settings: { ...base.settings, ...(s.settings || {}) } };
-  for (const k of ['accounts', 'categories', 'transactions', 'recurring', 'rules', 'holdings', 'tombstones', 'halalShortlist', 'owed']) if (!Array.isArray(out[k])) out[k] = base[k];
+  for (const k of ['accounts', 'categories', 'transactions', 'recurring', 'rules', 'holdings', 'tombstones', 'halalShortlist', 'owed', 'shifts']) if (!Array.isArray(out[k])) out[k] = base[k];
   for (const k of ['budget', 'goals', 'networth', 'debts', 'freedom', 'zakat', 'wedding']) out[k] = { ...base[k], ...(s[k] || {}) };
   if ((s.schema || 1) < 3) out.settings.theme = 'light'; // v3 is light-first; dark stays available in Settings
   out.settings.payday = { ...base.settings.payday, ...(s.settings?.payday || {}) };
@@ -191,6 +191,7 @@ export function blankState() {
     freedom: { monthlyNeed: 3000, current: 0, monthly: 0, rate: 0.07, withdrawalRate: 0.04 },
     wedding: { items: [] },
     owed: [],
+    shifts: [],
   };
 }
 

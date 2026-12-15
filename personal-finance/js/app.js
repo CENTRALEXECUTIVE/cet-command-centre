@@ -10,13 +10,15 @@ import { importView, prefs, prepareBank, prepareMM, guessGroup } from './views-i
 import { insights } from './views-insights.js';
 import { tax, driving, wedding, owed, review } from './views-money.js';
 import * as T from './tools.js';
+import * as X from './extras.js';
+import { weekReport } from './views-extra.js';
 import * as I from './insights.js';
 import { bare, subsOf } from './ui.js';
 
 const ROUTES = {
   home: ['Home', 'home', home], trans: ['Trans.', 'list', trans], stats: ['Stats', 'pie', stats], accounts: ['Accounts', 'wallet', accounts], insights: ['Insights', 'spark', insights],
   plan: ['Budget plan', 'grid', plan], goals: ['Goals', 'target', goals], invest: ['Investments', 'up', invest], debts: ['Debts', 'down', debts],
-  freedom: ['Freedom', 'flag', freedom], tax: ['Tax centre', 'receipt', tax], driving: ['Driving', 'car', driving], wedding: ['Wedding', 'heart', wedding], owed: ['CET owes me', 'hand', owed], review: ['Year in review', 'cal', review], recurring: ['Repeating', 'repeat', recurring], import: ['Import & bank', 'bank', importView], prefs: ['Settings', 'gear', prefs],
+  freedom: ['Freedom', 'flag', freedom], tax: ['Tax centre', 'receipt', tax], driving: ['Driving', 'car', driving], wedding: ['Wedding', 'heart', wedding], owed: ['CET owes me', 'hand', owed], review: ['Year in review', 'cal', review], week: ['Weekly report', 'doc', weekReport], recurring: ['Repeating', 'repeat', recurring], import: ['Import & bank', 'bank', importView], prefs: ['Settings', 'gear', prefs],
 };
 // 24px line icons, drawn with currentColor so they follow the theme.
 const ICON_PATHS = {
@@ -38,10 +40,11 @@ const ICON_PATHS = {
   heart: 'M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z',
   hand: 'M12 3v18M17 7H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6',
   cal: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+  doc: 'M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6',
   spark: 'M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',
 };
 const ico = (k) => `<svg class="ni-svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="${k === 'more' ? 3.5 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[k]}"/></svg>`;
-const NAV_GROUPS = [['Track', ['home', 'insights', 'trans', 'stats', 'accounts', 'review']], ['Work & tax', ['tax', 'driving', 'owed']], ['Plan', ['plan', 'goals', 'wedding', 'invest', 'debts', 'freedom']], ['Tools', ['recurring', 'import', 'prefs']]];
+const NAV_GROUPS = [['Track', ['home', 'insights', 'trans', 'stats', 'accounts', 'week', 'review']], ['Work & tax', ['tax', 'driving', 'owed']], ['Plan', ['plan', 'goals', 'wedding', 'invest', 'debts', 'freedom']], ['Tools', ['recurring', 'import', 'prefs']]];
 const MOBILE = ['home', 'trans', 'stats', 'accounts'];
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -250,6 +253,7 @@ app.addEventListener('click', (e) => {
     ctx.state.budget.items.push({ id: Store.uid(), group: d.addSection, section: name, name: '', amount: 0, category: '' });
     commit(); return;
   }
+  if (d.billStep) { ctx.ui.billMonth = C.monthKey(C.addMonths((ctx.ui.billMonth || C.monthKey(C.today())) + '-01', +d.billStep)); render(); return; }
   if (d.toggleUi) { ctx.ui[d.toggleUi] = !ctx.ui[d.toggleUi]; render(); return; }
   if (d.editTx) return openTx(ctx.state.transactions.find((t) => t.id === d.editTx));
   if (d.quick != null) { const q = C.frequentEntries(ctx.state.transactions, 6, C.addMonths(C.today(), -3))[+d.quick]; return openTx(null, { type: q.type, category: q.category, subcategory: q.subcategory, note: q.note, accountId: q.accountId, hint: q.last }); }
@@ -424,6 +428,23 @@ async function askClaude() {
   a.loading = false; render();
 }
 
+// Claude features are optional: each lights up only when this viewer can use it.
+function connectClaude() {
+  window.claude?.use?.('sample').then(async (sample) => {
+    if (!sample) return;
+    ctx.ai = sample;
+    try { ctx.aiImages = !!(await sample.limits?.())?.images; } catch { ctx.aiImages = false; }
+    render();
+  }).catch(() => {});
+  window.claude?.use?.('dictation').then((d) => {
+    if (!d) return;
+    ctx.dictation = d;
+    d.onPartial(({ text }) => ctx.speech?.partial(text));
+    d.onFinal(({ text }) => ctx.speech?.final(text));
+    d.onState(({ state }) => ctx.speech?.state(state));
+  }).catch(() => {});
+}
+
 // ---------- transaction editor ----------
 function openTx(t, preset = {}) {
   const s = ctx.state;
@@ -439,6 +460,7 @@ function openTx(t, preset = {}) {
       <div class="sheet-head"><h2 id="tx-title">${editing ? 'Edit entry' : 'New entry'}</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>
       <div class="seg wide">${['income', 'expense', 'transfer'].map((k) => `<button type="button" class="seg-btn ${v.type === k ? 'on ' + k : ''}" data-ttype="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
       ${!editing && quick.length ? `<div class="chips small">${quick.filter((q) => v.type === 'transfer' || q.type === v.type).slice(0, 6).map((q, i) => `<button type="button" class="chip" data-tq="${quick.indexOf(q)}">${esc(q.note)}</button>`).join('')}</div>` : ''}
+      ${editing ? '' : `<div class="quick-fill"><input id="qf-text" class="in" autocomplete="off" placeholder="${ctx.dictation ? 'Tap 🎤 and say' : 'Type'} it: fuel 40 on card" aria-label="Describe the entry"><button type="button" class="btn small" data-qf-go>Fill</button>${ctx.dictation ? `<button type="button" class="btn ghost small ${ctx.ui.listening ? 'on' : ''}" data-qf-mic aria-label="Speak">${ctx.ui.listening ? '■ Stop' : '🎤'}</button>` : ''}${ctx.aiImages ? '<label class="btn ghost small" title="Read a receipt photo">📷 Receipt<input type="file" accept="image/*" capture="environment" id="rc-file" hidden></label>' : ''}</div>${v._qf ? `<p class="muted small qf-note">${esc(v._qf)}</p>` : ''}`}
       <form id="tx-form" autocomplete="off">
         <label class="amount-in"><span>£</span><input id="tx-amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0" required value="${esc(v.amount)}" placeholder="${v.hint ? esc(Number(v.hint).toFixed(2)) : '0.00'}" aria-label="Amount">${v.hint && !String(v.amount || '').trim() ? `<small class="muted amount-hint">last time £${esc(Number(v.hint).toFixed(2))}</small>` : ''}</label>
         <div class="form-grid">
@@ -508,6 +530,36 @@ function openTx(t, preset = {}) {
   modal.onfocusin = (e) => { if (e.target.id === 'tx-note') suggest(); };
   modal.onfocusout = (e) => { if (e.target.id === 'tx-note') setTimeout(hideSuggest, 150); };
   modal.onpointerdown = (e) => { if (e.target.closest('.ns-item')) e.preventDefault(); }; // keep the keyboard up while choosing
+  const applyFill = (p, label) => {
+    collect();
+    if (p.type && p.type !== v.type) { v.type = p.type; if (!p.category) v.category = ''; }
+    if (p.amount) v.amount = String(p.amount);
+    for (const k of ['accountId', 'category', 'subcategory', 'note', 'date']) if (p[k]) v[k] = p[k];
+    const got = [p.amount && gbp(p.amount), p.note, p.category && bare(p.category), p.accountId && accountName(p.accountId)].filter(Boolean);
+    v._qf = got.length ? `${label}: ${got.join(' · ')}. Check and save.` : `${label}: couldn't pick anything out. Try “fuel 40 on card”.`;
+    draw();
+  };
+  const fillFromText = (text) => { if (text.trim()) applyFill(X.parseSpoken(text, s), 'Filled in'); };
+  ctx.speech = {
+    partial: (text) => { const i = $('#qf-text', modal); if (i) i.value = (ctx.speechBuf ? ctx.speechBuf + ' ' : '') + text; },
+    final: (text) => { ctx.speechBuf = `${ctx.speechBuf || ''} ${text}`.trim(); const i = $('#qf-text', modal); if (i) i.value = ctx.speechBuf; },
+    state: (st) => { const was = ctx.ui.listening; ctx.ui.listening = st !== 'idle'; if (was && st === 'idle') { const said = ctx.speechBuf || ''; ctx.speechBuf = ''; if (said) fillFromText(said); else draw(); } else if (was !== ctx.ui.listening) { collect(); draw(); } },
+  };
+  modal.onkeydown = (e) => { if (e.target.id === 'qf-text' && e.key === 'Enter') { e.preventDefault(); fillFromText(e.target.value); } };
+  modal.onchange = async (e) => {
+    if (e.target.id !== 'rc-file' || !e.target.files?.[0]) return;
+    const file = e.target.files[0];
+    collect(); v._qf = 'Reading the receipt…'; draw();
+    const cats = catsOf('expense');
+    try {
+      const r = await ctx.ai.json(`Read this UK shop receipt photo. Reply with JSON only: {"amount": number (the TOTAL paid in GBP), "merchant": string (shop name, short), "date": "YYYY-MM-DD" or "", "category": one of ${JSON.stringify(cats)} or ""}. If it is not a receipt, reply {"amount": 0}.`, { images: [file] });
+      const amount = C.round2(C.num(r?.amount));
+      applyFill({ type: 'expense', amount: amount > 0 ? amount : null, note: String(r?.merchant || '').slice(0, 60), date: /^\d{4}-\d{2}-\d{2}$/.test(r?.date || '') && r.date <= C.today() ? r.date : undefined, category: cats.includes(r?.category) ? r.category : undefined }, 'From the receipt');
+    } catch (err) {
+      if (err?.code === 'not_granted') ctx.aiImages = false;
+      v._qf = err?.code === 'not_granted' ? 'Claude was not allowed to read images, so type it in instead.' : "Couldn't read that receipt. Try a clearer photo or type it in."; draw();
+    }
+  };
   draw();
   setTimeout(() => $('#tx-amount', modal)?.focus(), 50);
   modal.onclick = (e) => {
@@ -519,6 +571,14 @@ function openTx(t, preset = {}) {
       if (!v.category && p.category && catsOf(v.type === 'income' ? 'income' : 'expense').includes(p.category)) { v.category = p.category; v.subcategory = p.sub || ''; }
       if (!String(v.amount || '').trim()) v.hint = p.amount;
       draw(); hideSuggest(); const amt = $('#tx-amount', modal); if (!String(v.amount || '').trim()) amt?.focus(); return;
+    }
+    if (b.dataset.qfGo != null) { fillFromText($('#qf-text', modal)?.value || ''); return; }
+    if (b.dataset.qfMic != null) {
+      const d = ctx.dictation; if (!d) return;
+      if (ctx.ui.listening) { d.stop().catch(() => {}); return; }
+      ctx.speechBuf = '';
+      d.start({ language: 'en-GB' }).catch((err) => { ctx.ui.listening = false; if (err?.code === 'not_granted') { ctx.dictation = null; } collect(); v._qf = err?.code === 'not_granted' ? 'Microphone not allowed, so type it instead.' : "Couldn't start listening. Type it instead."; draw(); });
+      return;
     }
     if (b.dataset.tacct) { collect(); v.accountId = b.dataset.tacct; draw(); return; }
     if (b.dataset.tto) { collect(); v.toAccountId = b.dataset.tto; draw(); return; }
@@ -579,7 +639,7 @@ function openTx(t, preset = {}) {
 }
 ctx.openTx = openTx;
 
-function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; document.body.classList.remove('modal-open'); }
+function closeModal() { if (ctx.ui.listening) ctx.dictation?.stop().catch(() => {}); ctx.speech = null; ctx.ui.listening = false; const m = $('#modal'); m.hidden = true; m.innerHTML = ''; document.body.classList.remove('modal-open'); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
 
 function openMore() {
@@ -827,7 +887,7 @@ function lockScreen(record) {
     <form id="unlock" class="lock-form"><input id="unlock-pass" class="in" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" autofocus><button class="btn primary">Unlock</button></form><p class="neg" id="unlock-err" hidden>That passcode didn't work.</p></div>`;
   $('#unlock').onsubmit = async (e) => {
     e.preventDefault();
-    try { ctx.state = await Store.unlock(record, $('#unlock-pass').value); ctx.ui.lockOn = true; start(); startSync(); window.claude?.use?.('sample').then((x) => { if (x) { ctx.ai = x; render(); } }).catch(() => {}); }
+    try { ctx.state = await Store.unlock(record, $('#unlock-pass').value); ctx.ui.lockOn = true; start(); startSync(); connectClaude(); }
     catch { $('#unlock-err').hidden = false; }
   };
 }
@@ -865,7 +925,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   ctx.state = r.state;
   if (r.fresh) Store.save(ctx.state);
   start();
-  window.claude?.use?.('sample').then((sample) => { if (sample) { ctx.ai = sample; render(); } }).catch(() => {});
+  connectClaude();
   startSync();
   if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude|anthropic/.test(location.host)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

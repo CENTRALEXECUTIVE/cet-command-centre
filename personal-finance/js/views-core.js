@@ -7,6 +7,7 @@ import * as I from './insights.js';
 import { askBar, paydayCard } from './views-insights.js';
 import { ring } from './charts.js';
 import { limitNudges } from './views-money.js';
+import { extraNudges, promoLine } from './views-extra.js';
 import * as T from './tools.js';
 
 const S = () => ctx.state;
@@ -94,12 +95,13 @@ export function home() {
     const wk = tx().filter((t) => t.date > C.addDays(today, -7) && t.date <= today);
     const wi = C.sum(wk.filter((t) => t.type === 'income'), (t) => t.amount), we = C.sum(wk.filter((t) => t.type === 'expense'), (t) => t.amount);
     const top = C.byCategory(wk)[0];
-    nudges.push(`<div class="nudge week"><strong>Weekly check-in.</strong> Last 7 days: ${gbp0(wi)} in, ${gbp0(we)} out${top ? `, most on ${esc(bare(top.name))}` : ''}, ${wk.length} entries. Anything missing, like cash spends or fuel? <span class="row-btns"><button class="btn primary small" data-action="quick-add">Add missing</button><button class="btn ghost small" data-action="week-done">All logged</button></span></div>`);
+    nudges.push(`<div class="nudge week"><strong>Weekly check-in.</strong> Last 7 days: ${gbp0(wi)} in, ${gbp0(we)} out${top ? `, most on ${esc(bare(top.name))}` : ''}, ${wk.length} entries. Anything missing, like cash spends or fuel? <span class="row-btns"><button class="btn primary small" data-action="quick-add">Add missing</button><a class="btn ghost small" href="#week">Weekly report</a><button class="btn ghost small" data-action="week-done">All logged</button></span></div>`);
   }
   if (issues.length) nudges.push(`<div class="nudge warn"><strong>${issues.length} thing${issues.length > 1 ? 's' : ''} to check.</strong> ${esc(issues[0].title)}${issues.length > 1 ? ` and ${issues.length - 1} more` : ''}. <a href="#insights">Take a look</a></div>`);
   if (due.length) nudges.push(`<div class="nudge warn"><strong>${due.length} repeating payment${due.length > 1 ? 's' : ''} due.</strong> Log ${due.length > 1 ? 'them' : 'it'} in one tap. <a href="#recurring">Review</a></div>`);
   if (gap != null && gap >= 2) nudges.push(`<div class="nudge">Your last entry was ${gap} days ago. Anything to add? <button class="link" data-action="quick-add">Add now</button></div>`);
   nudges.push(...limitNudges());
+  nudges.push(...extraNudges());
   if (!s.settings.sample) {
     const cur = T.currentTaxStart(today), r = T.taxReport(s, today < `${cur + 1}-02-01` ? cur - 1 : cur, today);
     const next = r.schedule.find((x) => x.date >= today);
@@ -303,9 +305,10 @@ export function accounts() {
           ${field(`accounts|${a.id}|name`, a.name, { label: 'Account name' })}
           ${select(`accounts|${a.id}|group`, a.group, ACCOUNT_GROUPS.map((x) => [x.id, x.name]), { label: 'Group' })}
           <label class="lbl">Opening ${field(`accounts|${a.id}|opening`, a.opening, { type: 'money', label: 'Opening balance' })}</label>
+          ${a.group === 'card' ? `<label class="lbl">0% ends ${field(`accounts|${a.id}|promoEnd`, a.promoEnd || '', { type: 'date', label: '0% offer end date' })}</label>` : ''}
           <label class="lbl">Set today's balance <input id="setbal-${a.id}" class="in" type="number" step="0.01" inputmode="decimal" data-setbal="${a.id}" placeholder="${C.round2(nw.bal[a.id])}"></label>
           ${s.transactions.some((t) => t.accountId === a.id || t.toAccountId === a.id) ? '' : delBtn('accounts', a.id, 'account')}</div>`
-        : `<a class="acct-row" href="#trans" data-filter-acct="${a.id}"><span>${esc(a.name)}</span><b class="${nw.bal[a.id] < 0 ? 'neg' : 'pos'}">${gbp(nw.bal[a.id])}</b></a>`).join('')}</section>`;
+        : `<a class="acct-row" href="#trans" data-filter-acct="${a.id}"><span>${esc(a.name)}</span><b class="${nw.bal[a.id] < 0 ? 'neg' : 'pos'}">${gbp(nw.bal[a.id])}</b></a>${a.promoEnd ? promoLine(a) : ''}`).join('')}</section>`;
   }).join('')}
   ${edit ? `<div class="row-btns">${addBtn('accounts', 'Add account', { name: 'New account', group: 'bank', opening: 0 })}<span class="muted">Tip: type the balance your banking app shows into “Set today's balance” and the opening balance is worked out for you.</span></div>` : ''}
 

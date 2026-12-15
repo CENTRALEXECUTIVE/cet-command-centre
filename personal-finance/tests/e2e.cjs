@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), os = require('os'), path = require('path');
 const BASE = process.argv[2] || 'http://localhost:8765';
 const SHOTS = process.argv[3];
-const ROUTES = ['home', 'insights', 'trans', 'stats', 'accounts', 'plan', 'goals', 'invest', 'debts', 'freedom', 'recurring', 'import', 'prefs', 'tax', 'driving', 'wedding', 'owed', 'review'];
+const ROUTES = ['home', 'insights', 'trans', 'stats', 'accounts', 'plan', 'goals', 'invest', 'debts', 'freedom', 'recurring', 'import', 'prefs', 'tax', 'driving', 'wedding', 'owed', 'review', 'week'];
 const fails = [], passes = [];
 const check = (name, ok, extra = '') => (ok ? passes : fails).push(name + (ok ? '' : ' ' + extra));
 const wait = (p, ms = 250) => p.waitForTimeout(ms);
@@ -240,7 +240,48 @@ const wait = (p, ms = 250) => p.waitForTimeout(ms);
     check(`${name} repeating transfer listed`, /Transfers/.test(await text('.rep-list')) && /E2E Hagbad/.test(await text('.rep-list')));
     await p.click('[data-rec-log] >> nth=0').catch(() => {}); await wait(p);
 
+    // 12d. shift log, fuel, bills calendar, 0% countdown, weekly report, type to fill
+    await go('driving'); await p.click('[data-add=shifts]'); await wait(p);
+    { const h = p.locator('[data-bind^="shifts|"][data-bind$="|hours"]').first(); await h.fill('10'); await h.press('Tab'); await wait(p); }
+    check(`${name} shift logged with £ per hour`, /an hour/.test(await text('#shifts')) && (await p.locator('#shifts tbody tr').count()) >= 1);
+    check(`${name} fuel card`, /Fuel this month/.test(await text('#fuel')));
+    await go('recurring'); check(`${name} bills calendar`, (await p.locator('.bc-cell:not(.empty)').count()) >= 28);
+    await p.click('[data-bill-step="1"]'); await wait(p); check(`${name} bills calendar next month`, (await p.locator('.bc-cell:not(.empty)').count()) >= 28);
+    await go('accounts'); await p.click('[data-toggle-ui=editAccounts]'); await wait(p);
+    { const f = p.locator('[data-bind="accounts|card|promoEnd"]'); await f.fill('2030-01-01'); await f.press('Tab'); await wait(p); }
+    await p.click('[data-toggle-ui=editAccounts]'); await wait(p);
+    check(`${name} 0% countdown`, /0% ends 1 Jan 2030/.test(await text('.main')));
+    await go('week'); check(`${name} weekly report`, (await p.locator('.kpi').count()) === 4 && /Before next week/.test(await text('.main')));
+    await go('home'); await p.click(name === 'phone' ? '.fab' : '.page-head [data-action=quick-add]');
+    await p.fill('#qf-text', 'E2E Parking twelve fifty cash'); await p.press('#qf-text', 'Enter'); await wait(p);
+    check(`${name} type to fill`, (await p.inputValue('#tx-amount')) === '12.5' && (await p.inputValue('#tx-acct')) === 'cash' && /Parking/.test(await p.inputValue('#tx-note')), `${await p.inputValue('#tx-amount')} ${await p.inputValue('#tx-acct')} ${await p.inputValue('#tx-note')}`);
+    check(`${name} no mic or receipt without Claude`, (await p.locator('[data-qf-mic], #rc-file').count()) === 0);
+    await p.click('[data-close]');
+
     check(`${name} no script errors`, errs.length === 0, errs.slice(0, 3).join(' | '));
+    await c.close();
+  }
+  // 12e. receipt photo and speaking, with stand-ins for Claude and dictation
+  {
+    const c = await b.newContext({ viewport: { width: 400, height: 860 } });
+    await c.addInitScript(`(() => {
+      const sample = async () => ({ text: '' }); sample.limits = async () => ({ images: true });
+      sample.json = async (_q, o) => { window.__imgs = o?.images?.length || 0; return { amount: 23.45, merchant: 'Tesco Express', date: '2026-01-02', category: '🍜 Food' }; };
+      const h = {}; const dict = { onPartial: (f) => (h.p = f), onFinal: (f) => (h.f = f), onState: (f) => (h.s = f),
+        start: async () => { h.s({ state: 'listening' }); setTimeout(() => { h.p({ text: 'fuel forty' }); h.f({ text: 'fuel forty pounds on card' }); h.s({ state: 'finishing' }); h.s({ state: 'idle', reason: 'stopped' }); }, 50); }, stop: async () => {} };
+      window.claude = { use: async (n) => n === 'sample' ? sample : n === 'dictation' ? dict : null };
+    })();`);
+    const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+    await p.goto(`${BASE}/#home`); await wait(p, 1200);
+    await p.click('.fab'); await wait(p);
+    check('receipt: button shown', (await p.locator('#rc-file').count()) === 1);
+    await p.setInputFiles('#rc-file', { name: 'r.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex') }); await wait(p, 600);
+    check('receipt: fills amount, shop, date', (await p.inputValue('#tx-amount')) === '23.45' && (await p.inputValue('#tx-note')) === 'Tesco Express' && (await p.inputValue('#tx-date')) === '2026-01-02');
+    check('receipt: photo sent', (await p.evaluate(() => window.__imgs)) === 1);
+    await p.click('[data-close]'); await p.click('.fab'); await wait(p);
+    await p.click('[data-qf-mic]'); await wait(p, 600);
+    check('speak: fills the entry', (await p.inputValue('#tx-amount')) === '40' && (await p.inputValue('#tx-acct')) === 'card', `${await p.inputValue('#tx-amount')} ${await p.inputValue('#tx-acct')}`);
+    check('speak/receipt: no script errors', errs.length === 0, errs.join(' | '));
     await c.close();
   }
   // 13. two devices syncing through a stand-in for the claude.ai page store

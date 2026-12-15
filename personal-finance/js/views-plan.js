@@ -5,6 +5,7 @@ import * as I from './insights.js';
 import * as H from './halal.js';
 import { limitsCard } from './views-money.js';
 import { ctx, esc, gbp, gbp0, gbpK, pct, niceDate, monthYear, duration, field, select, delBtn, addBtn, catsOf, accountName } from './ui.js';
+import { billsCard } from './views-extra.js';
 
 const S = () => ctx.state;
 const GROUPS = [['fixed', 'Fixed essentials', 'Bills that are the same every month'], ['variable', 'Variable essentials', 'Needed, but the amount moves'], ['optional', 'Optional lifestyle', 'Nice to have']];
@@ -293,6 +294,7 @@ export function recurring() {
   return `<header class="page-head"><div><p class="eyebrow">Repeating</p><h1>Bills & regular payments</h1><p class="lede">${gbp0(C.sum(s.recurring.filter((r) => typeOf(r) === 'expense'), perMonth))} a month goes out on repeat. Each one is logged for you on its date, like Money Manager.</p></div>
     <button class="btn primary" data-add="recurring" data-tpl="${esc(JSON.stringify({ name: '', type: 'expense', amount: 0, category: catsOf('expense')[0] || 'Other', subcategory: '', accountId: s.accounts[0]?.id, freq: 'monthly', next: t, auto: true }))}">+ Add</button></header>
   ${due.length ? `<section class="card"><div class="card-head"><h2>Waiting for you</h2></div>${due.map((r) => `<div class="due-row"><span><b>${esc(r.name)}</b> <span class="muted">${niceDate(r.next)} · ${esc(accountName(r.accountId))}</span></span><b class="${r.type === 'income' ? 'pos' : 'neg'}">${gbp(r.amount)}</b><button class="btn primary small" data-rec-log="${r.id}">Log it</button><button class="btn ghost small" data-rec-skip="${r.id}">Skip</button></div>`).join('')}</section>` : ''}
+  ${billsCard()}
   <section class="card flush rep-list">${groups || '<p class="empty">Nothing on repeat yet. Tap + Add, or tick “Repeat” when you add an entry.</p>'}</section>
   ${ed ? `<section class="card" id="rep-editor"><div class="card-head"><h2>Edit: ${esc(ed.name || 'new')}</h2><button class="btn ghost small" data-rep-edit="">Done</button></div>
     <div class="form-grid">

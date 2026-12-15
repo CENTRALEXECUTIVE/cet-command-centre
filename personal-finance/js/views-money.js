@@ -3,6 +3,7 @@
 import * as C from './calc.js';
 import * as T from './tools.js';
 import { columns, meter, ring, PALETTE } from './charts.js';
+import { shiftCards } from './views-extra.js';
 import { ctx, esc, gbp, gbp0, gbpK, pct, niceDate, shortMonth, monthLabel, field, select, delBtn, addBtn, catsOf, bare } from './ui.js';
 
 const S = () => ctx.state;
@@ -102,7 +103,8 @@ export function driving() {
   </section>
   <section class="card"><div class="card-head"><h2>Your hours</h2></div>
     <div class="form-grid"><label class="lbl">Hours you drive in a typical week${field('settings.driving||hours', hours || '', { type: 'number', placeholder: 'e.g. 45' })}</label></div>
-    <p class="muted small-print">The Mercedes itself isn't in these costs: what you paid for it is spread over its life through capital allowances (see the Tax centre).</p></section>`;
+    <p class="muted small-print">The Mercedes itself isn't in these costs: what you paid for it is spread over its life through capital allowances (see the Tax centre).</p></section>
+  ${shiftCards()}`;
 }
 
 // ---------- WEDDING ----------
