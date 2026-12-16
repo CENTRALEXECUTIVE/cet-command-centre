@@ -138,6 +138,12 @@ class WhatsAppService
     /** Normalise a UK number to E.164 (+44…) for WhatsApp. */
     private function normalise(string $number): string
     {
+        // Read the number like everywhere else (bare 7700900123 is +447700900123,
+        // not +77…; "+44 (0)7…" loses the stray 0), so a resend reaches the same
+        // person the wa.me link and the booking page show.
+        if ($e164 = \App\Support\Phone::e164($number)) {
+            return $e164;
+        }
         $number = preg_replace('/[^0-9+]/', '', $number);
 
         if (str_starts_with($number, '+')) {
