@@ -31,6 +31,9 @@ use Illuminate\Support\Facades\DB;
  */
 class OutlookBookingService
 {
+    /** Set by parse(): the AI clearly answered "not a booking" for the last email. */
+    private bool $aiSaidNotBooking = false;
+
     public function __construct(
         private readonly GraphMailClient $mail,
         private readonly AnthropicService $ai,
@@ -58,7 +61,29 @@ class OutlookBookingService
         $parsedList = [];
         foreach ($this->mail->fetchRecent($days) as $message) {
             $stats['processed']++;
-            $parsed = $this->parse($message['subject'] ?? '', $message['body'] ?? '', $message['from'] ?? null);
+            // One unreadable email must NEVER abort the scan — otherwise every
+            // email after it (including brand-new bookings) is silently lost.
+            // Already judged "not a booking" by the AI on an earlier scan — don't
+            // pay to ask again every 2 minutes.
+            if (\App\Support\InboxSeen::has('booking', $message['id'] ?? null)) {
+                $stats['skipped']++;
+
+                continue;
+            }
+            try {
+                $this->aiSaidNotBooking = false;
+                $parsed = $this->parse($message['subject'] ?? '', $message['body'] ?? '', $message['from'] ?? null);
+                if (! $parsed && $this->aiSaidNotBooking) {
+                    \App\Support\InboxSeen::remember('booking', $message['id'] ?? null);
+                }
+            } catch (\Throwable $e) {
+                $stats['skipped']++;
+                \Illuminate\Support\Facades\Log::warning('ETO ingest could not parse one email — skipped', [
+                    'subject' => $message['subject'] ?? null, 'error' => $e->getMessage(),
+                ]);
+
+                continue;
+            }
             if ($parsed) {
                 $parsedList[] = $parsed;
             } else {
@@ -72,25 +97,40 @@ class OutlookBookingService
 
         foreach ($parsedList as $parsed) {
             $reference = $parsed['reference'] ?? null;
-            $existing = $reference
-                ? Booking::where('source_system', 'eto')->where('external_reference', $reference)->first()
-                : null;
-
-            // Already on the calendar and nothing changed → leave it (no re-push).
-            if ($existing && $this->alreadyCurrent($existing, $parsed)) {
-                $stats['skipped']++;
-
-                continue;
-            }
-
+            // CRITICAL: a single failing email must NEVER abort the batch. Emails
+            // are processed oldest→newest, so the NEWEST bookings are handled last
+            // — an earlier failure here used to hide a just-arrived booking on
+            // EVERY run (the "I nearly missed this booking" bug). Skip it, log it,
+            // and carry on to the rest.
             try {
+                $existing = $reference
+                    ? (Booking::where('source_system', 'eto')->where('external_reference', $reference)->first()
+                        ?? Booking::resolveByReference($reference))
+                    : null;
+
+                // A finished job is locked — never re-write a completed/cancelled/
+                // no-show booking from a re-read email (it would only churn and risk
+                // clobbering what the office has recorded, e.g. driver pay).
+                if ($existing && $existing->status->isTerminal()) {
+                    $stats['skipped']++;
+
+                    continue;
+                }
+
+                // Already on the calendar and nothing changed → leave it (no re-push).
+                if ($existing && $this->alreadyCurrent($existing, $parsed)) {
+                    $stats['skipped']++;
+
+                    continue;
+                }
+
                 $result = $this->upsertFromParsed($parsed, $allocateRotation);
                 $result ? $stats[$result['action']]++ : $stats['skipped']++;
-            } catch (\Illuminate\Database\QueryException $e) {
-                // A concurrent run already created this reference (unique index) —
-                // not a duplicate on the calendar, just skip it this pass.
+            } catch (\Throwable $e) {
+                // A concurrent run already created this reference (unique index),
+                // or any other per-email error — skip this one, keep the batch alive.
                 $stats['skipped']++;
-                \Illuminate\Support\Facades\Log::warning('Ingest upsert skipped (likely concurrent create)', [
+                \Illuminate\Support\Facades\Log::warning('ETO ingest skipped one email after an error', [
                     'reference' => $reference, 'error' => $e->getMessage(),
                 ]);
             }
@@ -121,15 +161,24 @@ class OutlookBookingService
             .'Central Executive Transfers. Times are UK local time (Europe/London). Respond ONLY with JSON. '
             .'If the email is not a booking/amendment/cancellation, respond {"is_booking": false}. Otherwise: '
             .'{"is_booking": true, "reference": string|null, "cancelled": boolean, "customer_name": string, '
+            .'"lead_passenger_name": string|null, '
             .'"customer_phone": string|null, "customer_email": string|null, "pickup_address": string, '
             .'"destination_address": string, "pickup_at": "YYYY-MM-DD HH:MM", "passengers": number, '
+            .'"child_seats": number, "infant_seats": number, "booster_seats": number, '
             .'"vehicle_type": string|null, "flight_number": string|null}. "reference" is the ETO booking '
-            .'reference. "cancelled" is true if the email cancels the booking. vehicle_type is one of: '
+            .'reference. "customer_name" is the account holder/booker (the "Customer" section). '
+            .'"lead_passenger_name" is who actually travels (the "Lead passenger" section) — the driver '
+            .'must see the traveller, so capture it separately when the email has it. '
+            .'"cancelled" is true if the email cancels the booking. vehicle_type is one of: '
             .'Executive, Estate, V Class, 8 Seater, 8 Seater XL, Luxury.';
 
         $data = $this->ai->completeJson("From: {$from}\nSubject: {$subject}\n\n{$body}", $system, ['max_tokens' => 800]);
 
         if (! $data || empty($data['is_booking'])) {
+            // A clear "not a booking" answer (not an AI error) — remembered so
+            // the scan never asks about this email again.
+            $this->aiSaidNotBooking = is_array($data);
+
             return null;
         }
 
@@ -162,7 +211,8 @@ class OutlookBookingService
         $reference = $parsed['reference'] ?? null;
 
         $existing = $reference
-            ? Booking::where('source_system', 'eto')->where('external_reference', $reference)->first()
+            ? (Booking::where('source_system', 'eto')->where('external_reference', $reference)->first()
+                ?? Booking::resolveByReference($reference))
             : null;
 
         // Cancellation.
@@ -170,8 +220,21 @@ class OutlookBookingService
             if (! $existing) {
                 return null; // nothing to cancel
             }
+            // The office is the boss: if a person has set this booking's status in
+            // the app and it is NOT cancelled (e.g. they cancelled then put it back
+            // to allocated), a re-read ETO cancellation email must NOT revert it.
+            // Flag it for the office to decide instead of silently over-riding.
+            if ($existing->statusManuallyLocked() && $existing->status !== BookingStatus::Cancelled) {
+                $this->flagIgnoredCancellation($existing);
+
+                return null;
+            }
+            $wasLive = $existing->status !== BookingStatus::Cancelled
+                && $existing->pickup_at && $existing->pickup_at->gte(now());
             $existing->forceFill(['status' => BookingStatus::Cancelled->value])->save();
             $this->pushCalendar($existing);
+            // No feed entry and no push for an ETO cancellation — the booking is
+            // already cancelled here; the office doesn't want it cluttering alerts.
 
             return ['booking' => $existing, 'action' => 'cancelled'];
         }
@@ -213,6 +276,33 @@ class OutlookBookingService
             ];
 
             if ($existing) {
+                // NEVER move an existing booking to a different customer on a routine
+                // re-ingest. The customer is set once, at creation; the office owns it
+                // thereafter (incl. a manual "re-file under its own customer"). Without
+                // this, every 2-minute ingest re-ran the resolver and reverted a
+                // re-file straight back to the wrong shared record.
+                if ($existing->customer_id) {
+                    unset($fields['customer_id']);
+                }
+
+                // Preserve app-added meta (driver PAYROLL, link tokens, audit
+                // flags) — the email only owns the booking-detail fields, never
+                // the money and tokens we've recorded. Replacing meta wholesale
+                // here was wiping driver pay every 5-minute ingest run.
+                $fields['meta'] = array_merge($existing->meta ?? [], $fields['meta']);
+
+                // THE OFFICE IS THE BOSS: a routine re-ingest must NEVER overwrite
+                // a field the office has changed in the app. Once a person edits
+                // the pickup time (or address, flight, passengers, seats, luggage…)
+                // in Command Centre, that value is final and the email only
+                // refreshes the fields nobody has touched. Without this, the
+                // 5-minute Outlook ingest silently reverted an edited pickup time
+                // back to the email's original within minutes.
+                $fields = $existing->applyOfficeEdits($fields);
+
+                // The booking is quietly brought in line with ETO — NO feed entry and
+                // NO push. The office runs the Command Centre and doesn't want routine
+                // ETO amendments cluttering the alerts; the change just applies.
                 $existing->forceFill($fields)->save();
                 $booking = $existing;
                 $action = 'updated';
@@ -270,47 +360,89 @@ class OutlookBookingService
      */
     private function meta(array $parsed, ?int $airportId): array
     {
-        $pickup = strtolower($parsed['pickup_address'] ?? '');
-        $dropoff = strtolower($parsed['destination_address'] ?? '');
+        $pickup = $parsed['pickup_address'] ?? '';
+        $dropoff = $parsed['destination_address'] ?? '';
         $meetGreet = ! empty($parsed['meet_and_greet']);
 
         // Airport in the PICKUP → an arrival (meeting an inbound flight);
         // airport in the DROPOFF → a departure; otherwise a point-to-point transfer.
-        $pickupIsAirport = $airportId && str_contains($pickup, 'airport');
-        $dropoffIsAirport = str_contains($dropoff, 'airport');
+        // Uses the shared matcher so "Terminal 2, Manchester" counts as an airport.
+        $pickupIsAirport = \App\Support\AirportMatcher::isAirport($pickup);
+        $dropoffIsAirport = \App\Support\AirportMatcher::isAirport($dropoff);
 
+        // Store the plain journey type; the calendar builder appends "(Meet & Greet)"
+        // once from the meet_and_greet flag, so it's never doubled.
         if ($pickupIsAirport) {
-            $label = $meetGreet ? 'Arrival (Meet & Greet)' : 'Arrival';
+            $label = 'Arrival';
         } elseif ($dropoffIsAirport || $airportId) {
             $label = 'Departure';
         } else {
             $label = 'Transfer';
         }
 
-        $childSeats = (int) ($parsed['child_seats'] ?? 0);
-        $boosterSeats = (int) ($parsed['booster_seats'] ?? 0);
+        // GUARD: never more seats than passengers (impossible data).
+        $pax = max(1, (int) ($parsed['passengers'] ?? 1));
+        $childSeats = min((int) ($parsed['child_seats'] ?? 0), $pax);
+        $infantSeats = min((int) ($parsed['infant_seats'] ?? 0), $pax);
+        $boosterSeats = min((int) ($parsed['booster_seats'] ?? 0), $pax);
 
         return array_filter([
             'journey_label' => $label,
-            // Title location: airport code, else FREE ROAM (rule 8).
-            'where' => $this->airportCodeFor($parsed) ?? 'FREE ROAM',
+            // Title location: airport code (incl. "Terminal N, City"), else FREE ROAM (rule 8).
+            'where' => \App\Support\AirportMatcher::codeFor($pickup, $dropoff) ?? 'FREE ROAM',
             // Descriptive luggage, never a bare number (e.g. "1 Suitcase + 1 Hand Luggage").
             'luggage_text' => $this->luggageText((int) ($parsed['suitcases'] ?? 0), (int) ($parsed['hand_luggage'] ?? ($parsed['luggage'] ?? 0))),
+            // Discrete counts so the booking pages can show the suitcase / hand
+            // luggage split, not just the combined total.
+            'suitcases' => (int) ($parsed['suitcases'] ?? 0),
+            'hand_luggage' => (int) ($parsed['hand_luggage'] ?? ($parsed['luggage'] ?? 0)),
             // Always show the lead passenger, never the booker/company (rule 9).
-            'lead_name' => $parsed['customer_name'] ?? null,
-            'meet_and_greet' => $meetGreet,
-            'child_seat' => ! empty($parsed['child_seat']) || $childSeats > 0 || $boosterSeats > 0,
+            // EtoEmailParser already puts the lead passenger in customer_name; the AI
+            // fallback gives it as lead_passenger_name, so prefer that when present.
+            'lead_name' => $parsed['lead_passenger_name'] ?? $parsed['customer_name'] ?? null,
+            // Only on an arrival — never a drop-off to the airport.
+            'meet_and_greet' => $meetGreet && $pickupIsAirport,
+            'child_seat' => ! empty($parsed['child_seat']) || $childSeats > 0 || $infantSeats > 0 || $boosterSeats > 0,
             'child_seats' => $childSeats,
+            'infant_seats' => $infantSeats,
             'booster_seats' => $boosterSeats,
             'stops' => $parsed['stops'] ?? [],
             'payment_text' => $parsed['payment_text'] ?? null,
             'payment_method_label' => $parsed['payment_method'] ?? null,
             'total_amount' => $parsed['total_amount'] ?? null,
             'booker_name' => $parsed['booker_name'] ?? null,
+            'booker_phone' => $parsed['booker_phone'] ?? null,
+            'booker_email' => $parsed['booker_email'] ?? null,
             'contact_no' => $parsed['customer_phone'] ?? null,
         ], fn ($v) => $v !== null && $v !== []);
     }
 
+    /**
+     * ETO says this booking is cancelled, but the office has manually set it to a
+     * non-cancelled status in the app. We DON'T revert their decision — instead we
+     * tell them once, so they can decide which is right. Deduped so a re-read email
+     * every few minutes doesn't spam the alert.
+     */
+    private function flagIgnoredCancellation(Booking $booking): void
+    {
+        if (! empty($booking->meta['eto_cancel_ignored_at'])) {
+            return; // already flagged once
+        }
+        $booking->forceFill(['meta' => array_merge($booking->meta ?? [], [
+            'eto_cancel_ignored_at' => now()->toIso8601String(),
+        ])])->save();
+
+        $ref = $booking->external_reference ?: $booking->reference;
+        \App\Models\WatchdogEvent::log('eto_cancel_ignored',
+            'ETO cancelled '.$ref.' but you set it to '.$booking->status->label().' — check which is right',
+            'warning', $booking);
+        app(\App\Services\Watchdog\AdminAlerts::class)->notify('eto_cancel_ignored',
+            '⚠️ ETO cancelled a job you changed',
+            $ref.' — ETO says cancelled, but you set it to '.$booking->status->label().'. It was left as you set it; cancel it here if ETO is right.',
+            'warning', $booking);
+    }
+
+    /**
     /**
      * Is this booking already correctly on the calendar for what the email says?
      * If so we skip it (no needless re-push). Returns false whenever something
@@ -413,19 +545,54 @@ class OutlookBookingService
 
     private function resolveCustomer(array $parsed): Customer
     {
-        $phone = $parsed['customer_phone'] ?? null;
-        $email = $parsed['customer_email'] ?? null;
+        $phone = trim((string) ($parsed['customer_phone'] ?? '')) ?: null;
+        $email = $this->personalEmail($parsed['customer_email'] ?? null);
 
-        $customer = Customer::query()
-            ->when($phone, fn ($q) => $q->orWhere('phone', $phone))
-            ->when($email, fn ($q) => $q->orWhere('email', $email))
-            ->first();
+        // Match ONLY on a real identifier — phone first, then a personal email.
+        // CRITICAL: never fall through to "the first customer in the table" (the old
+        // `->when()->when()->first()` did exactly that when both were blank, stapling
+        // every anonymous ETO booking onto one random person), and never key on a
+        // shared/system address like the ETO sender (which collapsed many different
+        // customers onto one record). No match → a NEW customer, never a wrong one.
+        $customer = null;
+        if ($phone) {
+            $customer = Customer::where('phone', $phone)->first();
+        }
+        if (! $customer && $email) {
+            $customer = Customer::where('email', $email)->first();
+        }
 
-        return $customer ?? Customer::create([
+        return $customer ?? Customer::create(array_filter([
             'name' => $parsed['customer_name'] ?? 'Email customer',
             'phone' => $phone,
             'email' => $email,
-        ]);
+        ], fn ($v) => $v !== null && $v !== ''));
+    }
+
+    /**
+     * A REAL customer email we can safely match/store on — never a system or shared
+     * address (the ETO notification sender, no-reply boxes, our own mailbox). Keying
+     * a customer on one of these would merge unrelated people onto one record.
+     */
+    private function personalEmail(?string $email): ?string
+    {
+        $email = trim((string) $email);
+        if ($email === '' || ! str_contains($email, '@')) {
+            return null;
+        }
+        $lower = strtolower($email);
+        foreach (['eto.taxi', 'notifications@', 'no-reply@', 'noreply@', 'donotreply@', 'do-not-reply@', 'mailer-daemon@', 'postmaster@'] as $bad) {
+            if (str_contains($lower, $bad)) {
+                return null;
+            }
+        }
+        // Our own office mailbox is never a customer.
+        $mailbox = strtolower(trim((string) (config('services.graph.mailbox') ?? env('MS_GRAPH_MAILBOX', ''))));
+        if ($mailbox !== '' && $lower === $mailbox) {
+            return null;
+        }
+
+        return $email;
     }
 
     private function resolveVehicleType(?string $label): VehicleType
@@ -458,7 +625,10 @@ class OutlookBookingService
 
     private function detectAirport(array $parsed): ?int
     {
-        $code = $this->airportCodeFor($parsed);
+        $code = \App\Support\AirportMatcher::codeFor(
+            $parsed['pickup_address'] ?? null,
+            $parsed['destination_address'] ?? null,
+        );
 
         return $code ? Airport::where('code', $code)->value('id') : null;
     }

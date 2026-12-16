@@ -147,7 +147,8 @@ class CalendarStats
         // Match the calendar event to its booking by either the external (ETO)
         // reference or our own reference, so more day-view jobs are openable.
         $booking = $ref
-            ? Booking::where('external_reference', $ref)->orWhere('reference', $ref)->first()
+            ? Booking::with('driver.driverProfile')
+                ->where('external_reference', $ref)->orWhere('reference', $ref)->first()
             : null;
 
         return [
@@ -155,14 +156,16 @@ class CalendarStats
             'pickup' => $start,
             'customer' => $this->field($description, 'Customer Name') ?? $this->nameFromTitle($summary),
             'vehicle' => $this->field($description, 'Vehicle Type') ?? '—',
-            'driver' => $this->allocatedTag($summary) ?? '—',
+            // The ACTUAL allocation from the system is the source of truth for who's
+            // driving — a re-allocation in the app never rewrites the calendar tag,
+            // so reading the tag would show a stale name. Prefer the booking's real
+            // driver (callsign, else name); fall back to the calendar tag only when
+            // the job isn't in the system or has no driver assigned yet.
+            'driver' => $this->allocatedDriverName($booking) ?? $this->allocatedTag($summary) ?? '—',
             'status' => $booking?->status?->label() ?? 'Scheduled',
             'url' => $booking ? route('bookings.show', $booking) : null,
             'event_id' => $event['id'] ?? null,
             'flight' => $this->field($description, 'Flight Number'),
-            // Sourced from the calendar, so it IS on the calendar.
-            'on_calendar' => true,
-            'booking_id' => $booking?->id,
         ];
     }
 
@@ -180,37 +183,54 @@ class CalendarStats
                 continue;
             }
 
-            $summary = (string) ($event['summary'] ?? '');
-            $desc = (string) ($event['description'] ?? '');
-            $start = $this->startOf($event);
-            $endDt = $event['end']['dateTime'] ?? null;
-            $end = $endDt ? Carbon::parse($endDt)->setTimezone('Europe/London') : $start?->copy()->addHour();
-
-            return [
-                'event_id' => $eventId,
-                'calendar_id' => Setting::get('calendar_id', 'admin@centralexecutivetransfers.co.uk'),
-                'title' => $summary,
-                'location' => (string) ($event['location'] ?? ''),
-                'description' => $desc,
-                'reference' => $this->field($desc, 'Booking Reference'),
-                'customer_name' => $this->field($desc, 'Customer Name') ?? $this->nameFromTitle($summary),
-                'customer_phone' => $this->field($desc, 'Contact No'),
-                'pickup_at' => $start,
-                'end_at' => $end,
-                'pickup_address' => $this->field($desc, 'Pickup Location') ?: (string) ($event['location'] ?? ''),
-                'destination_address' => $this->field($desc, 'Drop-off Location'),
-                'passengers' => max(1, (int) preg_replace('/\D/', '', (string) $this->field($desc, 'Passengers'))),
-                'luggage' => (int) preg_replace('/\D/', '', (string) $this->field($desc, 'Luggage')),
-                'luggage_text' => $this->field($desc, 'Luggage'),
-                'flight_number' => $this->field($desc, 'Flight Number'),
-                'vehicle_label' => $this->field($desc, 'Vehicle Type'),
-                'payment_text' => $this->field($desc, 'Payment'),
-                'notes' => $this->field($desc, 'Notes'),
-                'driver_tag' => $this->allocatedTag($summary),
-            ];
+            return $this->rawEventToBookingData($event);
         }
 
         return null;
+    }
+
+    /**
+     * The same parsed shape from a raw, ALREADY-FETCHED Google event item (no
+     * extra API call) — lets the scheduled refresh auto-import calendar-only
+     * jobs. Returns null for non-booking events (all-day entries etc.).
+     *
+     * @param  array<string, mixed>  $event
+     * @return array<string, mixed>|null
+     */
+    public function rawEventToBookingData(array $event): ?array
+    {
+        if (empty($event['id']) || ! $this->isBooking($event)) {
+            return null;
+        }
+
+        $summary = (string) ($event['summary'] ?? '');
+        $desc = (string) ($event['description'] ?? '');
+        $start = $this->startOf($event);
+        $endDt = $event['end']['dateTime'] ?? null;
+        $end = $endDt ? Carbon::parse($endDt)->setTimezone('Europe/London') : $start?->copy()->addHour();
+
+        return [
+            'event_id' => $event['id'],
+            'calendar_id' => Setting::get('calendar_id', 'admin@centralexecutivetransfers.co.uk'),
+            'title' => $summary,
+            'location' => (string) ($event['location'] ?? ''),
+            'description' => $desc,
+            'reference' => $this->field($desc, 'Booking Reference'),
+            'customer_name' => $this->field($desc, 'Customer Name') ?? $this->nameFromTitle($summary),
+            'customer_phone' => $this->field($desc, 'Contact No'),
+            'pickup_at' => $start,
+            'end_at' => $end,
+            'pickup_address' => $this->field($desc, 'Pickup Location') ?: (string) ($event['location'] ?? ''),
+            'destination_address' => $this->field($desc, 'Drop-off Location'),
+            'passengers' => max(1, (int) preg_replace('/\D/', '', (string) $this->field($desc, 'Passengers'))),
+            'luggage' => (int) preg_replace('/\D/', '', (string) $this->field($desc, 'Luggage')),
+            'luggage_text' => $this->field($desc, 'Luggage'),
+            'flight_number' => $this->field($desc, 'Flight Number'),
+            'vehicle_label' => $this->field($desc, 'Vehicle Type'),
+            'payment_text' => $this->field($desc, 'Payment'),
+            'notes' => $this->field($desc, 'Notes'),
+            'driver_tag' => $this->allocatedTag($summary),
+        ];
     }
 
     /** A CET booking event = timed event whose title is our format or that carries a reference. */
@@ -251,10 +271,33 @@ class CalendarStats
         return $this->allocatedTag($summary) !== null;
     }
 
+    /**
+     * The actually-allocated driver for a matched booking — their callsign
+     * (uppercased, to match the ABDI/MAJ style) if they have one, else their
+     * name. Null when the job isn't in the system or has no driver yet, so the
+     * caller can fall back to the calendar tag.
+     */
+    private function allocatedDriverName(?Booking $booking): ?string
+    {
+        $driver = $booking?->driver;
+        if (! $driver) {
+            return null;
+        }
+
+        $callsign = trim((string) $driver->driverProfile?->callsign);
+
+        return $callsign !== '' ? strtoupper($callsign) : $driver->name;
+    }
+
     /** Value of a "• *Label:* value" line from the description (plain text). */
     private function field(string $description, string $label): ?string
     {
-        if (preg_match('/'.preg_quote($label, '/').':\*?\s*(.+)/', $description, $m)) {
+        // Hyphen/space-tolerant label match, so the calendar's "Drop off Location"
+        // (space) is still picked up by "Drop-off Location" and vice-versa —
+        // otherwise the field imports as blank/"Unknown".
+        $tokens = preg_split('/[\s-]+/', trim($label), -1, PREG_SPLIT_NO_EMPTY) ?: [$label];
+        $labelPattern = implode('[\s-]*', array_map(fn ($t) => preg_quote($t, '/'), $tokens));
+        if (preg_match('/'.$labelPattern.'\s*:\*?\s*(.+)/i', $description, $m)) {
             return trim(explode("\n", $m[1])[0]) ?: null;
         }
 

@@ -25,6 +25,9 @@ class PaymentInvoiceTest extends TestCase
     {
         parent::setUp();
         $this->seed([VehicleTypeSeeder::class, DirectorSeeder::class, AirportSeeder::class, RotationSeeder::class]);
+        // Pin to an ordinary mid-month weekday so seasonal surcharges (e.g.
+        // Halloween) and month-end rollover don't change the expected figures.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-13 12:00:00'));
     }
 
     private function book(array $overrides): Booking
@@ -92,5 +95,29 @@ class PaymentInvoiceTest extends TestCase
         $this->assertEquals(144.00, (float) $invoice->total);
         $this->assertEquals('invoiced', $booking->fresh()->payment_status);
         $this->assertDatabaseHas('invoice_items', ['invoice_id' => $invoice->id, 'cost_code' => 'CC-100']);
+    }
+
+    public function test_admin_can_generate_a_months_invoices_from_the_page(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $account = CorporateAccount::create([
+            'name' => 'LB Foster', 'slug' => 'lb-foster', 'account_code' => 'LBF', 'is_active' => true,
+        ]);
+        $booking = $this->book(['payment_method' => 'account', 'corporate_account_id' => $account->id]);
+        $booking->update(['status' => BookingStatus::Complete->value, 'pickup_at' => now()->subMonthNoOverflow()->startOfMonth()->addDays(2)]);
+
+        $month = now()->subMonthNoOverflow()->format('Y-m');
+        $this->actingAs($admin)->post(route('invoices.generate'), ['month' => $month])
+            ->assertRedirect()->assertSessionHas('status');
+
+        $this->assertSame(1, Invoice::where('corporate_account_id', $account->id)->count());
+    }
+
+    public function test_generating_a_quiet_month_reports_nothing_rather_than_erroring(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->post(route('invoices.generate'), ['month' => now()->subMonthNoOverflow()->format('Y-m')])
+            ->assertRedirect()->assertSessionHas('status');
+        $this->assertSame(0, Invoice::count());
     }
 }

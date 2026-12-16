@@ -59,19 +59,58 @@ class AuthenticationTest extends TestCase
         $this->assertEquals(1, $response->viewData('pendingCount'), 'only the upcoming pending job counts');
     }
 
-    public function test_monthly_review_reminder_shows_after_the_4th_and_clears_on_import(): void
+    public function test_active_now_counts_only_jobs_being_driven_right_now(): void
     {
+        $this->seed([VehicleTypeSeeder::class]);
+        $admin = User::factory()->admin()->create();
+        $vt = \App\Models\VehicleType::first();
+        $customer = \App\Models\Customer::create(['name' => 'Test', 'phone' => '07000000000']);
+
+        $make = fn ($status, $pickupAt) => \App\Models\Booking::create([
+            'reference' => \App\Models\Booking::generateReference(),
+            'customer_id' => $customer->id, 'vehicle_type_id' => $vt->id,
+            'pickup_at' => $pickupAt, 'pickup_address' => 'A', 'destination_address' => 'B',
+            'passengers' => 1, 'status' => $status, 'payment_method' => 'card',
+        ]);
+
+        $make('complete', now()->subHours(2));   // finished today → NOT active
+        $make('en_route', now()->subDays(3));     // stale, stuck driving → NOT active
+        $make('accepted', now()->addDay());       // assigned for tomorrow → NOT active now
+        $make('collected', now()->subMinutes(20)); // passenger on board right now → active
+
+        $active = $this->actingAs($admin)->get(route('dashboard'))->viewData('activeCount');
+
+        $this->assertSame(1, $active, 'only the in-progress job counts as active now');
+    }
+
+    public function test_monthly_eto_review_banner_is_gone(): void
+    {
+        // ETO is no longer used and Google Ads is stopped (Nov 2026), so the
+        // dashboard must not ask the office to export from them, even with no import.
         $this->travelTo(\Illuminate\Support\Carbon::parse('2026-07-10 09:00:00')); // after the 4th
         $admin = User::factory()->admin()->create();
 
-        // No ETO import recorded this cycle → reminder is due.
         $this->actingAs($admin)->get(route('dashboard'))
-            ->assertOk()->assertSee('Monthly review due', false);
+            ->assertOk()
+            ->assertDontSee('Monthly review due', false)
+            ->assertDontSee('Export the latest bookings from EasyTaxiOffice', false);
+    }
 
-        // A fresh import this month clears it.
-        \App\Models\Setting::set('last_eto_import_at', now()->toDateTimeString(), 'string', 'eto');
-        $this->actingAs($admin)->get(route('dashboard'))
-            ->assertOk()->assertDontSee('Monthly review due', false);
+    public function test_login_tolerates_a_capitalised_or_padded_email(): void
+    {
+        // Tablet keyboards auto-capitalise the first letter and can leave a
+        // trailing space — the login must still find the account.
+        $user = User::factory()->driver()->create([
+            'email' => 'kash-am64-far@cet-drivers.local',
+            'password' => 'kash12345',
+        ]);
+
+        $this->post('/login', [
+            'email' => '  Kash-AM64-far@cet-drivers.local ',
+            'password' => 'kash12345',
+        ])->assertRedirect(route('dashboard'));
+
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_login_fails_with_wrong_password(): void
@@ -107,7 +146,7 @@ class AuthenticationTest extends TestCase
         $this->seed(AirportSeeder::class);
         $admin = User::factory()->admin()->create();
 
-        $this->actingAs($admin)->get(route('bookings.create'))->assertOk()->assertSee('Smart Booking');
+        $this->actingAs($admin)->get(route('bookings.create'))->assertOk()->assertSee('New booking');
     }
 
     public function test_users_can_logout(): void

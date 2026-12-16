@@ -1,0 +1,639 @@
+[
+ {
+  "out": "p01/1.jpg",
+  "kind": "text",
+  "head": "VAT-registered business accounts.",
+  "list": [
+   "Monthly invoicing on 30-day terms",
+   "Or pay by card when you book",
+   "Book online in a minute"
+  ],
+  "emph": [
+   "vat-registered"
+  ]
+ },
+ {
+  "out": "p02/1.jpg",
+  "kind": "photo",
+  "size_kind": "gbp",
+  "src": "2026-11-10-photos/1000063897.jpg",
+  "cy": 0.6
+ },
+ {
+  "out": "p05/1.jpg",
+  "kind": "text",
+  "corner": "Illustrative example",
+  "head": "Your visitor, looked after start to finish.",
+  "numbered": true,
+  "list": [
+   "We track the flight",
+   "Driver meets them in arrivals",
+   "Booker gets driver details and live tracking",
+   "One VAT invoice for the trip"
+  ],
+  "emph": [
+   "looked",
+   "after"
+  ]
+ },
+ {
+  "out": "p06/1.jpg",
+  "kind": "photo",
+  "src": "2026-11-12-fleet/1000206612.jpg",
+  "head": "Book your Christmas travel early.",
+  "list": [
+   "V-Class for up to 7 with bags",
+   "Working right through the holidays"
+  ],
+  "emph": [
+   "early."
+  ]
+ },
+ {
+  "out": "p07/1.jpg",
+  "kind": "text",
+  "head": "Operators: cover in both directions.",
+  "list": [
+   "We take cover work from licensed operators",
+   "We need partners for V-Class and minibus overflow",
+   "Invoiced properly, licensed and DBS-checked drivers"
+  ],
+  "foot": "Operator Licence OP037 \u00b7 Sheffield City Council",
+  "emph": [
+   "cover",
+   "in",
+   "both",
+   "directions."
+  ]
+ },
+ {
+  "out": "p09/1.jpg",
+  "kind": "photo",
+  "size_kind": "gbp",
+  "src": "2026-11-18-courtyard/blur6.jpg",
+  "cy": 0.45
+ },
+ {
+  "out": "p10/1.jpg",
+  "kind": "text",
+  "head": "Which car for which trip?",
+  "body": [
+   "Swipe to choose the right car for your people and bags."
+  ],
+  "emph": [
+   "trip?"
+  ]
+ },
+ {
+  "out": "p10/2.jpg",
+  "kind": "split",
+  "src": "2026-11-10-photos/1000063938.jpg",
+  "cy": 0.55,
+  "head": "Executive saloon",
+  "sub": "4 passengers \u00b7 2 bags",
+  "blur": [
+   [
+    835,
+    690,
+    1020,
+    785
+   ]
+  ]
+ },
+ {
+  "out": "p10/3.jpg",
+  "kind": "text",
+  "head": "Estate",
+  "list": [
+   "4 passengers",
+   "4 bags"
+  ]
+ },
+ {
+  "out": "p10/4.jpg",
+  "kind": "split",
+  "src": "2026-11-12-fleet/1000206612.jpg",
+  "cy": 0.55,
+  "head": "Mercedes V-Class",
+  "sub": "7 passengers \u00b7 7 bags"
+ },
+ {
+  "out": "p10/5.jpg",
+  "kind": "text",
+  "head": "Minibus",
+  "list": [
+   "7 passengers",
+   "5 bags"
+  ]
+ },
+ {
+  "out": "p10/6.jpg",
+  "kind": "text",
+  "head": "Minibus XL",
+  "list": [
+   "8 passengers",
+   "8 bags"
+  ]
+ },
+ {
+  "out": "p10/7.jpg",
+  "kind": "text",
+  "head": "Not sure which car?",
+  "body": [
+   "Add your people and bags when you book online and we'll match the car."
+  ],
+  "list": [],
+  "emph": [
+   "which",
+   "car?"
+  ]
+ },
+ {
+  "out": "p12/1.jpg",
+  "kind": "text",
+  "head": "Which airport do you fly from?",
+  "list": [
+   "Manchester",
+   "Leeds Bradford",
+   "East Midlands",
+   "Heathrow \u00b7 Gatwick",
+   "Liverpool"
+  ],
+  "body": [
+   "Tell us in the comments."
+  ],
+  "emph": [
+   "airport"
+  ]
+ },
+ {
+  "out": "p13/1.jpg",
+  "kind": "photo",
+  "src": "2026-11-12-fleet/1000206611.jpg",
+  "head": "After dark, still running.",
+  "blur": [
+   [
+    920,
+    900,
+    1080,
+    1010
+   ]
+  ],
+  "emph": [
+   "running."
+  ]
+ },
+ {
+  "out": "p14/1.jpg",
+  "kind": "text",
+  "head": "Flight running late?",
+  "body": [
+   "Here's what happens. Swipe."
+  ],
+  "emph": [
+   "late?"
+  ]
+ },
+ {
+  "out": "p14/2.jpg",
+  "kind": "text",
+  "num": 1,
+  "head": "We track your flight.",
+  "emph": [
+   "track"
+  ]
+ },
+ {
+  "out": "p14/3.jpg",
+  "kind": "text",
+  "num": 2,
+  "head": "Your driver adjusts.",
+  "emph": [
+   "adjusts."
+  ]
+ },
+ {
+  "out": "p14/4.jpg",
+  "kind": "text",
+  "num": 3,
+  "head": "Met in arrivals.",
+  "body": [
+   "With meet & greet, your driver is waiting as you walk through."
+  ],
+  "emph": [
+   "arrivals."
+  ]
+ },
+ {
+  "out": "p14/5.jpg",
+  "kind": "text",
+  "head": "Book online.",
+  "body": [
+   "centralexecutivetransfers.co.uk"
+  ],
+  "list": [],
+  "emph": [
+   "online."
+  ]
+ },
+ {
+  "out": "p16/1.jpg",
+  "kind": "text",
+  "head": "Visitors to your site, looked after.",
+  "list": [
+   "Flight tracked, met in arrivals",
+   "Booker gets live tracking",
+   "Private line between driver and passenger",
+   "VAT invoice from a VAT-registered company"
+  ],
+  "emph": [
+   "looked",
+   "after."
+  ]
+ },
+ {
+  "out": "p17/1.jpg",
+  "kind": "photo",
+  "size_kind": "gbp",
+  "src": "2026-11-12-fleet/1000206609.jpg",
+  "cy": 0.5,
+  "blur": [
+   [
+    670,
+    725,
+    790,
+    790
+   ]
+  ]
+ },
+ {
+  "out": "p18/1.jpg",
+  "kind": "text",
+  "head": "Opening a chauffeur account? Ask these.",
+  "body": [
+   "Five questions. Swipe."
+  ],
+  "emph": [
+   "ask",
+   "these."
+  ]
+ },
+ {
+  "out": "p18/2.jpg",
+  "kind": "text",
+  "num": 1,
+  "head": "Is the operator licensed?",
+  "body": [
+   "We are: Operator Licence OP037, Sheffield City Council."
+  ],
+  "emph": [
+   "licensed?"
+  ]
+ },
+ {
+  "out": "p18/3.jpg",
+  "kind": "text",
+  "num": 2,
+  "head": "Are the drivers DBS checked?",
+  "body": [
+   "Ours are council-licensed and enhanced-DBS checked."
+  ],
+  "emph": [
+   "dbs"
+  ]
+ },
+ {
+  "out": "p18/4.jpg",
+  "kind": "text",
+  "num": 3,
+  "head": "Can you issue VAT invoices?",
+  "body": [
+   "Yes. We're VAT registered and invoice monthly."
+  ],
+  "list": [],
+  "emph": [
+   "vat"
+  ]
+ },
+ {
+  "out": "p18/5.jpg",
+  "kind": "text",
+  "num": 4,
+  "head": "Can you book any time?",
+  "body": [
+   "Yes. Book online 24/7, and every flight is tracked."
+  ],
+  "list": [],
+  "emph": [
+   "any",
+   "time?"
+  ]
+ },
+ {
+  "out": "p18/6.jpg",
+  "kind": "text",
+  "num": 5,
+  "head": "Can you show insurance?",
+  "body": [
+   "Any good operator will, without fuss."
+  ],
+  "emph": [
+   "insurance?"
+  ]
+ },
+ {
+  "out": "p18/7.jpg",
+  "kind": "text",
+  "head": "Open a business account.",
+  "body": [
+   "centralexecutivetransfers.co.uk"
+  ],
+  "list": [],
+  "emph": [
+   "business"
+  ]
+ },
+ {
+  "out": "p19/1.jpg",
+  "kind": "photo",
+  "src": "2026-11-10-photos/1000112650.jpg",
+  "cx": 0.5,
+  "head": "Christmas parties: book early.",
+  "list": [
+   "Everyone there and home together",
+   "V-Class for up to 7, minibuses for more"
+  ],
+  "blur": [
+   [
+    0,
+    890,
+    140,
+    960
+   ],
+   [
+    540,
+    890,
+    700,
+    960
+   ],
+   [
+    1000,
+    890,
+    1080,
+    960
+   ]
+  ],
+  "emph": [
+   "early."
+  ]
+ },
+ {
+  "out": "p20/1.jpg",
+  "kind": "text",
+  "head": "One booking. One invoice.",
+  "list": [
+   "V-Class for 7, minibuses for larger groups",
+   "One VAT invoice for the whole group",
+   "Working through Christmas and New Year"
+  ],
+  "emph": [
+   "one",
+   "invoice."
+  ]
+ },
+ {
+  "out": "p21/1.jpg",
+  "kind": "text",
+  "size_kind": "story",
+  "top": true,
+  "head": "Airport day? Do these 3 things.",
+  "emph": [
+   "3",
+   "things."
+  ]
+ },
+ {
+  "out": "p21/2.jpg",
+  "kind": "text",
+  "size_kind": "story",
+  "num": 1,
+  "head": "Pick the car for your bags.",
+  "emph": [
+   "bags."
+  ]
+ },
+ {
+  "out": "p21/3.jpg",
+  "kind": "text",
+  "size_kind": "story",
+  "num": 2,
+  "head": "Book your return now.",
+  "emph": [
+   "return"
+  ]
+ },
+ {
+  "out": "p21/4.jpg",
+  "kind": "text",
+  "size_kind": "story",
+  "num": 3,
+  "head": "Watch for your driver details.",
+  "body": [
+   "They arrive before pickup, with live tracking."
+  ],
+  "list": [],
+  "emph": [
+   "driver",
+   "details."
+  ]
+ },
+ {
+  "out": "p22/1.jpg",
+  "kind": "text",
+  "size_kind": "gbp",
+  "head": "Pay the way that suits you.",
+  "list": [
+   "Card or secure payment link",
+   "Cash",
+   "VAT invoice for businesses"
+  ],
+  "emph": [
+   "suits",
+   "you."
+  ]
+ },
+ {
+  "out": "p23/1.jpg",
+  "kind": "text",
+  "head": "Your first booking, step by step.",
+  "emph": [
+   "step",
+   "by",
+   "step."
+  ]
+ },
+ {
+  "out": "p23/2.jpg",
+  "kind": "text",
+  "num": 1,
+  "head": "Get your price online.",
+  "body": [
+   "Fixed price, quoted up front."
+  ],
+  "emph": [
+   "price"
+  ]
+ },
+ {
+  "out": "p23/3.jpg",
+  "kind": "text",
+  "num": 2,
+  "head": "Confirm and pay your way.",
+  "body": [
+   "Card, payment link or cash."
+  ],
+  "emph": [
+   "your",
+   "way."
+  ]
+ },
+ {
+  "out": "p23/4.jpg",
+  "kind": "text",
+  "num": 3,
+  "head": "Driver details before pickup.",
+  "emph": [
+   "driver"
+  ]
+ },
+ {
+  "out": "p23/5.jpg",
+  "kind": "text",
+  "num": 4,
+  "head": "Track your driver live.",
+  "emph": [
+   "live."
+  ]
+ },
+ {
+  "out": "p23/6.jpg",
+  "kind": "text",
+  "head": "Book online.",
+  "body": [
+   "centralexecutivetransfers.co.uk"
+  ],
+  "list": [],
+  "emph": [
+   "online."
+  ]
+ },
+ {
+  "out": "p25/1.jpg",
+  "kind": "text",
+  "head": "Where is your work party this year?",
+  "body": [
+   "Tell us in the comments. We'll get everyone there and home."
+  ],
+  "emph": [
+   "work",
+   "party"
+  ]
+ },
+ {
+  "out": "p26/1.jpg",
+  "kind": "photo",
+  "src": "2026-11-18-courtyard/blur4.jpg",
+  "cx": 0.7,
+  "head": "We work right through the holidays.",
+  "list": [
+   "Airport runs, party nights, family trips"
+  ],
+  "emph": [
+   "holidays."
+  ]
+ },
+ {
+  "out": "p05r/1.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-12-fleet/1000212915.jpg",
+  "head": "5 things before every airport pickup",
+  "emph": [
+   "5"
+  ]
+ },
+ {
+  "out": "p05r/2.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-12-fleet/1000212913.jpg",
+  "head": "1. We track your flight",
+  "blur": [
+   [
+    0,
+    1200,
+    90,
+    1320
+   ]
+  ],
+  "emph": [
+   "1."
+  ]
+ },
+ {
+  "out": "p05r/3.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-10-photos/1000063895.jpg",
+  "head": "2. Clean inside and out",
+  "emph": [
+   "2."
+  ]
+ },
+ {
+  "out": "p05r/4.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-10-photos/1000063892.jpg",
+  "head": "3. Fresh water on board",
+  "blur": [
+   [
+    0,
+    760,
+    120,
+    850
+   ]
+  ],
+  "emph": [
+   "3."
+  ]
+ },
+ {
+  "out": "p05r/5.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-10-photos/1000063944.jpg",
+  "head": "4. Driver details before pickup",
+  "blur": [
+   [
+    180,
+    1430,
+    540,
+    1580
+   ]
+  ],
+  "emph": [
+   "4."
+  ]
+ },
+ {
+  "out": "p05r/6.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-10-photos/1000063943.jpg",
+  "head": "5. Met in arrivals with meet & greet",
+  "emph": [
+   "5."
+  ]
+ }
+]

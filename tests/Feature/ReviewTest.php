@@ -73,6 +73,40 @@ class ReviewTest extends TestCase
             ->assertOk()->assertSee('Old Client Ltd');
     }
 
+    public function test_made_this_period_counts_bookings_by_when_they_were_created(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-07-15 12:00:00'));
+        $admin = User::factory()->admin()->create();
+        $exec = VehicleType::where('slug', 'executive')->first();
+        $cust = Customer::create(['name' => 'Made Cust', 'phone' => '07700900097']);
+
+        $make = function ($createdAt, $pickupAt, $price) use ($cust, $exec) {
+            $b = Booking::create([
+                'reference' => Booking::generateReference(), 'customer_id' => $cust->id,
+                'vehicle_type_id' => $exec->id, 'pickup_at' => $pickupAt,
+                'pickup_address' => 'A', 'destination_address' => 'B', 'passengers' => 1,
+                'status' => 'pending', 'payment_method' => 'card', 'quoted_price' => $price,
+            ]);
+            $b->forceFill(['created_at' => $createdAt])->save();
+        };
+
+        // Booked THIS month, trip runs next month → counts as "made this period".
+        $make(now()->subDays(3), now()->addDays(20), 200);
+        // Booked LAST month, trip runs this month → NOT made this period.
+        $make(now()->subMonth(), now()->addDays(2), 300);
+
+        $res = $this->actingAs($admin)
+            ->get(route('review.index', [
+                'start' => now()->startOfMonth()->toDateString(),
+                'end' => now()->endOfMonth()->toDateString(),
+            ]))
+            ->assertOk();
+
+        // Only the booking CREATED this month is counted, valued at its fare.
+        $this->assertEquals(1, $res->viewData('created')['jobs']);
+        $this->assertEquals(200.0, $res->viewData('created')['revenue']);
+    }
+
     public function test_review_is_admin_only(): void
     {
         $driver = User::factory()->create(['role' => 'driver']);
@@ -127,5 +161,50 @@ class ReviewTest extends TestCase
         $this->assertEquals(100.0, $res->viewData('comparison')['current']['revenue']);
         $this->assertEquals(250.0, $res->viewData('reserved')['revenue']);
         $this->assertEquals(2, $res->viewData('reserved')['jobs']);
+    }
+
+    public function test_review_shows_both_headline_figures_with_a_reconciliation_note(): void
+    {
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)->get(route('review.index', ['preset' => 'this_year']))
+            ->assertOk()
+            ->assertSee('Came in this period')                 // new bookings placed
+            ->assertSee('Total trips for this period')         // everything on the books
+            ->assertSee('rarely match');                       // the reconciliation note
+    }
+
+    public function test_admin_can_manually_request_a_review_overriding_the_once_rule(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $vt = VehicleType::where('slug', 'executive')->first();
+        $cust = Customer::create(['name' => 'Repeat Rita', 'phone' => '07700900555']);
+
+        // An earlier booking already got its review request → the once-per-customer
+        // rule would normally skip a new one.
+        $old = Booking::create([
+            'reference' => Booking::generateReference(), 'customer_id' => $cust->id,
+            'vehicle_type_id' => $vt->id, 'pickup_at' => now()->subMonth(),
+            'pickup_address' => 'A', 'destination_address' => 'B', 'passengers' => 1,
+            'status' => 'complete', 'payment_method' => 'card',
+        ]);
+        \App\Models\Message::create([
+            'booking_id' => $old->id, 'customer_id' => $cust->id, 'channel' => 'whatsapp',
+            'direction' => 'outbound', 'type' => 'review_request', 'to_address' => '07700900555',
+            'body' => 'review', 'status' => 'sent',
+        ]);
+
+        $today = Booking::create([
+            'reference' => Booking::generateReference(), 'customer_id' => $cust->id,
+            'vehicle_type_id' => $vt->id, 'pickup_at' => now()->subHour(),
+            'pickup_address' => 'A', 'destination_address' => 'B', 'passengers' => 1,
+            'status' => 'complete', 'payment_method' => 'card',
+        ]);
+
+        $this->actingAs($admin)->post(route('bookings.request-review', $today))->assertRedirect();
+
+        $this->assertDatabaseHas('messages', [
+            'booking_id' => $today->id, 'type' => 'review_request', 'status' => 'queued',
+        ]);
     }
 }

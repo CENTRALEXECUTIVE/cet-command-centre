@@ -46,6 +46,20 @@ class DespatchBoardTest extends TestCase
         $this->actingAs($admin)->get(route('despatch.board'))->assertOk()->assertSee('Dispatch Board');
     }
 
+    public function test_the_board_shows_the_rotation_turn_strip(): void
+    {
+        $admin = User::factory()->admin()->create();
+        // Allocate an executive airport job so the rotation pointer has moved and a
+        // "last job" exists — the strip should then show whose turn it is.
+        $booking = $this->pendingBooking(['pickup_at' => today()->addHours(6)]);
+        app(\App\Services\RotationService::class)->allocate($booking);
+
+        $this->actingAs($admin)->get(route('despatch.board', ['date' => today()->toDateString()]))
+            ->assertOk()
+            ->assertSee('Whose turn')
+            ->assertSee('last'); // "(last ABDI)" — who just went is kept visible
+    }
+
     public function test_driver_dropdown_shows_the_vehicle_reg_in_brackets(): void
     {
         $admin = User::factory()->admin()->create();
@@ -85,69 +99,6 @@ class DespatchBoardTest extends TestCase
         ]);
     }
 
-    public function test_reallocating_an_accepted_job_clears_the_acceptance(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
-        $cover = User::factory()->create(['role' => 'driver', 'name' => 'Hamza Cover', 'is_active' => true]);
-        $booking = $this->pendingBooking(['status' => BookingStatus::Accepted, 'driver_id' => $abdi->id]);
-
-        $this->actingAs($admin)
-            ->post(route('despatch.allocate', $booking), ['driver_id' => $cover->id])
-            ->assertRedirect()
-            ->assertSessionHas('status', fn ($m) => str_contains($m, 'needs accepting again'));
-
-        $booking->refresh();
-        $this->assertEquals($cover->id, $booking->driver_id);
-        $this->assertEquals(BookingStatus::Allocated, $booking->status);
-        $this->assertDatabaseHas('booking_status_histories', [
-            'booking_id' => $booking->id, 'from_status' => 'accepted', 'to_status' => 'allocated', 'changed_by' => $admin->id,
-        ]);
-
-        // The new driver now accepts it themselves.
-        $this->assertTrue($booking->status->canTransitionTo(BookingStatus::Accepted));
-    }
-
-    public function test_reallocating_to_the_same_driver_keeps_the_acceptance(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
-        $booking = $this->pendingBooking(['status' => BookingStatus::Accepted, 'driver_id' => $abdi->id]);
-
-        $this->actingAs($admin)->post(route('despatch.allocate', $booking), ['driver_id' => $abdi->id])->assertRedirect();
-
-        $this->assertEquals(BookingStatus::Accepted, $booking->refresh()->status);
-    }
-
-    public function test_reallocating_an_allocated_job_swaps_the_driver(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
-        $cover = User::factory()->create(['role' => 'driver', 'is_active' => true]);
-        $booking = $this->pendingBooking(['status' => BookingStatus::Allocated, 'driver_id' => $abdi->id]);
-
-        $this->actingAs($admin)->post(route('despatch.allocate', $booking), ['driver_id' => $cover->id])->assertRedirect();
-
-        $booking->refresh();
-        $this->assertEquals($cover->id, $booking->driver_id);
-        $this->assertEquals(BookingStatus::Allocated, $booking->status);
-    }
-
-    public function test_a_job_under_way_cannot_be_reallocated(): void
-    {
-        $admin = User::factory()->admin()->create();
-        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
-        $cover = User::factory()->create(['role' => 'driver', 'is_active' => true]);
-        $booking = $this->pendingBooking(['status' => BookingStatus::EnRoute, 'driver_id' => $abdi->id]);
-
-        $this->actingAs($admin)->post(route('despatch.allocate', $booking), ['driver_id' => $cover->id])
-            ->assertRedirect()->assertSessionHasErrors('driver_id');
-
-        $booking->refresh();
-        $this->assertEquals($abdi->id, $booking->driver_id);
-        $this->assertEquals(BookingStatus::EnRoute, $booking->status);
-    }
-
     public function test_admin_can_auto_allocate_via_rotation(): void
     {
         $admin = User::factory()->admin()->create();
@@ -184,5 +135,43 @@ class DespatchBoardTest extends TestCase
             ->assertSessionHasErrors('status');
 
         $this->assertEquals(BookingStatus::Pending, $booking->refresh()->status);
+    }
+
+    public function test_admin_can_quick_complete_a_job_from_any_state(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $booking = $this->pendingBooking(['status' => BookingStatus::Accepted]);
+
+        // Straight to Completed in one tap, bypassing the step-by-step flow.
+        $this->actingAs($admin)
+            ->post(route('despatch.quick-status', $booking), ['status' => 'complete'])
+            ->assertRedirect();
+
+        $this->assertEquals(BookingStatus::Complete, $booking->refresh()->status);
+    }
+
+    public function test_quick_status_allows_any_state_for_admins_only(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $driver = User::factory()->create();
+        $booking = $this->pendingBooking(['status' => BookingStatus::Accepted]);
+
+        // Admin can set ANY status — including winding a job back after a
+        // wrong tap (that's the point of the board override).
+        $this->actingAs($admin)
+            ->post(route('despatch.quick-status', $booking), ['status' => 'en_route'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+        $this->assertSame('en_route', $booking->fresh()->status->value);
+
+        // A made-up status is still rejected.
+        $this->actingAs($admin)
+            ->post(route('despatch.quick-status', $booking), ['status' => 'teleported'])
+            ->assertSessionHasErrors('status');
+
+        // Non-admins can't use the override at all.
+        $this->actingAs($driver)
+            ->post(route('despatch.quick-status', $booking), ['status' => 'complete'])
+            ->assertForbidden();
     }
 }

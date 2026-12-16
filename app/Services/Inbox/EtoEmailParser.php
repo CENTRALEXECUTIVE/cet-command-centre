@@ -97,21 +97,29 @@ class EtoEmailParser
         $notes = $this->getFlat($fields, 'comments') ?? $this->getFlat($fields, 'notes');
         $payment = $this->payment($fields);
 
-        // Child/booster/infant seat anywhere in the email → 🚼.
-        $childSeats = $this->seatCount($body, 'child|baby|infant|car');
+        // Child / infant / booster seats counted SEPARATELY so a job with, e.g.,
+        // 1 child + 1 infant reads as both (2 seats total), and the driver knows an
+        // infant carrier is needed — not just a generic child seat.
+        $childSeats = $this->seatCount($body, 'child|car');
+        $infantSeats = $this->seatCount($body, 'infant|baby');
         $boosterSeats = $this->seatCount($body, 'booster');
-        $childSeat = $childSeats > 0 || $boosterSeats > 0;
+        $childSeat = $childSeats > 0 || $infantSeats > 0 || $boosterSeats > 0;
 
         return [
             'is_booking' => true,
             'cancelled' => false,
             'reference' => $reference,
             'child_seats' => $childSeats,
+            'infant_seats' => $infantSeats,
             'booster_seats' => $boosterSeats,
             'customer_name' => $name ?? 'ETO customer',
             'customer_phone' => $phone,
             'customer_email' => $email,
+            // The BOOKER (ETO "Customer" section) — who placed the booking and pays,
+            // kept alongside the lead passenger so the invoice can bill the booker.
             'booker_name' => $this->get($fields, 'customer', 'name'),
+            'booker_phone' => $this->get($fields, 'customer', 'phone number'),
+            'booker_email' => $this->get($fields, 'customer', 'email'),
             'pickup_address' => $pickup,
             'destination_address' => $dropoff,
             'pickup_at' => $pickupAt,
@@ -155,7 +163,50 @@ class EtoEmailParser
             return null;
         }
 
-        return trim(preg_replace('/\s*,?\s*UK\s*$/i', '', trim($address))) ?: $address;
+        // Tidy whitespace and drop a trailing ", UK".
+        $address = trim((string) preg_replace('/\s+/', ' ', $address));
+        $address = trim((string) preg_replace('/\s*,?\s*UK\s*$/i', '', $address));
+        if ($address === '') {
+            return null;
+        }
+
+        // ETO often concatenates a geocoded address with the raw one, repeating
+        // the area/postcode, e.g.
+        //   "Dinnington, Sheffield S25 2AW, UK, 1, Meadow Court, Dinnington S25 2AW"
+        // Drop a comma-segment ONLY when it adds nothing — an exact duplicate, or
+        // one whose words already appear as a whole phrase inside a FULLER segment.
+        // It never reorders and never drops unique detail: the match is on word
+        // boundaries, so a house number like "1" survives even though "1" sits
+        // inside "S11 7TX". Conservative on purpose — if in doubt, it keeps it.
+        $parts = array_values(array_filter(
+            array_map('trim', explode(',', $address)),
+            fn ($p) => $p !== ''
+        ));
+
+        $kept = [];
+        foreach ($parts as $i => $part) {
+            $containedInFuller = false;
+            foreach ($parts as $j => $other) {
+                if ($i === $j || mb_strlen($other) <= mb_strlen($part)) {
+                    continue; // only a strictly longer segment can absorb this one
+                }
+                if (preg_match('/(?<!\w)'.preg_quote($part, '/').'(?!\w)/iu', $other)) {
+                    $containedInFuller = true;
+                    break;
+                }
+            }
+            if ($containedInFuller) {
+                continue;
+            }
+            foreach ($kept as $k) {
+                if (mb_strtolower($k) === mb_strtolower($part)) {
+                    continue 2; // exact duplicate already kept
+                }
+            }
+            $kept[] = $part;
+        }
+
+        return implode(', ', $kept) ?: $address;
     }
 
     private function payment(array $fields): array
@@ -202,6 +253,12 @@ class EtoEmailParser
         $methodPart = $method ? " ({$method})" : '';
         if ($status === 'paid') {
             $text = trim("Paid {$amount}{$methodPart}");
+        } elseif (in_array($status, ['deposit', 'partial'], true)) {
+            // Keep the FULL breakdown verbatim — "Deposit £25 (Square) - Paid,
+            // Remaining balance £140 (Cash) - Pending" — so the cash balance owed
+            // survives (parseCashBalance reads it) and we NEVER show a part-paid
+            // deposit as the whole fare "Paid". Money rule: collect the balance.
+            $text = trim((string) preg_replace('/\s+/', ' ', $payments)) ?: trim(ucfirst($status)." {$amount}{$methodPart}");
         } elseif ($amount !== '') {
             $text = trim(ucfirst($status)." {$amount}{$methodPart}");
         } else {
@@ -241,13 +298,42 @@ class EtoEmailParser
     }
 
     /** Count of a seat type in the email, e.g. "2 child seats" → 2, else 1 if mentioned. */
+    /**
+     * Count the seats for the given pipe-delimited keywords. Scanned LINE BY LINE
+     * so a number on another line ("Passengers: 3") can never leak in, and every
+     * matching line is SUMMED ("Child seats: 1" + "Infant seats: 1" = 2). Handles
+     * both "N type seat" and "type seat(s): N" (and "x N"); a bare mention = 1.
+     *
+     * (The old whole-body regex matched "3\nChild seat" across the newline and
+     * stamped the PASSENGER count onto the child seats — a driver would then be
+     * told the wrong number of child seats. Never again.)
+     */
     private function seatCount(string $body, string $types): int
     {
-        if (preg_match('/(\d+)\s*(?:x\s*)?(?:'.$types.')\s*seat/i', $body, $m)) {
-            return (int) $m[1];
+        // The type synonyms passed together (e.g. "child|car") describe the SAME
+        // seat — a "child seat" and a "car seat" line are two names for one thing.
+        // So we take the LARGEST count any single line reports, never the SUM of
+        // them; summing is exactly what turned one child seat into "2 child seats"
+        // when a form listed both "Child seat: 1" and "Car seat: 1".
+        $max = 0;
+        $found = false;
+        foreach (preg_split('/\r?\n/', (string) $body) as $line) {
+            // The line must name one of the types (as a whole word) AND a seat.
+            if (! preg_match('/\b(?:'.$types.')\b/i', $line) || ! preg_match('/seats?\b/i', $line)) {
+                continue;
+            }
+            $found = true;
+            if (preg_match('/:\s*(\d+)/', $line, $m)                              // "Child seats: 2"
+                || preg_match('/(\d+)\s*(?:x\s*)?(?:'.$types.')\b/i', $line, $m)  // "2 child seats"
+                || preg_match('/seats?\s*[:x]?\s*(\d+)/i', $line, $m)) {          // "seat x 2"
+                $lineCount = max(0, (int) $m[1]);
+            } else {
+                $lineCount = 1; // named with no number → assume one
+            }
+            $max = max($max, $lineCount);
         }
 
-        return preg_match('/\b(?:'.$types.')\s*seat/i', $body) ? 1 : 0;
+        return $found ? $max : 0;
     }
 
     private function isYes(?string $value): bool
@@ -293,6 +379,8 @@ class EtoEmailParser
         $sections = [];
         $flat = [];
         $current = 'general';
+        $lastLabel = null;        // the field a no-colon continuation line belongs to
+        $lastSection = $current;
 
         foreach (preg_split('/\r\n|\r|\n/', $body) as $line) {
             $line = trim($line);
@@ -303,6 +391,7 @@ class EtoEmailParser
             $heading = strtolower($line);
             if (in_array($heading, self::SECTIONS, true)) {
                 $current = $heading;
+                $lastLabel = null; // a new section ends any multi-line value
 
                 continue;
             }
@@ -310,11 +399,24 @@ class EtoEmailParser
             if (preg_match('/^([^:]+):\s*(.*)$/', $line, $m)) {
                 $label = strtolower(trim($m[1]));
                 $value = trim($m[2]);
+                $lastLabel = $label;      // remember it for continuation lines
+                $lastSection = $current;
                 if ($value === '') {
                     continue;
                 }
                 $sections[$current][$label] ??= $value;
                 $flat[$label] ??= $value;
+
+                continue;
+            }
+
+            // A line with NO "label:" is a continuation of the field above it —
+            // ETO puts the second payment part ("Remaining balance £140 (Cash) -
+            // Pending") and the second address line on their own lines. Dropping
+            // them hid the cash balance and made a deposit look fully paid.
+            if ($lastLabel !== null) {
+                $sections[$lastSection][$lastLabel] = trim(($sections[$lastSection][$lastLabel] ?? '').' '.$line);
+                $flat[$lastLabel] = trim(($flat[$lastLabel] ?? '').' '.$line);
             }
         }
 

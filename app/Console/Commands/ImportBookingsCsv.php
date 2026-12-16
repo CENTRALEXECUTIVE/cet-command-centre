@@ -88,7 +88,9 @@ class ImportBookingsCsv extends Command
 
             $childSeat = ((int) $get('Child Seats') > 0) || ((int) $get('Booster Seats') > 0) || str_contains($notes, '🚼');
             [$payMethod, $payStatus] = $this->payment($get('Payment Status'), $get('Payment Method'));
-            $meetGreet = preg_match('/\b(yes|required|true)\b/i', $get('Meet & Greet')) === 1;
+            // Meet & greet only on a leg that collects from an airport (an arrival).
+            $meetGreet = preg_match('/\b(yes|required|true)\b/i', $get('Meet & Greet')) === 1
+                && \App\Support\AirportMatcher::isAirport($pickup);
 
             $where = $this->airportCode($pickup.' '.$dropoff) ?: 'FREE ROAM';
             $meta = [
@@ -101,8 +103,9 @@ class ImportBookingsCsv extends Command
                 'payment_text' => $this->paymentText($get('Total'), $get('Payment Status'), $get('Payment Method')),
                 'money_emoji' => $this->moneyEmoji($notes, $payStatus, $payMethod, str_ends_with($ref, 'b')),
                 'child_seat' => $childSeat,
-                'child_seats' => (int) $get('Child Seats'),
-                'booster_seats' => (int) $get('Booster Seats'),
+                // GUARD: never more seats than passengers (impossible data).
+                'child_seats' => min((int) $get('Child Seats'), max(1, (int) ($get('Passengers') ?: 1))),
+                'booster_seats' => min((int) $get('Booster Seats'), max(1, (int) ($get('Passengers') ?: 1))),
                 'meet_and_greet' => $meetGreet,
                 'contact_no' => $phone,
                 'booker_name' => $booker,
@@ -127,7 +130,9 @@ class ImportBookingsCsv extends Command
 
             $existing = Booking::where('source_system', 'eto')->where('external_reference', $ref)->first();
             if ($existing) {
-                $existing->forceFill($fields)->save();
+                // THE OFFICE IS THE BOSS: a bulk re-import never reverts a field
+                // the office has edited in the app.
+                $existing->forceFill($existing->applyOfficeEdits($fields))->save();
                 $booking = $existing;
                 $stats['updated']++;
             } else {
@@ -290,8 +295,8 @@ class ImportBookingsCsv extends Command
 
     private function journeyLabel(string $pickup, string $dropoff, ?int $airportId, bool $meetGreet): string
     {
-        $pickupAirport = $airportId && stripos($pickup, 'airport') !== false;
-        $dropoffAirport = stripos($dropoff, 'airport') !== false;
+        $pickupAirport = $airportId && \App\Support\AirportMatcher::isAirport($pickup);
+        $dropoffAirport = \App\Support\AirportMatcher::isAirport($dropoff);
         if ($pickupAirport) {
             return $meetGreet ? 'Arrival (Meet & Greet)' : 'Arrival';
         }

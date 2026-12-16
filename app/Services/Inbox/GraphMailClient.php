@@ -46,7 +46,7 @@ class GraphMailClient
                     '$filter' => "receivedDateTime ge {$since}",
                     '$orderby' => 'receivedDateTime desc',
                     '$top' => $limit,
-                    '$select' => 'id,subject,body,from',
+                    '$select' => 'id,subject,body,from,receivedDateTime',
                 ]
             );
 
@@ -64,6 +64,7 @@ class GraphMailClient
                 'body' => $this->bodyToText($m['body'] ?? []),
                 'from' => $m['from']['emailAddress']['address'] ?? null,
                 'from_name' => $m['from']['emailAddress']['name'] ?? null,
+                'received' => $m['receivedDateTime'] ?? null,
             ])->all();
         } catch (\Throwable $e) {
             Log::warning('Graph fetchRecent failed', ['error' => $e->getMessage()]);
@@ -104,6 +105,112 @@ class GraphMailClient
             return false;
         }
     }
+
+    /**
+     * Send a brand-new email via Graph (needs Mail.Send). It goes out FROM the
+     * configured M365 mailbox — your own account, as your own domain, with proper
+     * SPF/DKIM and NO third-party branding. Returns false when unconfigured or the
+     * send fails, so the mail transport can surface it like any other failure.
+     *
+     * @param  array<int,string>  $to
+     * @param  array<int,string>  $cc
+     * @param  array<int,array{name:string,contentType:string,contentBytes:string}>  $attachments
+     */
+    public function sendMail(array $to, string $subject, string $html, array $cc = [], ?string $replyTo = null, array $attachments = [], ?string $fromMailbox = null): bool
+    {
+        if (! $this->configured()) {
+            return false;
+        }
+        try {
+            $token = $this->accessToken();
+            if (! $token) {
+                return false;
+            }
+            // The API PATH mailbox MUST be a real licensed mailbox — the account
+            // the app can actually open (the one that reads the ETO inbox). An alias
+            // like bookings@, or an address on another domain, can't be a /users/
+            // path, and THAT is what makes sendMail "refuse". So always send THROUGH
+            // the real mailbox...
+            $realMailbox = (string) config('services.microsoft_graph.mailbox');
+            // ...but keep the requested address as the visible FROM when it's in the
+            // same tenant domain (e.g. bookings@ as an alias of admin@). A different
+            // domain (e.g. the PVT Google address) can't be sent as here, so the
+            // visible From falls back to the real mailbox rather than failing.
+            // Visible From: prefer the requested address when it's on the same tenant
+            // domain (e.g. bookings@ as an alias of admin@); otherwise send as the
+            // real mailbox.
+            $domainOf = fn ($addr) => str_contains((string) $addr, '@') ? strtolower(substr(strrchr((string) $addr, '@'), 1)) : '';
+            $sameTenant = filled($fromMailbox) && $domainOf($fromMailbox) === $domainOf($realMailbox);
+            $sender = $sameTenant ? $fromMailbox : $realMailbox;
+            $mailbox = rawurlencode($realMailbox);
+
+            $recipients = fn (array $addrs) => array_values(array_filter(array_map(
+                fn ($a) => filled($a) ? ['emailAddress' => ['address' => $a]] : null,
+                $addrs
+            )));
+
+            $message = [
+                'subject' => $subject,
+                'body' => ['contentType' => 'HTML', 'content' => $html],
+                'toRecipients' => $recipients($to),
+            ];
+            if ($cc !== []) {
+                $message['ccRecipients'] = $recipients($cc);
+            }
+            if (filled($replyTo)) {
+                $message['replyTo'] = $recipients([$replyTo]);
+            }
+            foreach ($attachments as $a) {
+                $message['attachments'][] = [
+                    '@odata.type' => '#microsoft.graph.fileAttachment',
+                    'name' => $a['name'],
+                    'contentType' => $a['contentType'],
+                    'contentBytes' => $a['contentBytes'],
+                ];
+            }
+
+            // One POST attempt with a given visible From.
+            $attempt = function (string $senderAddr) use ($token, $mailbox, $message) {
+                $message['from'] = ['emailAddress' => ['address' => $senderAddr]];
+
+                return Http::withToken($token)->post(
+                    "https://graph.microsoft.com/v1.0/users/{$mailbox}/sendMail",
+                    ['message' => $message, 'saveToSentItems' => true]
+                );
+            };
+
+            $response = $attempt($sender);
+
+            // If Microsoft won't let us send AS the configured From (it's a separate
+            // identity without Send-As rights), fall back to sending as the real
+            // mailbox so the email STILL goes out rather than failing the booking.
+            $code = (string) data_get($response->json(), 'error.code');
+            if (! $response->successful()
+                && strcasecmp($sender, $realMailbox) !== 0
+                && stripos($code, 'SendAsDenied') !== false) {
+                $response = $attempt($realMailbox);
+                $sender = $realMailbox;
+            }
+
+            if (! $response->successful()) {
+                // Pull Microsoft's own error text so the test shows WHY, not a guess.
+                $gErr = (string) (data_get($response->json(), 'error.code').': '.data_get($response->json(), 'error.message'));
+                $this->lastError = 'HTTP '.$response->status().' as '.$sender.' via '.$realMailbox
+                    .($gErr !== ': ' ? ' — '.$gErr : ' — '.substr($response->body(), 0, 200));
+                Log::warning('Graph sendMail HTTP error', ['status' => $response->status(), 'body' => substr($response->body(), 0, 400)]);
+            }
+
+            return $response->successful();
+        } catch (\Throwable $e) {
+            $this->lastError = $e->getMessage();
+            Log::warning('Graph sendMail failed', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** The last Microsoft error from a failed send, for surfacing on the test. */
+    public ?string $lastError = null;
 
     /**
      * @return array<int, array{id:string, subject:string, body:string, from:?string}>

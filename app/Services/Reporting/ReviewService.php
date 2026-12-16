@@ -25,11 +25,19 @@ class ReviewService
     /**
      * @return array<string, mixed>
      */
-    public function build(CarbonInterface $start, CarbonInterface $end): array
+    public function build(CarbonInterface $start, CarbonInterface $end, string $sort = 'revenue', string $dir = 'desc'): array
     {
         $comparison = $this->reports->comparison($start, $end);
         $byVehicle = $this->reports->byVehicleType($start, $end);
-        $topCustomers = $this->reports->topCustomers($start, $end);
+        // Corporate customers rolled up under their business (JELD-WEN, LB Foster…).
+        // The full list feeds both the leaderboard and the repeat-customer count.
+        // Ordered by the column the operator tapped (jobs / revenue, high↔low).
+        $sort = in_array($sort, ['jobs', 'revenue'], true) ? $sort : 'revenue';
+        $dir = $dir === 'asc' ? 'asc' : 'desc';
+        $entities = $this->reports->entities($start, $end);
+        $entities = ($dir === 'asc' ? $entities->sortBy($sort) : $entities->sortByDesc($sort))->values();
+        $topCustomers = $entities->take(12);
+        $repeatCustomers = $entities->where('repeat', true)->values();
         $topRoutes = $this->reports->topRoutes($start, $end, 5);
         $byDriver = $this->reports->earningsByDriver($start, $end);
         $monthly = $this->reports->monthlyRevenue($start, $end);
@@ -39,6 +47,10 @@ class ReviewService
         $adsAnalysis = $this->ads->analysis($start, $end);
         $dataHealth = $this->reports->dataHealth($start, $end);
         $reserved = $this->reports->reservedSummary($start, $end);
+        // Bookings MADE in the period — keyed on when they were booked (ETO's
+        // "Created" date → created_at), not when the trip runs. "How many came in
+        // this month" regardless of pickup date.
+        $created = $this->reports->createdSummary($start, $end);
 
         // Pipeline counts (not just completed) for the period.
         $pipeline = Booking::whereBetween('pickup_at', [$start, $end])
@@ -52,6 +64,7 @@ class ReviewService
             'comparison' => $comparison,
             'byVehicle' => $byVehicle,
             'topCustomers' => $topCustomers,
+            'repeatCustomers' => $repeatCustomers,
             'topRoutes' => $topRoutes,
             'byDriver' => $byDriver,
             'monthly' => $monthly,
@@ -61,7 +74,10 @@ class ReviewService
             'pipeline' => $pipeline,
             'dataHealth' => $dataHealth,
             'reserved' => $reserved,
+            'created' => $created,
             'adsAnalysis' => $adsAnalysis,
+            'custSort' => $sort,
+            'custDir' => $dir,
         ];
 
         $data['insights'] = $this->insights($data);
@@ -112,7 +128,7 @@ class ReviewService
     {
         $c = $data['comparison'];
         $vehicles = $data['byVehicle']->map(fn ($v) => ($v->vehicleType->name ?? 'Other').": {$v->jobs} jobs, £".round($v->revenue))->implode('; ');
-        $customers = $data['topCustomers']->take(5)->map(fn ($x) => ($x->customer->name ?? 'Unknown').' (£'.round($x->revenue).')')->implode(', ');
+        $customers = $data['topCustomers']->take(5)->map(fn ($x) => ($x['name'] ?? 'Unknown').' (£'.round($x['revenue'] ?? 0).')')->implode(', ');
         $ads = $data['ads'];
 
         return "Period {$data['start']->toFormattedDateString()} – {$data['end']->toFormattedDateString()}.\n"

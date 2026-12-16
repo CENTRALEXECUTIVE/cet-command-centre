@@ -56,10 +56,23 @@ class PaymentController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        $booking->update(['payment_status' => 'paid']);
+        // Record the amount being settled (the fare now) so the paid total is pinned —
+        // otherwise a hand-marked booking has no recorded amount and a LATER price
+        // change would read the new price as fully paid. markFarePaid stamps
+        // meta['square_payment']['amount']; transactionsPaidTotal honours that figure.
+        if (! $booking->fareIsPaid()) {
+            $booking->markFarePaid('MANUAL-'.$booking->id.'-'.now()->timestamp, (float) ($booking->fareGross() ?? 0), $booking->billingEntity());
+        } else {
+            $booking->update(['payment_status' => 'paid']);
+        }
         $booking->payments()->where('status', '!=', 'paid')
             ->update(['status' => 'paid', 'paid_at' => now()]);
 
-        return back()->with('status', "Booking {$booking->reference} marked as paid.");
+        // Run the paid flow (confirm the booking + the office's "payment received"
+        // notice) but NOT the customer email: nothing auto-sends to customers from a
+        // manual mark-paid — the office sends it with 'Send confirmation to customer'.
+        app(\App\Services\BookingStatusService::class)->onFarePaid($booking->fresh(), emailCustomer: false);
+
+        return back()->with('status', "Booking {$booking->reference} marked as paid — the office has been notified. Use 'Send confirmation to customer' in Payment history to email the customer.");
     }
 }

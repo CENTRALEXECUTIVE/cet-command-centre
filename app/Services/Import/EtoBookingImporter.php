@@ -27,7 +27,9 @@ class EtoBookingImporter
         'completed' => BookingStatus::Complete,
         'confirmed' => BookingStatus::Pending,
         'cancelled' => BookingStatus::Cancelled,
-        'incomplete' => BookingStatus::NoShow,
+        // "Incomplete" = the customer started a booking on ETO but never paid — an
+        // abandoned checkout, NOT a job and NOT a no-show. Skipped (16 Nov 2026: it
+        // was imported as No Show and sat next to the real, paid booking).
     ];
 
     public function __construct(private readonly FixedPriceService $fixedPrices) {}
@@ -46,10 +48,18 @@ class EtoBookingImporter
         $stats = ['imported' => 0, 'updated' => 0, 'duplicates' => 0, 'skipped' => 0, 'errors' => []];
         $line = 0;
 
-        while (($row = fgetcsv($handle, 0, ';')) !== false) {
+        // ETO exports come semicolon- OR comma-delimited: pick by the header line
+        // (QA 25 Nov 2026: a comma file imported nothing, "6 skipped", silently).
+        $first = (string) fgets($handle);
+        $delimiter = substr_count($first, ';') >= substr_count($first, ',') ? ';' : ',';
+        rewind($handle);
+
+        while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
             $line++;
             if ($header === null) {
-                $header = array_map(fn ($h) => trim($h), $row);
+                // Strip a byte-order mark too: with it, "Journey date" wasn't found and
+                // every booking got the UPLOAD time as its pickup.
+                $header = array_map(fn ($h) => trim(preg_replace('/^\x{FEFF}/u', '', (string) $h), " \t\""), $row);
 
                 continue;
             }
@@ -81,7 +91,8 @@ class EtoBookingImporter
 
         $reference = $this->clean($data['Reference number'] ?? '');
         $existing = $reference
-            ? Booking::where('source_system', 'eto')->where('external_reference', $reference)->first()
+            ? (Booking::where('source_system', 'eto')->where('external_reference', $reference)->first()
+                ?? Booking::resolveByReference($reference))
             : null;
 
         // The ETO export is the authoritative FINANCIAL record. If we already
@@ -95,7 +106,11 @@ class EtoBookingImporter
         return DB::transaction(function () use ($data, $status, $reference) {
             $customer = $this->resolveCustomer($data);
             $vehicleType = $this->resolveVehicleType($data['Vehicle type'] ?? '');
-            $pickupAt = $this->parseDate($data['Journey date'] ?? '') ?? now();
+            $pickupAt = $this->parseDate($data['Journey date'] ?? '');
+            if (! $pickupAt) {
+                // Never invent a pickup time (it used to fall back to "now").
+                throw new \RuntimeException('No readable journey date for '.($reference ?: 'this row').' — not imported.');
+            }
             [$method, $paymentStatus] = $this->mapPayment($data['Payments'] ?? '', $status);
             $total = $this->money($data['Total'] ?? null);
 
@@ -111,7 +126,7 @@ class EtoBookingImporter
                 'destination_address' => $this->decode($data['Dropoff'] ?? '') ?: 'Unknown',
                 'flight_number' => $this->clean($data['Arrival flight number'] ?? '') ?: $this->clean($data['Departure flight number'] ?? '') ?: null,
                 'passengers' => max(1, (int) $this->clean($data['Passengers'] ?? '1')),
-                'luggage' => $this->suitcases($data) + $this->handLuggage($data),
+                'luggage' => (int) $this->clean($data['Suitcases'] ?? '0') + (int) $this->clean($data['Hand luggage'] ?? '0'),
                 'status' => $status->value,
                 'quoted_price' => $total,
                 'final_price' => $status === BookingStatus::Complete ? $total : null,
@@ -119,6 +134,12 @@ class EtoBookingImporter
                 'payment_status' => $paymentStatus,
                 'source' => $this->mapSource($data['Source'] ?? ''),
                 'meta' => array_filter([
+                    // The LEAD PASSENGER is who travels and whose name the driver sees
+                    // (not the booker in the Customer column) — rule 9.
+                    'lead_name' => $this->leadName($data),
+                    'booker_name' => $this->clean($data['Customer'] ?? '') ?: null,
+                    'suitcases' => (int) $this->clean($data['Suitcases'] ?? '0'),
+                    'hand_luggage' => (int) $this->clean($data['Hand luggage'] ?? '0'),
                     'eto_status' => $this->clean($data['Status'] ?? ''),
                     'eto_source' => $this->clean($data['Source'] ?? ''),
                     'eto_vehicle' => $this->clean($data['Vehicle type'] ?? ''),
@@ -127,11 +148,13 @@ class EtoBookingImporter
                     'eto_customer' => $this->clean($data['Customer'] ?? ''),
                     'eto_via' => $this->decode($data['Via'] ?? '') ?: null,
                     'eto_meet_greet' => $this->clean($data['Meet & Greet'] ?? ''),
+                    // Driver-facing comments/notes from ETO → the notes card + the
+                    // driver's read-receipt. Column name varies across exports.
+                    'driver_notes' => $this->decode(
+                        $data['Comments'] ?? $data['Notes'] ?? $data['Booking notes'] ?? $data['Special requests'] ?? ''
+                    ) ?: null,
                     'total_amount' => $total,
-                    // Keep the two luggage counts separate — both are needed.
-                    'suitcases' => $this->suitcases($data),
-                    'hand_luggage' => $this->handLuggage($data),
-                ], fn ($v) => $v !== null && $v !== ''),
+                ]),
             ]);
 
             // Preserve the original audit dates.
@@ -155,26 +178,97 @@ class EtoBookingImporter
         [, $paymentStatus] = $this->mapPayment($data['Payments'] ?? '', $status);
         $total = $this->money($data['Total'] ?? null);
 
+        // WORKFLOW STATUS is owned by live ops once a booking is being worked.
+        // The ETO export is only a snapshot: it still lists jobs we've already
+        // allocated and dispatched as "Confirmed", which maps to Pending. Writing
+        // that back would silently UNALLOCATE a live booking (no history, no
+        // alert) — the office allocated a driver and sent the link, then a
+        // routine re-import dragged it back to Pending. So only accept ETO's
+        // status for a booking still sitting in Pending (never worked here); an
+        // allocated / accepted / en-route / arrived / on-board booking is left
+        // exactly as ops set it. Completed/Cancelled reconciliation of genuinely
+        // historical (still-Pending) bookings keeps working.
+        $applyStatus = $booking->status === BookingStatus::Pending && $status !== BookingStatus::Pending;
+        $effectiveStatus = $applyStatus ? $status : $booking->status;
+
         $fields = [
-            'status' => $status->value,
             'payment_status' => $paymentStatus,
             'meta' => array_merge($booking->meta ?? [], array_filter([
+                // ETO is authoritative — a re-import corrects the LEAD PASSENGER name
+                // (the driver must see the traveller, not the booker) and backfills
+                // the luggage breakdown on bookings that came in another way.
+                'lead_name' => $this->leadName($data),
+                'booker_name' => $this->clean($data['Customer'] ?? '') ?: null,
+                'suitcases' => (int) $this->clean($data['Suitcases'] ?? '0'),
+                'hand_luggage' => (int) $this->clean($data['Hand luggage'] ?? '0'),
                 'eto_status' => $this->clean($data['Status'] ?? ''),
                 'eto_driver' => $this->clean($data['Driver'] ?? ''),
                 'total_amount' => $total,
-                // Backfill the split luggage counts onto existing bookings too.
-                'suitcases' => $this->suitcases($data),
-                'hand_luggage' => $this->handLuggage($data),
-            ], fn ($v) => $v !== null && $v !== '')),
+            ])),
         ];
+        if ($applyStatus) {
+            $fields['status'] = $status->value;
+        }
         if ($total !== null) {
             $fields['quoted_price'] = $total;
-            if ($status === BookingStatus::Complete) {
+            if ($effectiveStatus === BookingStatus::Complete) {
                 $fields['final_price'] = $total;
             }
         }
 
-        $booking->forceFill($fields)->save();
+        // ETO is now also the authoritative DETAIL source (the office has moved off
+        // the Google Calendar), so a re-import refreshes the journey — date/time,
+        // addresses, flight, passengers, luggage, vehicle — not just the money. Each
+        // value is written ONLY when the export actually carries it, so an empty CSV
+        // cell never blanks good data; and applyOfficeEdits below still protects any
+        // field the office has edited in the app. This is what lets a re-import pull
+        // through a pickup-time or address change made in ETO.
+        if ($pickupAt = $this->parseDate($data['Journey date'] ?? '')) {
+            $fields['pickup_at'] = $pickupAt;
+        }
+        if (($pickup = $this->decode($data['Pickup'] ?? '')) !== '') {
+            $fields['pickup_address'] = $pickup;
+        }
+        if (($dropoff = $this->decode($data['Dropoff'] ?? '')) !== '') {
+            $fields['destination_address'] = $dropoff;
+        }
+        if (($flight = $this->clean($data['Arrival flight number'] ?? '') ?: $this->clean($data['Departure flight number'] ?? '')) !== '') {
+            $fields['flight_number'] = $flight;
+        }
+        if (($paxRaw = $this->clean($data['Passengers'] ?? '')) !== '' && (int) $paxRaw > 0) {
+            $fields['passengers'] = (int) $paxRaw;
+        }
+        if (array_key_exists('Suitcases', $data) || array_key_exists('Hand luggage', $data)) {
+            $fields['luggage'] = (int) $this->clean($data['Suitcases'] ?? '0') + (int) $this->clean($data['Hand luggage'] ?? '0');
+        }
+        if (($vehName = $this->clean($data['Vehicle type'] ?? '')) !== '') {
+            // An unrecognised vehicle label must NOT abort the row's other updates
+            // (date/address/fare) — skip just the vehicle in that case.
+            try {
+                $fields['vehicle_type_id'] = $this->resolveVehicleType($vehName)->id;
+            } catch (\Throwable) {
+                // leave the existing vehicle type as-is
+            }
+        }
+        if ($airportId = $this->detectAirport($data)) {
+            $fields['airport_id'] = $airportId;
+        }
+
+        // THE OFFICE IS THE BOSS: never let a CSV re-import overwrite a time /
+        // address / luggage / seat / detail value the office has edited in the app.
+        $fields = $booking->applyOfficeEdits($fields);
+
+        $booking->forceFill($fields);
+
+        // Correct the "came through" date to ETO's original creation date, so a
+        // booking that first arrived via the calendar (created_at = import time)
+        // reports in the month it was actually booked — this drives the ads /
+        // revenue "bookings that came in" figures.
+        if ($created = $this->parseDate($data['Created at'] ?? '')) {
+            $booking->created_at = $created;
+        }
+
+        $booking->save();
 
         return 'updated';
     }
@@ -187,12 +281,24 @@ class EtoBookingImporter
             return 'skipped';
         }
         $reference = $this->clean($data['Reference number'] ?? '');
-        if ($reference && Booking::where('source_system', 'eto')->where('external_reference', $reference)->exists()) {
+        if ($reference && (Booking::where('source_system', 'eto')->where('external_reference', $reference)->exists()
+            || Booking::resolveByReference($reference))) {
             return 'updated'; // existing booking → financials will be refreshed
         }
         $this->resolveVehicleType($data['Vehicle type'] ?? ''); // throws if unmappable
 
         return 'imported';
+    }
+
+    /**
+     * The lead passenger — who actually travels and whose name the driver sees.
+     * Never the booker in the "Customer" column. Null when ETO gives no passenger.
+     */
+    private function leadName(array $data): ?string
+    {
+        return $this->clean($data['Lead passenger name'] ?? '')
+            ?: $this->clean($data['Passenger name'] ?? '')
+            ?: null;
     }
 
     private function resolveCustomer(array $data): Customer
@@ -204,12 +310,31 @@ class EtoBookingImporter
             ?: $this->clean($data['Customer'] ?? '')
             ?: 'Unknown';
 
-        $customer = Customer::query()
-            ->when($phone, fn ($q) => $q->orWhere('phone', $phone))
-            ->when($email, fn ($q) => $q->orWhere('email', $email))
-            ->first();
+        // Match on PHONE first — the phone is the identity that matters for
+        // messaging. Only fall back to email when this booking has no phone at
+        // all. Never match a phoned booking to a record with a DIFFERENT phone
+        // just because an email coincides: that silently files one person's
+        // trip under another's record and would text the wrong number.
+        $customer = $this->matchCustomer($phone, $email);
 
         return $customer ?? Customer::create(['name' => $name, 'phone' => $phone ?: null, 'email' => $email ?: null]);
+    }
+
+    /**
+     * Find an existing customer by phone (preferred) or, only when the booking
+     * carries no phone, by email. Returns null to signal "create a new one".
+     */
+    private function matchCustomer(?string $phone, ?string $email): ?Customer
+    {
+        if ($phone && $found = Customer::where('phone', $phone)->first()) {
+            return $found;
+        }
+
+        if (! $phone && $email) {
+            return Customer::where('email', $email)->first();
+        }
+
+        return null;
     }
 
     private function resolveVehicleType(string $label): VehicleType
@@ -277,9 +402,11 @@ class EtoBookingImporter
         }
         foreach (['d/m/Y H:i', 'd/m/Y H:i:s', 'd/m/Y'] as $format) {
             try {
-                // ETO exports the booking's UK LOCAL time — the exact time on the
-                // customer email and the calendar. Parse it as-is in the app
-                // timezone (NO UTC conversion), so 06:45 stays 06:45.
+                // ETO's journey times are already UK local (Europe/London) — the
+                // same clock shown on the ETO booking screen and the confirmation
+                // email. Parse in the app timezone so the stored hour matches ETO
+                // exactly; adding a UTC→BST hour here silently pushed summer
+                // pickups an hour late (rule 3 — time handling is high-risk).
                 return Carbon::createFromFormat($format, $value, config('app.timezone'));
             } catch (\Throwable) {
                 continue;
@@ -291,21 +418,11 @@ class EtoBookingImporter
 
     private function money(mixed $value): ?float
     {
-        $value = trim((string) $value);
+        // "£125.00", "1,250.00", "125.00 GBP" all read as numbers (they were stored as
+        // no fare at all — QA 25 Nov 2026).
+        $value = preg_replace('/[^\d.\-]/', '', str_replace(',', '', trim((string) $value)));
 
         return $value === '' || ! is_numeric($value) ? null : (float) $value;
-    }
-
-    /** Number of suitcases (hold luggage) from the ETO row. */
-    private function suitcases(array $data): int
-    {
-        return max(0, (int) $this->clean($data['Suitcases'] ?? '0'));
-    }
-
-    /** Number of hand-luggage items from the ETO row. */
-    private function handLuggage(array $data): int
-    {
-        return max(0, (int) $this->clean($data['Hand luggage'] ?? '0'));
     }
 
     /** @return array<string, string> */

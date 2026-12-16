@@ -38,15 +38,47 @@ class WhatsAppService
             'scheduled_for' => $context['scheduled_for'] ?? null,
         ]);
 
+        // Reminders and review requests are NEVER auto-delivered — the office
+        // sends them by hand from their own WhatsApp. They stay queued on the
+        // "to send" list until marked sent, even when due right now (e.g. a
+        // last-minute booking whose reminder is due immediately). Delivering
+        // them here would silently mark them sent and hide them from the list.
+        if ($message->isScheduledPrompt()) {
+            return $message;
+        }
+
         // Future-dated messages are left queued for the scheduler to deliver.
         if ($message->scheduled_for && $message->scheduled_for->isFuture()) {
             return $message;
         }
 
-        return $this->deliver($message);
+        // An explicit office action (the office typed and pressed Send) or an internal
+        // alert to the office's own number is delivered as before (review 25 Nov 2026).
+        if (! empty($context['deliver_now'])) {
+            return $this->deliver($message);
+        }
+
+        // NOTHING auto-sends to customers (CLAUDE.md rule 2). Confirmations, driver
+        // details, tracking links, arrived/on-board and flight-change messages are
+        // recorded for the office to send by hand (wa.me), never delivered here and
+        // never marked "sent" (QA 25 Nov 2026: they would have gone out automatically
+        // the day Twilio WhatsApp was connected, and were already shown as "sent").
+        return $this->holdForManualSend($message);
     }
 
-    /** Deliver a queued message now, updating its status. */
+    /** Record the message as written-but-not-sent: the office sends it by hand. */
+    public function holdForManualSend(Message $message): Message
+    {
+        Log::channel(config('logging.default'))->info('[WhatsApp:manual] not auto-sent '.$message->to_address.' :: '.$message->type);
+        $message->update(['status' => 'manual', 'meta' => array_merge((array) ($message->meta ?? []), ['note' => 'Not sent automatically. Send by hand from the office WhatsApp if needed.'])]);
+
+        return $message;
+    }
+
+    /**
+     * Deliver a message now. Only ever called from an explicit OFFICE action (the
+     * "Resend" button) — automatic paths use holdForManualSend().
+     */
     public function deliver(Message $message): Message
     {
         if (blank($message->to_address)) {
@@ -69,7 +101,7 @@ class WhatsAppService
                 ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
                     'From' => 'whatsapp:'.config('services.twilio.whatsapp_from'),
                     'To' => 'whatsapp:'.$this->normalise($message->to_address),
-                    'Body' => $message->body,
+                    'Body' => $message->renderedBody(),
                 ]);
 
             if ($response->successful()) {

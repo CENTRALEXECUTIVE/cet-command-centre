@@ -1,0 +1,116 @@
+[
+ {
+  "out": "stories/story-1-car-waiting.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-18-courtyard/blur4.jpg",
+  "cx": 0.72,
+  "head": "Your car is waiting.",
+  "list": [
+   "Mercedes E-Class",
+   "Licensed, DBS-checked chauffeurs",
+   "Book online 24/7"
+  ],
+  "emph": [
+   "waiting."
+  ]
+ },
+ {
+  "out": "stories/story-2-business.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-10-photos/1000063936.jpg",
+  "head": "VAT-registered business accounts.",
+  "list": [
+   "Monthly invoicing, 30-day terms",
+   "Book online any time"
+  ],
+  "cx": 0.55,
+  "blur": [
+   [
+    478,
+    1138,
+    828,
+    1245
+   ],
+   [
+    0,
+    1025,
+    125,
+    1078
+   ]
+  ],
+  "emph": [
+   "vat-registered"
+  ]
+ },
+ {
+  "out": "stories/story-3-flight.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-12-fleet/1000212915.jpg",
+  "head": "Flight late? We already know.",
+  "list": [
+   "Every flight tracked",
+   "Meet & greet in arrivals",
+   "Manchester, Leeds Bradford, Heathrow"
+  ],
+  "emph": [
+   "already",
+   "know."
+  ]
+ },
+ {
+  "out": "stories/story-4-groups.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-12-fleet/1000206612.jpg",
+  "head": "Up to 7 together.",
+  "list": [
+   "Mercedes V-Class",
+   "7 passengers, 7 bags",
+   "Airports, parties, days out"
+  ],
+  "emph": [
+   "7"
+  ]
+ },
+ {
+  "out": "stories/story-5-christmas.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-18-courtyard/blur2.jpg",
+  "head": "Flying over Christmas? Book early.",
+  "list": [
+   "We work right through the holidays",
+   "Airport runs and party nights"
+  ],
+  "emph": [
+   "early."
+  ]
+ },
+ {
+  "out": "stories/story-6-weddings.jpg",
+  "kind": "photo",
+  "size_kind": "story",
+  "src": "2026-11-12-fleet/cathedral-5e8a7233.jpg",
+  "blur": [
+   [
+    870,
+    1100,
+    1010,
+    1200
+   ]
+  ],
+  "cx": 0.5,
+  "cy": 0.5,
+  "head": "Arrive in style.",
+  "list": [
+   "Ribbons on request",
+   "Matching cars for the party"
+  ],
+  "emph": [
+   "style."
+  ]
+ }
+]

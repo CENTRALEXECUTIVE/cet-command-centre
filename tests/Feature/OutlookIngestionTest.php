@@ -98,6 +98,110 @@ class OutlookIngestionTest extends TestCase
         $this->assertEquals(BookingStatus::Cancelled, Booking::where('external_reference', 'ZWR6MM')->first()->status);
     }
 
+    public function test_reingesting_an_email_never_wipes_the_driver_payroll(): void
+    {
+        $svc = app(OutlookBookingService::class);
+        $svc->upsertFromParsed($this->parsed());
+        $booking = Booking::where('external_reference', 'ZWR6MM')->first();
+
+        // The office sets the driver's pay (stored in meta.payroll).
+        $booking->forceFill(['meta' => array_merge($booking->meta ?? [], [
+            'payroll' => ['pay' => 45, 'paid' => 45, 'history' => []],
+        ])])->save();
+        $this->assertSame(45.0, $booking->fresh()->driverPay());
+
+        // The 5-minute ingest re-reads the same email and updates the booking.
+        $svc->upsertFromParsed($this->parsed(['pickup_at' => '2026-07-01 15:30']));
+
+        // Payroll survives the update — it is not the email's to own.
+        $booking = $booking->fresh();
+        $this->assertSame(45.0, $booking->driverPay());
+        $this->assertSame(45.0, $booking->driverPaidAmount());
+        $this->assertSame('15:30', $booking->pickup_at->format('H:i')); // detail still updated
+    }
+
+    public function test_reingesting_an_email_never_reverts_an_office_edited_pickup_time(): void
+    {
+        $svc = app(OutlookBookingService::class);
+        $svc->upsertFromParsed($this->parsed()); // email pickup = 14:00
+        $booking = Booking::where('external_reference', 'ZWR6MM')->first();
+
+        // The office moves the pickup in Command Centre (e.g. for a flight delay)
+        // and it is recorded as a per-field edit.
+        $booking->forceFill([
+            'pickup_at' => '2026-07-01 17:30',
+            'meta' => array_merge($booking->meta ?? [], [
+                'manually_edited_at' => now()->toIso8601String(),
+                'edited_fields' => ['pickup_at'],
+            ]),
+        ])->save();
+
+        // The 5-minute ingest re-reads the SAME email (still says 14:00) many times.
+        $svc->upsertFromParsed($this->parsed());
+        $svc->upsertFromParsed($this->parsed());
+
+        // The office's edited time holds — it never snaps back to the email's 14:00.
+        $booking = $booking->fresh();
+        $this->assertSame('17:30', $booking->pickup_at->format('H:i'));
+        $this->assertSame('17:30', $booking->calendarEvent->start_at->format('H:i'));
+
+        // A field the office did NOT edit still mirrors the email.
+        $svc->upsertFromParsed($this->parsed(['flight_number' => 'BA999']));
+        $this->assertSame('BA999', $booking->fresh()->flight_number);
+        $this->assertSame('17:30', $booking->fresh()->pickup_at->format('H:i'));
+    }
+
+    public function test_reingesting_an_email_never_reverts_office_edited_seat_counts(): void
+    {
+        $svc = app(OutlookBookingService::class);
+        $svc->upsertFromParsed($this->parsed(['child_seats' => 0, 'infant_seats' => 0]));
+        $booking = Booking::where('external_reference', 'ZWR6MM')->first();
+
+        // Office corrects the seats: 1 child + 1 infant, marked as an edit.
+        $booking->forceFill(['meta' => array_merge($booking->meta ?? [], [
+            'child_seats' => 1, 'infant_seats' => 1, 'booster_seats' => 0, 'child_seat' => true,
+            'manually_edited_at' => now()->toIso8601String(),
+            'edited_fields' => ['child_seats'],
+        ])])->save();
+
+        // Re-ingest of the seat-less email must not wipe the corrected counts.
+        $svc->upsertFromParsed($this->parsed(['child_seats' => 0, 'infant_seats' => 0]));
+
+        $booking = $booking->fresh();
+        $this->assertSame(1, (int) $booking->meta['child_seats']);
+        $this->assertSame(1, (int) $booking->meta['infant_seats']);
+    }
+
+    public function test_ingest_leaves_a_completed_job_untouched(): void
+    {
+        config(['services.anthropic.key' => null]);
+        $body = "New booking DONEJOB has been created.\n"
+            ."Date & time: 31/12/2030 14:00\nPickup: Manchester Airport (MAN)\n"
+            ."Dropoff: Radisson Blu, Sheffield\nVehicle type: Executive\n"
+            ."Reference number: DONEJOB\nTotal: £100\nPayments: £100 (Square) - Paid";
+
+        $mail = Mockery::mock(GraphMailClient::class);
+        $mail->shouldReceive('fetchRecent')->andReturn([[
+            'id' => 'm1', 'subject' => 'New booking DONEJOB', 'from' => 'eto@x', 'body' => $body,
+        ]]);
+        $this->app->instance(GraphMailClient::class, $mail);
+
+        app(OutlookBookingService::class)->ingest();
+        $booking = Booking::where('external_reference', 'DONEJOB')->firstOrFail();
+
+        // Job finished and pay recorded.
+        $booking->forceFill([
+            'status' => BookingStatus::Complete->value,
+            'meta' => array_merge($booking->meta ?? [], ['payroll' => ['pay' => 60, 'paid' => 60, 'history' => []]]),
+        ])->save();
+
+        // Next ingest run must skip it entirely — no re-write, pay intact.
+        $stats = app(OutlookBookingService::class)->ingest();
+        $this->assertSame(1, $stats['skipped']);
+        $this->assertSame(0, $stats['updated']);
+        $this->assertSame(60.0, $booking->fresh()->driverPay());
+    }
+
     public function test_read_emails_are_scanned_added_then_skipped_when_current(): void
     {
         config(['services.anthropic.key' => null]);
@@ -210,6 +314,142 @@ class OutlookIngestionTest extends TestCase
         $cancel = $svc->parse('Booking CWJB1S has been cancelled.', 'Booking CWJB1S has been cancelled.', null);
         $this->assertTrue($cancel['cancelled']);
         $this->assertEquals('cancelled', $svc->upsertFromParsed($cancel)['action']);
+    }
+
+    public function test_deposit_paid_with_a_cash_balance_is_not_shown_as_fully_paid(): void
+    {
+        // The real "Abhishek DFGXUG" bug: ETO puts the balance on its OWN line
+        // under Payments. Dropping that line made a £25 deposit look like the
+        // whole £165 was "Paid (Square)" and hid the £140 cash to collect.
+        config(['services.anthropic.key' => null]);
+
+        $body = <<<'EML'
+        New booking DFGXUG has been created.
+
+        Journey
+        Date & time:	04/10/2026 07:30
+        Time zone:	UTC+1 London
+        Pickup:	Dinnington, Sheffield S25 2AW, UK, 1, Meadow Court,
+        Dinnington S25 2AW
+        Dropoff:	Manchester Airport (MAN), Manchester, UK
+        Vehicle type:	Executive 8 Seater
+        Passengers:	4
+        Customer
+        Name:	ABHISHEK THAREJA
+        Phone number:	+919899789289
+        Reservation
+        Reference number:	DFGXUG
+        Summary:	Journey £165
+        Total:	£165
+        Payments:	Deposit £25 (Square) - Paid
+        Remaining balance £140 (Cash) - Pending
+        Amount due:	£140
+        EML;
+
+        $parsed = app(OutlookBookingService::class)
+            ->parse('New booking DFGXUG has been created.', $body, 'noreply@easytaxioffice.co.uk');
+
+        $this->assertNotNull($parsed);
+        // NOT fully paid — a deposit with a cash balance still owed.
+        $this->assertSame('deposit', $parsed['payment_status']);
+        $this->assertNotSame('paid', $parsed['payment_status']);
+        // The payment text keeps the balance so the £140 cash to collect survives.
+        $this->assertStringContainsString('140', (string) $parsed['payment_text']);
+        $this->assertStringContainsStringIgnoringCase('cash', (string) $parsed['payment_text']);
+        $this->assertStringNotContainsString('Paid £165', (string) $parsed['payment_text']);
+        // The two-line address is stitched back together, not truncated, and the
+        // cleaner drops the redundant leading "Dinnington," (already inside
+        // "Dinnington S25 2AW") WITHOUT losing any unique part — house number,
+        // street, town and postcode all survive.
+        $pickup = (string) $parsed['pickup_address'];
+        $this->assertStringContainsString('1, Meadow Court', $pickup);
+        $this->assertStringContainsString('Sheffield S25 2AW', $pickup);
+        $this->assertStringContainsString('Dinnington S25 2AW', $pickup);
+        $this->assertStringNotContainsString('Dinnington, Sheffield', $pickup); // the duplicate head is gone
+    }
+
+    public function test_child_and_infant_seats_are_counted_not_the_passenger_number(): void
+    {
+        // Regression: "Passengers: 3" on the line above must NOT leak into the seat
+        // count. 1 child seat + 1 infant seat = 2 — never 3 (the passenger count).
+        config(['services.anthropic.key' => null]);
+
+        $body = <<<'EML'
+        New booking SWACRP has been created.
+
+        Journey
+        Date & time:	23/09/2026 13:20
+        Time zone:	UTC+1 London
+        Pickup:	1 Division Lane, Sheffield City Centre, Sheffield, UK
+        Dropoff:	Manchester Airport (MAN), Manchester, UK
+        Departure flight number:	FR3226
+        Vehicle type:	8 Seater
+        Passengers:	3
+        Child seats:	1
+        Infant seats:	1
+        Suitcases:	1
+        Hand luggage:	4
+        Customer
+        Name:	Celina Bassili
+        Phone number:	+447595520102
+        Reservation
+        Reference number:	SWACRP
+        Total:	£160
+        Payments:	£160 (Square) - Paid
+        EML;
+
+        $svc = app(OutlookBookingService::class);
+        $parsed = $svc->parse('New booking SWACRP has been created.', $body, 'noreply@easytaxioffice.co.uk');
+
+        // Child and infant counted SEPARATELY (2 seats total), NOT the passenger 3.
+        $this->assertSame(1, (int) $parsed['child_seats']);
+        $this->assertSame(1, (int) $parsed['infant_seats']);
+        $this->assertSame(0, (int) ($parsed['booster_seats'] ?? 0));
+        $this->assertSame(3, (int) $parsed['passengers']);
+
+        // End to end: the booking + its calendar block show BOTH seats to the driver.
+        $svc->upsertFromParsed($parsed);
+        $booking = Booking::where('external_reference', 'SWACRP')->first();
+        $seats = strtolower((string) $booking->displayChildSeats());
+        $this->assertStringContainsString('1 child seat', $seats);
+        $this->assertStringContainsString('1 infant seat', $seats);
+    }
+
+    public function test_child_and_car_seat_synonyms_are_not_double_counted(): void
+    {
+        // A form that names the same seat twice — "Child seat" and "Car seat" —
+        // must count as ONE, not two. (The "it says 2 when they clicked 1" bug.)
+        $body = <<<'EML'
+        New booking 83Q5ZO has been created.
+
+        Journey
+        Date & time:	21/10/2026 03:30
+        Pickup:	2 Whitting Mews, Chesterfield S41 9HF, UK
+        Dropoff:	Manchester Airport (MAN), Manchester, UK
+        Vehicle type:	Executive
+        Passengers:	2
+        Child seat:	1
+        Car seat:	1
+        Suitcases:	1
+        Hand luggage:	2
+        Customer
+        Name:	Andrea Llamazares
+        Phone number:	+447543743270
+        Reservation
+        Reference number:	83Q5ZO
+        Total:	£115
+        Payments:	£115 (Square) - Paid
+        EML;
+
+        $svc = app(OutlookBookingService::class);
+        $parsed = $svc->parse('New booking 83Q5ZO has been created.', $body, 'noreply@easytaxioffice.co.uk');
+
+        $this->assertSame(1, (int) $parsed['child_seats']); // not 2
+
+        $svc->upsertFromParsed($parsed);
+        $booking = Booking::where('external_reference', '83Q5ZO')->first();
+        $this->assertSame(1, (int) $booking->meta['child_seats']);            // stored as one
+        $this->assertStringNotContainsString('2', (string) $booking->displayChildSeats()); // never "2 child seats"
     }
 
     public function test_eto_email_without_iata_code_or_lead_passenger(): void
@@ -438,29 +678,74 @@ class OutlookIngestionTest extends TestCase
         $this->seed(\Database\Seeders\RotationSeeder::class);
         $svc = app(OutlookBookingService::class);
 
+        // Distinct customers per booking (distinct phone — the service keys
+        // customers by phone) so per-airport rotation is tested on its own;
+        // same-customer continuity is covered in RotationEngineTest.
         // MAN → ABDI; tag is the callsign (ABDI), not the full first name.
         $man = $svc->upsertFromParsed($this->parsed([
             'reference' => 'MAN001', 'pickup_address' => 'Manchester Airport (MAN)',
+            'customer_name' => 'Cust A', 'customer_email' => 'custa@example.com', 'customer_phone' => '07700900001',
         ]))['booking'];
         $this->assertEquals('Abdirazak Hassan', $man->driver->name);
         $this->assertStringContainsString('(ABDI)', $man->calendarEvent->title);
 
-        // EMA → MAJ.
-        $ema = $svc->upsertFromParsed($this->parsed([
-            'reference' => 'EMA001', 'pickup_address' => 'East Midlands Airport (EMA)',
+        // LBA → MAJ (current rotation state).
+        $lba = $svc->upsertFromParsed($this->parsed([
+            'reference' => 'LBA001', 'pickup_address' => 'Leeds Bradford Airport (LBA)',
+            'customer_name' => 'Cust B', 'customer_email' => 'custb@example.com', 'customer_phone' => '07700900002',
         ]))['booking'];
-        $this->assertEquals('Majid Ali', $ema->driver->name);
-        $this->assertStringContainsString('(MAJ)', $ema->calendarEvent->title);
+        $this->assertEquals('Majid Ali', $lba->driver->name);
+        $this->assertStringContainsString('(MAJ)', $lba->calendarEvent->title);
 
         // Non-rotation vehicle (Executive 8 Seater → V Class) keeps no driver.
-        // The title bracket is a PERSON, never the vehicle (rule 1): with no
-        // driver assigned it shows COVER. Vehicle goes on the Vehicle Type line.
+        // Until a driver is allocated the title tag shows the VEHICLE TYPE needed
+        // (so dispatch knows what to send), NOT a bare COVER. It becomes the
+        // driver's name on allocation.
         $vclass = $svc->upsertFromParsed($this->parsed([
             'reference' => 'VC001', 'vehicle_type' => 'Executive 8 Seater',
+            'customer_name' => 'Cust C', 'customer_email' => 'custc@example.com', 'customer_phone' => '07700900003',
         ]))['booking'];
         $this->assertNull($vclass->driver);
-        $this->assertStringContainsString('(COVER)', $vclass->calendarEvent->title);
-        $this->assertStringNotContainsString('V CLASS)', $vclass->calendarEvent->title);
+        $this->assertStringContainsString('('.strtoupper($vclass->vehicleType->name).')', $vclass->calendarEvent->title);
+        $this->assertStringNotContainsString('(COVER)', $vclass->calendarEvent->title);
+    }
+
+    public function test_office_edits_survive_the_five_minute_reingest(): void
+    {
+        $svc = app(OutlookBookingService::class);
+        $svc->upsertFromParsed($this->parsed([
+            'reference' => 'EDIT01', 'total_amount' => 300, 'payment_method' => 'Square',
+            'pickup_address' => 'Manchester Airport (MAN)', 'destination_address' => 'Sheffield',
+        ]));
+        $b = Booking::where('external_reference', 'EDIT01')->firstOrFail();
+
+        // The office edits airport, price, payment, notes and a special request, and
+        // (as updateFromForm does) records which fields it changed.
+        $lba = \App\Models\Airport::where('code', 'LBA')->firstOrFail();
+        $b->forceFill([
+            'airport_id' => $lba->id,
+            'payment_method' => 'cash',
+            'quoted_price' => 250, 'final_price' => 250,
+            'special_requests' => 'Ring on arrival',
+            'meta' => array_merge($b->meta ?? [], [
+                'driver_notes' => 'Gate code 1234',
+                'edited_fields' => ['airport', 'payment_method', 'price', 'special_requests', 'driver_notes'],
+                'manually_edited_at' => now()->toIso8601String(),
+            ]),
+        ])->save();
+
+        // The next 5-minute re-ingest arrives with the ORIGINAL email values.
+        $svc->upsertFromParsed($this->parsed([
+            'reference' => 'EDIT01', 'total_amount' => 300, 'payment_method' => 'Square',
+            'pickup_address' => 'Manchester Airport (MAN)', 'destination_address' => 'Sheffield',
+        ]));
+
+        $b->refresh();
+        $this->assertSame($lba->id, $b->airport_id, 'airport edit must survive the re-ingest');
+        $this->assertSame('cash', $b->payment_method->value, 'payment method edit must survive');
+        $this->assertEqualsWithDelta(250.0, (float) $b->fareAmount(), 0.01, 'price edit must survive');
+        $this->assertSame('Ring on arrival', $b->special_requests);
+        $this->assertSame('Gate code 1234', $b->meta['driver_notes']);
     }
 
     public function test_remove_demo_deletes_non_eto_only(): void
@@ -557,24 +842,27 @@ class OutlookIngestionTest extends TestCase
         $this->seed(\Database\Seeders\RotationSeeder::class);
         $svc = app(OutlookBookingService::class);
 
-        // Outbound 'a' from EMA (MAJ is next there).
+        // Outbound 'a' from EMA (ABDI is next there in the current state). The
+        // pair share ONE customer so the service links them as a round trip.
         $a = $svc->upsertFromParsed($this->parsed([
             'reference' => 'PAIR01a', 'pickup_address' => 'East Midlands Airport (EMA)',
         ]))['booking'];
-        // Return 'b' back to EMA.
+        // Return 'b' back to EMA (same customer → linked return leg).
         $b = $svc->upsertFromParsed($this->parsed([
             'reference' => 'PAIR01b', 'pickup_address' => 'Sheffield', 'destination_address' => 'East Midlands Airport (EMA)',
         ]))['booking'];
 
-        $this->assertEquals('Majid Ali', $a->driver->name);
+        $this->assertEquals('Abdirazak Hassan', $a->driver->name);
         $this->assertEquals($a->driver_id, $b->fresh()->driver_id, 'return leg shares the outbound driver');
         $this->assertTrue($b->fresh()->is_return_leg);
 
-        // Only ONE advance: the next standalone EMA job goes to ABDI.
+        // Only ONE advance for the pair: the next standalone EMA job (a DIFFERENT
+        // customer, so no continuity) goes to MAJ.
         $c = $svc->upsertFromParsed($this->parsed([
             'reference' => 'SOLO99', 'pickup_address' => 'East Midlands Airport (EMA)',
+            'customer_name' => 'Solo Person', 'customer_email' => 'solo@example.com', 'customer_phone' => '07700900009',
         ]))['booking'];
-        $this->assertEquals('Abdirazak Hassan', $c->driver->name);
+        $this->assertEquals('Majid Ali', $c->driver->name);
     }
 
     public function test_quote_requests_are_never_imported(): void

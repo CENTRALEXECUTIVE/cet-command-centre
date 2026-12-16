@@ -63,6 +63,71 @@ class AnthropicService
     }
 
     /**
+     * Multi-turn call with tools (the phone agent). Returns the raw response body
+     * (content blocks + stop_reason) or null on failure / when unconfigured.
+     *
+     * @param  array<int, array<string, mixed>>  $messages
+     * @param  array<int, array<string, mixed>>  $tools
+     * @return array<string, mixed>|null
+     */
+    public function chat(array $messages, ?string $system = null, array $tools = [], array $options = []): ?array
+    {
+        if (! $this->configured()) {
+            self::noteFailure('No AI key is set (Settings / .env ANTHROPIC key).');
+
+            return null;
+        }
+        try {
+            $body = array_filter([
+                'model' => $options['model'] ?? $this->model(),
+                'max_tokens' => $options['max_tokens'] ?? 400,
+                'system' => $system,
+                'messages' => $messages,
+                'tools' => $tools ?: null,
+            ], fn ($v) => $v !== null);
+            $response = Http::withHeaders([
+                'x-api-key' => config('services.anthropic.key'),
+                'anthropic-version' => config('services.anthropic.version', '2023-06-01'),
+                'content-type' => 'application/json',
+            ])->timeout($options['timeout'] ?? 12)
+                ->post(rtrim(config('services.anthropic.base_url'), '/').'/v1/messages', $body);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+            Log::warning('Anthropic chat failed', ['status' => $response->status(), 'body' => $response->body()]);
+            self::noteFailure('AI service said '.$response->status().': '.((string) ($response->json('error.message') ?? mb_substr($response->body(), 0, 200))));
+        } catch (\Throwable $e) {
+            Log::warning('Anthropic chat exception', ['error' => $e->getMessage()]);
+            self::noteFailure(str_contains($e->getMessage(), 'timed out')
+                ? 'The AI took longer than '.($options['timeout'] ?? 12).' seconds to answer (timed out).'
+                : 'Could not reach the AI: '.mb_substr($e->getMessage(), 0, 200));
+        }
+
+        return null;
+    }
+
+    /**
+     * Why the last AI call failed, so the office can see it (Test Sophie) instead of it
+     * only being in the server log (5 Dec 2026: "trouble on the line" with no reason).
+     */
+    public static function noteFailure(string $why): void
+    {
+        try {
+            \App\Models\Setting::set('ai_last_error', json_encode(['at' => now()->toIso8601String(), 'why' => $why]), 'string', 'ai');
+        } catch (\Throwable) {
+        }
+    }
+
+    /** @return array{at: string, why: string}|null */
+    public static function lastFailure(): ?array
+    {
+        $v = json_decode((string) \App\Models\Setting::get('ai_last_error', ''), true);
+
+        return is_array($v) && isset($v['at'], $v['why']) ? $v : null;
+    }
+
+    /**
      * Convenience: request a JSON object back and decode it. Returns null if the
      * model is unavailable or the response is not valid JSON.
      *

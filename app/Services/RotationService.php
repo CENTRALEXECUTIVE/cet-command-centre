@@ -45,16 +45,36 @@ class RotationService
         $states = RotationState::with('nextDriver')->get()
             ->keyBy(fn ($s) => $s->airport_id.'-'.$s->vehicle_type_id);
 
+        // Who did the LAST job for each airport × vehicle type — shown next to who's
+        // up next so the running order stays visible instead of being replaced.
+        $lastJobs = Booking::query()
+            ->whereIn('driver_id', $drivers->pluck('id'))
+            ->whereIn('vehicle_type_id', $vehicleTypes->pluck('id'))
+            ->whereNotNull('airport_id')
+            ->whereNotIn('status', [
+                \App\Enums\BookingStatus::Cancelled->value,
+                \App\Enums\BookingStatus::NoShow->value,
+            ])
+            ->with('driver')
+            ->orderByDesc('created_at')
+            ->get(['id', 'reference', 'airport_id', 'vehicle_type_id', 'driver_id', 'pickup_at', 'created_at', 'status'])
+            ->groupBy(fn ($b) => $b->airport_id.'-'.$b->vehicle_type_id)
+            ->map(fn ($group) => $group->first());
+
         $rows = [];
         foreach ($airports as $airport) {
             foreach ($vehicleTypes as $type) {
-                $state = $states->get($airport->id.'-'.$type->id);
+                $key = $airport->id.'-'.$type->id;
+                $state = $states->get($key);
                 // No pointer yet → the default first driver (ABDI) is up next.
                 $next = $state?->nextDriver ?? $first;
+                $last = $lastJobs->get($key);
                 $rows[] = [
                     'airport' => $airport,
                     'vehicle_type' => $type,
                     'next' => $next,
+                    'last_driver' => $last?->driver,
+                    'last_booking' => $last,
                     'last_advanced_at' => $state?->last_advanced_at,
                     'seeded' => (bool) $state,
                 ];
@@ -128,10 +148,36 @@ class RotationService
                 return $driver;
             }
 
-            $airport = $booking->airport ?? $this->generalPool();
+            // Same-customer continuity: the customer already has a rotation driver
+            // on another leg of this trip (e.g. the return booked separately, not
+            // formally linked). Keep that driver and DON'T advance — a customer's
+            // paired legs ride with one driver, the pointer moved once already.
+            if ($continuity = $this->sameCustomerDriver($booking)) {
+                $this->assignDriver($booking, $continuity, advancedRotation: false);
+                $this->log($booking, null, $continuity, 'same_customer_continuity');
+
+                return $continuity;
+            }
+
+            // Rotate on THIS job's own route. If the airport wasn't set on the
+            // booking, detect it from the addresses (e.g. "Terminal 2, Manchester")
+            // so an airport job advances ITS airport's pointer — never the Free Roam
+            // pool, which was making one route look like it moved another.
+            $airport = $booking->airport ?? $this->airportFromAddresses($booking) ?? $this->generalPool();
+            if (! $airport) {
+                // No airport and no general pool set up: leave it for the office to
+                // allocate (it used to crash the whole booking — QA 25 Nov 2026).
+                return null;
+            }
             $driver = $this->nextDriverFor($airport, $vehicleType);
 
             if (! $driver) {
+                return null;
+            }
+            // Same compliance gate as a manual allocation: never auto-assign a driver
+            // with an expired required document (QA 25 Nov 2026). The job is left
+            // unallocated so the office sees it and the watchdog chases it.
+            if (app(\App\Services\Compliance\DriverComplianceService::class)->blockReason($driver)) {
                 return null;
             }
 
@@ -140,6 +186,47 @@ class RotationService
 
             return $driver;
         });
+    }
+
+    /**
+     * The rotation driver a job should inherit for same-customer continuity: the
+     * customer's OTHER non-cancelled rotation booking, assigned to a rotation
+     * driver, whose pickup falls within the continuity window of this one (their
+     * paired legs of the same trip). Null when there's no such companion — so a
+     * genuinely independent one-way job just follows normal rotation.
+     */
+    protected function sameCustomerDriver(Booking $booking): ?User
+    {
+        if (! $booking->customer_id || ! $booking->pickup_at) {
+            return null;
+        }
+
+        $rotationDriverIds = $this->rotationDrivers()->pluck('id');
+        if ($rotationDriverIds->isEmpty()) {
+            return null;
+        }
+
+        $window = (int) config('cet.rotation.continuity_days', 3);
+
+        $companion = Booking::query()
+            ->where('customer_id', $booking->customer_id)
+            ->where('id', '!=', $booking->id)
+            ->whereNotNull('driver_id')
+            ->whereIn('driver_id', $rotationDriverIds)
+            ->whereNotIn('status', [
+                \App\Enums\BookingStatus::Cancelled->value,
+                \App\Enums\BookingStatus::NoShow->value,
+            ])
+            ->whereHas('vehicleType', fn ($q) => $q->where('affects_rotation', true))
+            ->whereBetween('pickup_at', [
+                $booking->pickup_at->copy()->subDays($window),
+                $booking->pickup_at->copy()->addDays($window),
+            ])
+            ->with('driver')
+            ->orderBy('pickup_at')
+            ->first();
+
+        return $companion?->driver;
     }
 
     /**
@@ -170,12 +257,45 @@ class RotationService
         $this->log($booking, $currentDriver, $next, 'advance');
     }
 
+    /**
+     * Operator override: set who is UP NEXT for an airport × vehicle type,
+     * e.g. to bring the pointers in line with the real-world order after a
+     * migration. Logged as a manual override; nothing else moves.
+     */
+    public function setNextDriver(Airport $airport, VehicleType $vehicleType, User $driver): void
+    {
+        $state = RotationState::firstOrNew([
+            'airport_id' => $airport->id,
+            'vehicle_type_id' => $vehicleType->id,
+        ]);
+        $from = $state->nextDriver;
+        $state->next_driver_id = $driver->id;
+        $state->last_advanced_at = now();
+        $state->save();
+
+        RotationLog::create([
+            'airport_id' => $airport->id,
+            'vehicle_type_id' => $vehicleType->id,
+            'booking_id' => null,
+            'from_driver_id' => $from?->id,
+            'to_driver_id' => $driver->id,
+            'reason' => 'manual_override',
+        ]);
+    }
+
     protected function assignDriver(Booking $booking, ?User $driver, bool $advancedRotation): void
     {
         $booking->forceFill([
             'driver_id' => $driver?->id,
             'affected_rotation' => $advancedRotation,
         ])->save();
+
+        // Auto-fill the 90% driver pay on allocation so payroll shows the right
+        // "driver owed" without the office confirming each job. Never overwrites a
+        // price already offered on the job.
+        if ($driver) {
+            $booking->applyDefaultDriverPay();
+        }
     }
 
     protected function log(Booking $booking, ?User $from, ?User $to, string $reason): void
@@ -221,5 +341,17 @@ class RotationService
     protected function generalPool(): ?Airport
     {
         return Airport::where('is_general_pool', true)->first();
+    }
+
+    /**
+     * The airport a booking touches, worked out from its addresses when the
+     * airport_id wasn't set — so a job still rotates on the correct route instead
+     * of falling into the Free Roam pool. Returns null for genuine non-airport work.
+     */
+    protected function airportFromAddresses(Booking $booking): ?Airport
+    {
+        $code = \App\Support\AirportMatcher::codeFor($booking->pickup_address, $booking->destination_address);
+
+        return $code ? Airport::where('code', $code)->where('is_active', true)->first() : null;
     }
 }

@@ -12,7 +12,7 @@ class CorporateAccount extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'name', 'slug', 'account_code', 'billing_email', 'phone', 'billing_address',
+        'name', 'company_number', 'slug', 'account_code', 'billing_email', 'phone', 'billing_address',
         'vat_number', 'cost_code_required', 'payment_terms_days', 'is_active', 'notes',
     ];
 
@@ -22,6 +22,29 @@ class CorporateAccount extends Model
             'cost_code_required' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // The Review page caches a name→account lookup; bust it when a business
+        // is added/renamed/removed so grouping picks the change up at once.
+        $forget = fn () => \Illuminate\Support\Facades\Cache::forget('corporate_name_map');
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
+    /**
+     * A professional account number: the prefix "MP" followed by a random 5-digit
+     * number (e.g. "MP40318") — short, clean and easy to read on an invoice or
+     * over the phone. Guaranteed unique across all accounts.
+     */
+    public static function generateAccountCode(): string
+    {
+        do {
+            $code = 'MP'.random_int(10000, 99999);
+        } while (static::withTrashed()->where('account_code', $code)->exists());
+
+        return $code;
     }
 
     public function contacts(): HasMany
