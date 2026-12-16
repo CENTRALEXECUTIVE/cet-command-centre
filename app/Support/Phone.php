@@ -38,6 +38,14 @@ class Phone
             $d = '44'.substr($d, 3);
         }
 
+        // Ten digits with a US/Canada area code that can't start a UK number
+        // (UK numbers without their 0 start 1, 20/23/24/28/29, 3, 7, 8 or 9): a
+        // New York 2125550123 is +1 212…, not a non-existent UK 021 number.
+        if (strlen($d) === 10 && preg_match('/^(2[125-7]|[4-6])/', $d)
+            && isset(PhoneAreaCodes::NANP[substr($d, 0, 3)])) {
+            return '1'.$d;
+        }
+
         // A bare UK number with no country code or trunk 0: mobile 7700900123,
         // or a landline typed without its 0 (1143998242, 2079460018). Ten digits
         // like that are UK; left alone they'd be misread as another country's code.
@@ -77,6 +85,83 @@ class Phone
         '40' => 'RO', '90' => 'TR', '91' => 'IN', '92' => 'PK', '61' => 'AU',
         '64' => 'NZ', '27' => 'ZA', '20' => 'EG', '1' => 'US',
     ];
+
+    /**
+     * Further dialling codes recognised for showing where a number is from (not in
+     * the booking form's picker). ITU codes never prefix one another, so the
+     * longest-first match in split() is unambiguous.
+     *
+     * @var array<string, array{0: string, 1: string}> code => [ISO region, name]
+     */
+    private const MORE_CODES = [
+        '7' => ['RU', 'Russia'], '51' => ['PE', 'Peru'], '52' => ['MX', 'Mexico'], '54' => ['AR', 'Argentina'],
+        '55' => ['BR', 'Brazil'], '56' => ['CL', 'Chile'], '57' => ['CO', 'Colombia'], '58' => ['VE', 'Venezuela'],
+        '60' => ['MY', 'Malaysia'], '62' => ['ID', 'Indonesia'], '63' => ['PH', 'Philippines'], '65' => ['SG', 'Singapore'],
+        '66' => ['TH', 'Thailand'], '81' => ['JP', 'Japan'], '82' => ['KR', 'South Korea'], '84' => ['VN', 'Vietnam'],
+        '86' => ['CN', 'China'], '93' => ['AF', 'Afghanistan'], '94' => ['LK', 'Sri Lanka'], '98' => ['IR', 'Iran'],
+        '212' => ['MA', 'Morocco'], '213' => ['DZ', 'Algeria'], '216' => ['TN', 'Tunisia'], '233' => ['GH', 'Ghana'],
+        '234' => ['NG', 'Nigeria'], '251' => ['ET', 'Ethiopia'], '252' => ['SO', 'Somalia'], '254' => ['KE', 'Kenya'],
+        '255' => ['TZ', 'Tanzania'], '256' => ['UG', 'Uganda'], '263' => ['ZW', 'Zimbabwe'], '370' => ['LT', 'Lithuania'],
+        '371' => ['LV', 'Latvia'], '372' => ['EE', 'Estonia'], '380' => ['UA', 'Ukraine'], '381' => ['RS', 'Serbia'],
+        '385' => ['HR', 'Croatia'], '386' => ['SI', 'Slovenia'], '420' => ['CZ', 'Czech Republic'], '421' => ['SK', 'Slovakia'],
+        '852' => ['HK', 'Hong Kong'], '880' => ['BD', 'Bangladesh'], '962' => ['JO', 'Jordan'], '964' => ['IQ', 'Iraq'],
+        '965' => ['KW', 'Kuwait'], '972' => ['IL', 'Israel'], '973' => ['BH', 'Bahrain'],
+    ];
+
+    /**
+     * +1 area codes outside the US and Canada (the Caribbean and US territories),
+     * which the area-code table doesn't name: Jamaica is +1 876, not "United States".
+     *
+     * @var array<string, array{0: string, 1: string}> area code => [ISO region, name]
+     */
+    private const NANP_OTHER = [
+        '242' => ['BS', 'Bahamas'], '246' => ['BB', 'Barbados'], '264' => ['AI', 'Anguilla'], '268' => ['AG', 'Antigua and Barbuda'],
+        '284' => ['VG', 'British Virgin Islands'], '340' => ['VI', 'US Virgin Islands'], '345' => ['KY', 'Cayman Islands'],
+        '441' => ['BM', 'Bermuda'], '473' => ['GD', 'Grenada'], '649' => ['TC', 'Turks and Caicos Islands'],
+        '658' => ['JM', 'Jamaica'], '876' => ['JM', 'Jamaica'], '664' => ['MS', 'Montserrat'], '670' => ['MP', 'Northern Mariana Islands'],
+        '671' => ['GU', 'Guam'], '684' => ['AS', 'American Samoa'], '721' => ['SX', 'Sint Maarten'], '758' => ['LC', 'Saint Lucia'],
+        '767' => ['DM', 'Dominica'], '784' => ['VC', 'Saint Vincent and the Grenadines'], '787' => ['PR', 'Puerto Rico'],
+        '939' => ['PR', 'Puerto Rico'], '809' => ['DO', 'Dominican Republic'], '829' => ['DO', 'Dominican Republic'],
+        '849' => ['DO', 'Dominican Republic'], '868' => ['TT', 'Trinidad and Tobago'], '869' => ['KN', 'Saint Kitts and Nevis'],
+    ];
+
+    /** Every recognised dialling code => ISO region, longest code first. */
+    private static function allCodes(): array
+    {
+        static $all = null;
+        if ($all === null) {
+            $all = self::CODES;
+            foreach (self::MORE_CODES as $code => [$iso, $_name]) {
+                $all[(string) $code] = $iso;
+            }
+            uksort($all, fn ($a, $b) => strlen((string) $b) <=> strlen((string) $a));
+        }
+
+        return $all;
+    }
+
+    /** A country's name from its ISO region, from either list. */
+    private static function countryName(?string $region): ?string
+    {
+        if ($region === null) {
+            return null;
+        }
+        if (isset(self::COUNTRIES[$region])) {
+            return self::COUNTRIES[$region][0];
+        }
+        foreach (self::MORE_CODES as [$iso, $name]) {
+            if ($iso === $region) {
+                return $name;
+            }
+        }
+        foreach (self::NANP_OTHER as [$iso, $name]) {
+            if ($iso === $region) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
 
     /**
      * Countries offered in the booking form's phone picker (ETO-style flag +
@@ -159,9 +244,13 @@ class Phone
                 : null;
         }
         if (! str_starts_with($d, '0')) {
-            return strlen($d) === 10 && $d[0] === '7'
-                ? null
-                : 'Please check your phone number. UK numbers start with 0, for example 07700 900123. For a number abroad, start with + and the country code.';
+            // Ten digits typed without the 0 (7700900123, 1143998242) or a US/Canada
+            // number without its +1 (2125550123): check it the way it will be read.
+            if (strlen($d) === 10 && ($wa = self::wa($d)) !== null) {
+                return str_starts_with($wa, '44') ? self::ukProblem('0'.substr($wa, 2)) : null;
+            }
+
+            return 'Please check your phone number. UK numbers start with 0, for example 07700 900123. For a number abroad, start with + and the country code.';
         }
 
         return self::ukProblem($d);
@@ -320,7 +409,7 @@ class Phone
         if ($d === null) {
             return null;
         }
-        foreach (self::CODES as $code => $_region) {
+        foreach (self::allCodes() as $code => $_region) {
             $code = (string) $code; // PHP casts numeric array keys to int — keep it a string
             if (str_starts_with($d, $code)) {
                 return [$code, substr($d, strlen($code))];
@@ -343,10 +432,12 @@ class Phone
         }
         // +1 is shared by the US and Canada: the area code tells them apart.
         if ($split[0] === '1' && strlen($split[1]) === 10) {
-            return PhoneAreaCodes::NANP[substr($split[1], 0, 3)][1] ?? 'US';
+            $area = substr($split[1], 0, 3);
+
+            return self::NANP_OTHER[$area][0] ?? PhoneAreaCodes::NANP[$area][1] ?? 'US';
         }
 
-        return self::CODES[$split[0]] ?? null;
+        return self::allCodes()[$split[0]] ?? null;
     }
 
     /**
@@ -362,9 +453,9 @@ class Phone
             return null;
         }
         $region = self::region($number);
-        $country = $region ? (self::COUNTRIES[$region][0] ?? null) : null;
+        $country = self::countryName($region);
 
-        if ($split[0] === '1' && strlen($split[1]) === 10
+        if ($split[0] === '1' && strlen($split[1]) === 10 && ! isset(self::NANP_OTHER[substr($split[1], 0, 3)])
             && ($place = PhoneAreaCodes::NANP[substr($split[1], 0, 3)][0] ?? null)) {
             return $place.($country ? ', '.$country : '');
         }
@@ -419,7 +510,12 @@ class Phone
             return '+353 1 '.substr($rest, 1, 3).' '.substr($rest, 4);
         }
 
-        // France / Belgium mobiles: +33 6 12 34 56 78.
+        // Belgium mobiles (04xx): +32 470 12 34 56.
+        if ($code === '32' && strlen($rest) === 9 && $rest[0] === '4') {
+            return '+32 '.substr($rest, 0, 3).' '.trim(chunk_split(substr($rest, 3), 2, ' '));
+        }
+
+        // France / Belgium: +33 6 12 34 56 78.
         if (in_array($code, ['33', '32'], true) && strlen($rest) === 9) {
             return '+'.$code.' '.$rest[0].' '.trim(chunk_split(substr($rest, 1), 2, ' '));
         }
@@ -439,10 +535,23 @@ class Phone
             return '+49 '.substr($rest, 0, 3).' '.substr($rest, 3);
         }
 
-        // Everyone else: "+<code> " then the rest in groups of three.
-        $grouped = trim(chunk_split($rest, 3, ' '));
+        // Everyone else: "+<code> " then the rest in readable groups, never ending
+        // on a lone digit (+92 300 123 4567, +974 3312 3456, +86 138 0013 8000).
+        $groups = match (strlen($rest)) {
+            7 => [3, 4], 8 => [4, 4], 9 => [3, 3, 3], 10 => [3, 3, 4], 11 => [3, 4, 4], 12 => [4, 4, 4],
+            default => null,
+        };
+        if ($groups === null) {
+            return '+'.$code.' '.trim(chunk_split($rest, 3, ' '));
+        }
+        $parts = [];
+        $at = 0;
+        foreach ($groups as $len) {
+            $parts[] = substr($rest, $at, $len);
+            $at += $len;
+        }
 
-        return '+'.$code.' '.$grouped;
+        return '+'.$code.' '.implode(' ', $parts);
     }
 
     /**
