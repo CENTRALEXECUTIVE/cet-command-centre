@@ -107,6 +107,9 @@
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
             {!! $row('Name', $booking->displayName() ?: $booking->customer?->name) !!}
             {!! $row('Phone', \App\Support\Phone::display($booking->customer?->phone)) !!}
+            @if($booking->leadPhone())
+                {!! $row('Passenger mobile', trim(\App\Support\Phone::display($booking->leadPhone()).(($loc = \App\Support\Phone::location($booking->leadPhone())) ? ' ('.$loc.')' : ''))) !!}
+            @endif
             {!! $row('Email', $booking->customer?->email) !!}
             {!! $row('Reference', $trip ? $trip['refs'] : $ref) !!}
             {!! $row('Booked', ($booking->created_at ?? now())->timezone(config('app.timezone'))->format('d/m/Y · H:i')) !!}

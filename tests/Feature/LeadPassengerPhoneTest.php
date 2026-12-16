@@ -72,4 +72,28 @@ class LeadPassengerPhoneTest extends TestCase
         $this->actingAs($admin)->get(route('bookings.edit', $b))->assertOk()
             ->assertSee('name="booking_for_other" value="1" checked', false);
     }
+
+    public function test_confirmation_email_shows_the_lead_passengers_own_mobile(): void
+    {
+        // Steve books for Bob Feeser (16 Dec 2026): the booker's email showed only
+        // Steve's number. The traveller's mobile is listed too, laid out by country.
+        $b = app(BookingService::class)->createFromForm($this->data([
+            'customer_name' => 'Steve Webster', 'lead_name' => 'Bob Feeser',
+            'customer_phone' => '07800799157', 'lead_phone' => '+1203274-0294',
+        ]), User::factory()->create(['role' => UserRole::Admin]))->fresh();
+
+        $html = (new \App\Mail\BookingConfirmationMail($b))->render();
+
+        $this->assertStringContainsString('Lead passenger mobile:', $html);
+        $this->assertStringContainsString('+1 (203) 274-0294', $html);
+    }
+
+    public function test_booking_page_says_where_a_foreign_passenger_number_is_from(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $b = app(BookingService::class)->createFromForm($this->data(['lead_phone' => '+12032740294']), $admin);
+
+        $this->actingAs($admin)->get(route('bookings.show', $b))->assertOk()
+            ->assertSee('+1 (203) 274-0294')->assertSee('Connecticut, United States');
+    }
 }

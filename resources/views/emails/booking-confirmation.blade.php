@@ -101,6 +101,10 @@
             @endphp
             {!! $row('Name:', $cForOther ? $cBooker : ($cLead ?: $booking->customer?->name)) !!}
             @if($cForOther){!! $row('Lead passenger:', $cLead) !!}@endif
+            @if($cForOther && $booking->leadPhone())
+                {{-- The traveller's own mobile (the driver is connected to it on the day). --}}
+                {!! $row('Lead passenger mobile:', \App\Support\Phone::display($booking->leadPhone())) !!}
+            @endif
             @php
                 // VAT invoice to a business: show the company too, so the email matches the invoice.
                 $vatCompany = $booking->vatInvoiceRequested()
@@ -110,7 +114,7 @@
             @if($vatCompany !== '')
                 {!! $row('Company:', $vatCompany) !!}
             @endif
-            {!! $row('Phone number:', \App\Support\Phone::display($booking->customer?->phone)) !!}
+            {!! $row($cForOther ? 'Booker\'s phone:' : 'Phone number:', \App\Support\Phone::display($booking->customer?->phone)) !!}
             {!! $row('Email:', $booking->customer?->email) !!}
         </table>
     </td></tr>

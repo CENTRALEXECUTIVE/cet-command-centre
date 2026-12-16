@@ -336,8 +336,38 @@ class Phone
     public static function region(?string $number): ?string
     {
         $split = self::split($number);
+        if ($split === null) {
+            return null;
+        }
+        // +1 is shared by the US and Canada: the area code tells them apart.
+        if ($split[0] === '1' && strlen($split[1]) === 10) {
+            return PhoneAreaCodes::NANP[substr($split[1], 0, 3)][1] ?? 'US';
+        }
 
-        return $split ? (self::CODES[$split[0]] ?? null) : null;
+        return self::CODES[$split[0]] ?? null;
+    }
+
+    /**
+     * Where a number is from, for showing beside it the way a phone does:
+     * "Connecticut, United States" for +1 203…, "Ontario, Canada" for +1 416…,
+     * "Ireland" for +353…. Null for UK numbers (home, nothing to say) and for
+     * numbers we can't place.
+     */
+    public static function location(?string $number): ?string
+    {
+        $split = self::split($number);
+        if ($split === null || $split[0] === '44') {
+            return null;
+        }
+        $region = self::region($number);
+        $country = $region ? (self::COUNTRIES[$region][0] ?? null) : null;
+
+        if ($split[0] === '1' && strlen($split[1]) === 10
+            && ($place = PhoneAreaCodes::NANP[substr($split[1], 0, 3)][0] ?? null)) {
+            return $place.($country ? ', '.$country : '');
+        }
+
+        return $country;
     }
 
     /**
@@ -369,24 +399,73 @@ class Phone
 
         [$code, $rest] = $split;
 
-        // UK: show the familiar national form (07700 900123 / 0114 399 8242).
+        // UK: the familiar national form, grouped the way BT/Ofcom write it.
         if ($code === '44') {
-            $national = '0'.$rest;
-            if (strlen($national) === 11 && str_starts_with($national, '07')) {
-                return substr($national, 0, 5).' '.substr($national, 5); // 07700 900123
-            }
-
-            return $national;
+            return self::ukDisplay('0'.$rest);
         }
 
-        // US / Canada: +1 734 629 2334.
+        // US / Canada, written the North American way: +1 (203) 274-0294.
         if ($code === '1' && strlen($rest) === 10) {
-            return '+1 '.substr($rest, 0, 3).' '.substr($rest, 3, 3).' '.substr($rest, 6);
+            return '+1 ('.substr($rest, 0, 3).') '.substr($rest, 3, 3).'-'.substr($rest, 6);
+        }
+
+        // Ireland: +353 86 088 9895 (mobiles 08x), Dublin +353 1 234 5678.
+        if ($code === '353' && strlen($rest) === 9 && $rest[0] === '8') {
+            return '+353 '.substr($rest, 0, 2).' '.substr($rest, 2, 3).' '.substr($rest, 5);
+        }
+        if ($code === '353' && strlen($rest) === 8 && $rest[0] === '1') {
+            return '+353 1 '.substr($rest, 1, 3).' '.substr($rest, 4);
+        }
+
+        // France / Belgium mobiles: +33 6 12 34 56 78.
+        if (in_array($code, ['33', '32'], true) && strlen($rest) === 9) {
+            return '+'.$code.' '.$rest[0].' '.trim(chunk_split(substr($rest, 1), 2, ' '));
+        }
+
+        // Spain: +34 612 34 56 78.
+        if ($code === '34' && strlen($rest) === 9) {
+            return '+34 '.substr($rest, 0, 3).' '.trim(chunk_split(substr($rest, 3), 2, ' '));
+        }
+
+        // Netherlands mobiles: +31 6 1234 5678.
+        if ($code === '31' && strlen($rest) === 9 && $rest[0] === '6') {
+            return '+31 6 '.substr($rest, 1, 4).' '.substr($rest, 5);
+        }
+
+        // Germany mobiles (15x/16x/17x): +49 151 23456789.
+        if ($code === '49' && preg_match('/^1[5-7]\d/', $rest)) {
+            return '+49 '.substr($rest, 0, 3).' '.substr($rest, 3);
         }
 
         // Everyone else: "+<code> " then the rest in groups of three.
         $grouped = trim(chunk_split($rest, 3, ' '));
 
         return '+'.$code.' '.$grouped;
+    }
+
+    /**
+     * A UK national number grouped by its type: 07700 900123 (mobile),
+     * 020 7946 0018 (London and the other 02x cities), 0114 399 8242 (the
+     * 011x / 01x1 cities), 0300 123 4567 (03/08/09), 01226 123456 (other areas).
+     */
+    private static function ukDisplay(string $n): string
+    {
+        if (strlen($n) !== 11) {
+            return $n;
+        }
+        if (str_starts_with($n, '07')) {
+            return substr($n, 0, 5).' '.substr($n, 5);
+        }
+        if (str_starts_with($n, '02')) {
+            return substr($n, 0, 3).' '.substr($n, 3, 4).' '.substr($n, 7);
+        }
+        if (preg_match('/^(011\d|01\d1)/', $n) || preg_match('/^0[389]/', $n)) {
+            return substr($n, 0, 4).' '.substr($n, 4, 3).' '.substr($n, 7);
+        }
+        if (str_starts_with($n, '01')) {
+            return substr($n, 0, 5).' '.substr($n, 5);
+        }
+
+        return $n;
     }
 }
