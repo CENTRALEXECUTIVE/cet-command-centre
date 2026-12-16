@@ -36,7 +36,10 @@
         hint.style.color = d.problem ? '#b8860b' : '';
         if (tidy && !d.problem) input.value = d.display;
       })
-      .catch(function () { /* offline: the server still reads it on save */ });
+      .catch(function () {
+        // Offline / failed: don't leave the previous number's country showing.
+        if ((input.value || '').trim() === v) { hint.textContent = ''; input._phone = null; }
+      });
   }
 
   var timers = {};
@@ -52,6 +55,13 @@
     clearTimeout(timers[input.id]);
     lookup(input, true);
   }, true);
+  // A box cleared by script (unticking "Booking for someone else") fires no input
+  // event, so drop its hint on any change of the form instead.
+  document.addEventListener('change', function () {
+    document.querySelectorAll('[data-phone-auto]').forEach(function (i) {
+      if (!(i.value || '').trim()) { var h = document.getElementById(i.id + '_auto_hint'); if (h) h.textContent = ''; i._phone = null; }
+    });
+  });
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-phone-auto]').forEach(function (i) { if (i.value) lookup(i, false); });
   });

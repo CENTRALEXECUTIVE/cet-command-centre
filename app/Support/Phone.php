@@ -24,6 +24,10 @@ class Phone
         if ($d === '' || strlen($d) < 7) {
             return null;
         }
+        // Written with its country code ("+47 912 34 567", "0047…"): the digits are
+        // already international, so the bare-number guesses below must not re-read
+        // them (a Norwegian +47 912… is not +1 479…, an Icelandic +354… not +44 354…).
+        $international = preg_match('/^[^\d]*\+/', (string) $number) === 1 || str_starts_with($d, '00');
 
         // 00 international access prefix → drop it (0044… → 44…).
         if (str_starts_with($d, '00')) {
@@ -31,6 +35,7 @@ class Phone
         } elseif (str_starts_with($d, '0')) {
             // National trunk 0 → UK country code (07700… → 447700…).
             $d = '44'.substr($d, 1);
+            $international = true; // now carries its code: not a bare ten-digit number
         }
 
         // "+44 (0)7…" leaves 44 0 7… — strip the stray trunk 0 after the 44.
@@ -41,7 +46,7 @@ class Phone
         // Ten digits with a US/Canada area code that can't start a UK number
         // (UK numbers without their 0 start 1, 20/23/24/28/29, 3, 7, 8 or 9): a
         // New York 2125550123 is +1 212…, not a non-existent UK 021 number.
-        if (strlen($d) === 10 && preg_match('/^(2[125-7]|[4-6])/', $d)
+        if (! $international && strlen($d) === 10 && preg_match('/^(2[125-7]|[4-6])/', $d)
             && isset(PhoneAreaCodes::NANP[substr($d, 0, 3)])) {
             return '1'.$d;
         }
@@ -49,7 +54,9 @@ class Phone
         // A bare UK number with no country code or trunk 0: mobile 7700900123,
         // or a landline typed without its 0 (1143998242, 2079460018). Ten digits
         // like that are UK; left alone they'd be misread as another country's code.
-        if (strlen($d) === 10 && preg_match('/^[1-37-9]/', $d)) {
+        // (A "+7" with ten digits can't be Russian — they have eleven — so that one is
+        // still read as a UK mobile missing its 0, as it always was.)
+        if (strlen($d) === 10 && preg_match($international ? '/^7/' : '/^[1-37-9]/', $d)) {
             $d = '44'.$d;
         }
 
@@ -483,10 +490,12 @@ class Phone
      */
     public static function display(?string $number): ?string
     {
-        $split = self::split($number);
+        $raw = trim((string) $number);
+        // Two numbers or an extension in one field ("07700 900123 / 07700 900124",
+        // "… x123"): laying it out would run every digit together, so show it as typed.
+        $extra = preg_replace('/\D/', '', $raw) !== preg_replace('/\D/', '', self::cleanPaste($raw));
+        $split = $extra ? null : self::split($number);
         if ($split === null) {
-            $raw = trim((string) $number);
-
             return $raw === '' ? null : $raw;
         }
 

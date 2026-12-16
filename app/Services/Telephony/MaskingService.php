@@ -474,6 +474,13 @@ class MaskingService
             return '+44'.$digits;
         }
 
+        // Any other bare ten digits are read exactly as the rest of the system reads
+        // them (Phone::wa): a UK landline without its 0 (1143998242 → +44…) or a
+        // US/Canada number without its +1 (2125550123 → +1…), never +1143… / +212….
+        if (strlen($digits) === 10) {
+            return \App\Support\Phone::e164($digits) ?? '+'.$digits;
+        }
+
         return '+'.$digits;
     }
 }

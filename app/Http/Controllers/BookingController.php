@@ -909,7 +909,13 @@ class BookingController extends Controller
             'corporate_account_id', 'cost_code', 'corporate_reference', 'vat_invoice', 'vat_company', 'vat_number',
             'vat_address', 'child_seats', 'booster_seats', 'infant_seats', 'special_requests', 'driver_notes',
             'wheelchair', 'ribbon', 'booking_source', 'heard_about'] as $k) {
-            if (! $ret || (string) ($data[$k] ?? '') !== (string) ($before[$k] ?? '')) {
+            $was = (string) ($before[$k] ?? '');
+            $now = (string) ($data[$k] ?? '');
+            // Numbers are shown laid out ("07700 900123") but stored international
+            // (+447700900123): the same number re-saved hasn't changed.
+            $samePhone = in_array($k, ['lead_phone', 'customer_phone'], true)
+                && \App\Support\Phone::e164($was) !== null && \App\Support\Phone::e164($was) === \App\Support\Phone::e164($now);
+            if (! $ret || ($now !== $was && ! $samePhone)) {
                 $retData[$k] = $data[$k] ?? null;
             }
         }
