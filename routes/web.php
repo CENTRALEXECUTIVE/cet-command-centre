@@ -459,6 +459,8 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         // Paste a message → formats it into the exact CET calendar block to copy
         // onto Google Calendar. Never creates a booking (calendar is the origin).
         Route::get('intake', [\App\Http\Controllers\Admin\BookingIntakeController::class, 'index'])->name('intake.index');
+        // Booking form: recognise a typed phone number (country, place, layout) — no picker.
+        Route::get('phone/lookup', \App\Http\Controllers\Admin\PhoneLookupController::class)->middleware('throttle:120,1')->name('phone.lookup');
         // AI phone agent: calls answered, booking requests to confirm.
         Route::get('phone-calls', [\App\Http\Controllers\Admin\PhoneCallController::class, 'index'])->name('phone-calls.index');
         Route::get('phone-calls/setup', [\App\Http\Controllers\Admin\PhoneCallController::class, 'setup'])->name('phone-calls.setup');

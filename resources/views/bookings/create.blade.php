@@ -103,7 +103,8 @@
                         <label for="lead_name" style="font-weight:600">Lead passenger name</label>
                         <input id="lead_name" name="lead_name" autocomplete="off" value="{{ $leadNameVal }}" placeholder="e.g. Erik Toth">
                         <label for="lead_phone" style="font-weight:600;margin-top:8px;display:block">Lead passenger number</label>
-                        <input id="lead_phone" name="lead_phone" type="tel" inputmode="tel" autocomplete="off" value="{{ $leadPhoneVal }}" placeholder="e.g. 07700 900123">
+                        <input id="lead_phone" name="lead_phone" type="tel" inputmode="tel" autocomplete="off" value="{{ filled($leadPhoneVal) ? \App\Support\Phone::display($leadPhoneVal) : '' }}" placeholder="Any format, e.g. 07700 900123 or +1 203 274 0294" data-phone-auto="{{ route('phone.lookup') }}">
+                        <script src="{{ asset('js/cet-phone-auto.js') }}?v=1" defer></script>
                         <div class="hint">The details above are who books &amp; pays (they get the confirmation and invoice). The lead passenger's name goes on the job, the name board and the driver's sheet; the driver's masked line connects to their number on the day.</div>
                     </div>
                     <script>

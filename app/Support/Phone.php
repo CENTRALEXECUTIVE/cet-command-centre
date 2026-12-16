@@ -38,8 +38,10 @@ class Phone
             $d = '44'.substr($d, 3);
         }
 
-        // A bare UK mobile with no country code or trunk 0 (7700900123).
-        if (strlen($d) === 10 && str_starts_with($d, '7')) {
+        // A bare UK number with no country code or trunk 0: mobile 7700900123,
+        // or a landline typed without its 0 (1143998242, 2079460018). Ten digits
+        // like that are UK; left alone they'd be misread as another country's code.
+        if (strlen($d) === 10 && preg_match('/^[1-37-9]/', $d)) {
             $d = '44'.$d;
         }
 
