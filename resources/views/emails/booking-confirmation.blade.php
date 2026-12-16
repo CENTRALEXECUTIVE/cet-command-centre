@@ -114,7 +114,11 @@
             @if($vatCompany !== '')
                 {!! $row('Company:', $vatCompany) !!}
             @endif
-            {!! $row($cForOther ? 'Booker\'s phone:' : 'Phone number:', \App\Support\Phone::display($booking->customer?->phone)) !!}
+            {{-- Booked for someone else (directors, 16 Dec 2026): only the lead passenger's
+                 mobile is shown, never the booker's number; the booker is reached by email. --}}
+            @unless($cForOther)
+                {!! $row('Phone number:', \App\Support\Phone::display($booking->customer?->phone)) !!}
+            @endunless
             {!! $row('Email:', $booking->customer?->email) !!}
         </table>
     </td></tr>

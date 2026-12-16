@@ -81,11 +81,14 @@ class LeadPassengerPhoneTest extends TestCase
             'customer_name' => 'Steve Webster', 'lead_name' => 'Bob Feeser',
             'customer_phone' => '07800799157', 'lead_phone' => '+1203274-0294',
         ]), User::factory()->create(['role' => UserRole::Admin]))->fresh();
+        $b->customer?->forceFill(['phone' => '+447800799157'])->save();
 
-        $html = (new \App\Mail\BookingConfirmationMail($b))->render();
+        $html = (new \App\Mail\BookingConfirmationMail($b->fresh()))->render();
 
         $this->assertStringContainsString('Lead passenger mobile:', $html);
         $this->assertStringContainsString('+1 (203) 274-0294', $html);
+        $this->assertStringNotContainsString('Phone number:', $html, 'the booker\'s number is not shown');
+        $this->assertStringNotContainsString('07800', $html);
     }
 
     public function test_booking_page_says_where_a_foreign_passenger_number_is_from(): void
