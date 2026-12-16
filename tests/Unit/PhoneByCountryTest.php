@@ -49,4 +49,33 @@ class PhoneByCountryTest extends TestCase
         $this->assertSame('+31 6 1234 5678', Phone::display('+31612345678'));
         $this->assertSame('+49 151 23456789', Phone::display('+4915123456789'));
     }
+
+    public function test_a_us_number_without_its_plus_one_is_not_read_as_uk(): void
+    {
+        // 021 isn't a UK code, so 2125550123 can only be New York.
+        $this->assertSame('+12125550123', Phone::e164(Phone::normalise('2125550123')));
+        $this->assertSame('New York, United States', Phone::location('+12125550123'));
+        // A UK number typed without its 0 is still UK, with no warning.
+        $this->assertSame('+441143998242', Phone::e164(Phone::normalise('1143998242')));
+        $this->assertNull(Phone::problem('1143998242'));
+        $this->assertNull(Phone::problem('7800799157'));
+    }
+
+    public function test_caribbean_plus_one_numbers_name_their_island(): void
+    {
+        $this->assertSame('Jamaica', Phone::location('+18765550100'));
+        $this->assertSame('Puerto Rico', Phone::location('+17875550100'));
+        $this->assertSame('JM', Phone::region('+18765550100'));
+    }
+
+    public function test_more_countries_are_recognised_and_laid_out_without_a_stray_digit(): void
+    {
+        $this->assertSame('China', Phone::location('+8613800138000'));
+        $this->assertSame('+86 138 0013 8000', Phone::display('+8613800138000'));
+        $this->assertSame('Nigeria', Phone::location('+2348031234567'));
+        $this->assertSame('Japan', Phone::location('+819012345678'));
+        $this->assertSame('+92 300 123 4567', Phone::display('+923001234567'));
+        $this->assertSame('+974 3312 3456', Phone::display('+97433123456'));
+        $this->assertSame('+32 470 12 34 56', Phone::display('+32470123456'));
+    }
 }
