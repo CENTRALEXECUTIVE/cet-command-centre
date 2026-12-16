@@ -490,10 +490,12 @@ class Phone
      */
     public static function display(?string $number): ?string
     {
-        $split = self::split($number);
+        $raw = trim((string) $number);
+        // Two numbers or an extension in one field ("07700 900123 / 07700 900124",
+        // "… x123"): laying it out would run every digit together, so show it as typed.
+        $extra = preg_replace('/\D/', '', $raw) !== preg_replace('/\D/', '', self::cleanPaste($raw));
+        $split = $extra ? null : self::split($number);
         if ($split === null) {
-            $raw = trim((string) $number);
-
             return $raw === '' ? null : $raw;
         }
 
