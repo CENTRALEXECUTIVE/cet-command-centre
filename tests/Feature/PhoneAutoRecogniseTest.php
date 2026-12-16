@@ -32,14 +32,16 @@ class PhoneAutoRecogniseTest extends TestCase
         }
     }
 
-    public function test_lookup_reads_uk_numbers_as_uk(): void
+    public function test_lookup_reads_uk_numbers_as_uk_and_never_guesses_ten_bare_digits(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);
 
-        $this->actingAs($admin)->getJson(route('phone.lookup', ['n' => '7800799157']))
+        $this->actingAs($admin)->getJson(route('phone.lookup', ['n' => '07800 799157']))
             ->assertJson(['ok' => true, 'e164' => '+447800799157', 'display' => '07800 799157', 'place' => 'United Kingdom']);
-        $this->actingAs($admin)->getJson(route('phone.lookup', ['n' => '1143998242']))
-            ->assertJson(['e164' => '+441143998242', 'display' => '0114 399 8242']);
+        // Ten bare digits that could be UK (missing its 0) or American: not placed, asked.
+        $r = $this->actingAs($admin)->getJson(route('phone.lookup', ['n' => '7800799157']))->assertJson(['ok' => false]);
+        $this->assertStringContainsString('add the 0', (string) $r->json('problem'));
+        $this->assertStringContainsString('+1', (string) $r->json('problem'));
     }
 
     public function test_lookup_is_office_only(): void

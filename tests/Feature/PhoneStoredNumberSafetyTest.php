@@ -46,11 +46,17 @@ class PhoneStoredNumberSafetyTest extends TestCase
         }
     }
 
-    public function test_bare_ten_digit_numbers_are_still_read_as_before(): void
+    public function test_bare_ten_digit_numbers_are_never_guessed_as_uk(): void
     {
+        // Directors, 16 Dec 2026: ten bare digits are not a UK number. Only one that
+        // can ONLY be American becomes +1; anything that could be either is not placed.
         $this->assertSame('+12125550123', Phone::e164('2125550123'));
-        $this->assertSame('+447700900123', Phone::e164('7700900123'));
-        $this->assertSame('+441143998242', Phone::e164('1143998242'));
+        $this->assertNull(Phone::e164('7700900123'));
+        $this->assertNull(Phone::e164('1143998242'));
+        $this->assertNull(Phone::e164('2032740294')); // London 020 3274 0294 or Connecticut: ask
+        // A number already ON FILE in that shape is still dialled as before (UK mobile).
+        $this->assertSame('+447700900123', Phone::storedE164('7700900123'));
+        $this->assertNull(Phone::storedE164('1143998242'));
         $this->assertSame('+447700900123', Phone::e164('+7700900123')); // legacy: never a real +7 number
     }
 

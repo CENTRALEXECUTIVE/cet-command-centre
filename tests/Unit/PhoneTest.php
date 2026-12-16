@@ -26,7 +26,7 @@ class PhoneTest extends TestCase
             'spaces and dashes' => ['07700-900 123', '447700900123'],
             '00 international prefix' => ['0044 7700 900123', '447700900123'],
             '00 44 with stray zero' => ['0044 (0)7700900123', '447700900123'],
-            'bare uk mobile no code' => ['7700900123', '447700900123'],
+            'bare ten digits never guessed as uk' => ['7700900123', null],
             'empty' => ['', null],
             'null' => [null, null],
             'too short' => ['12345', null],

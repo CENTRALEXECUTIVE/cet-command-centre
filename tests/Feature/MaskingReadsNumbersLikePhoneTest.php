@@ -52,14 +52,15 @@ class MaskingReadsNumbersLikePhoneTest extends TestCase
         ]);
     }
 
-    public function test_a_uk_landline_without_its_0_is_dialled_as_uk(): void
+    public function test_a_landline_stored_without_its_0_is_never_dialled_as_a_guess(): void
     {
+        // 1143998242 could be Sheffield missing its 0 — the system won't guess (it used
+        // to dial +1143998242). The office corrects the number; nobody wrong is rung.
         $this->jobFor('1143998242');
         $this->assertFalse(Phone::isForeign('1143998242'));
 
         $masking = app(MaskingService::class);
-        $this->assertSame('+441143998242', $masking->counterpartFor('07700900222'), 'the driver reaches the customer');
-        $this->assertSame('+447700900222', $masking->counterpartFor('+441143998242'), 'the customer reaches the driver');
+        $this->assertNull($masking->counterpartFor('07700900222'));
     }
 
     public function test_a_us_number_without_its_plus_1_is_dialled_as_us(): void

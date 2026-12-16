@@ -19,7 +19,7 @@ class PhoneNorthAmericanTest extends TestCase
     {
         $this->assertSame('+441143998242', Phone::normalise('0114 399 8242', 'GB'));
         $this->assertSame('+447464905385', Phone::normalise('07464 905385', 'GB'));
-        $this->assertSame('+447464905385', Phone::normalise('7464 905385', 'GB'));
+        $this->assertSame('7464 905385', Phone::normalise('7464 905385', 'GB')); // ten bare digits: kept as typed, never guessed
         $this->assertSame('+442079460958', Phone::normalise('020 7946 0958', 'GB'));
         $this->assertSame('+447405172435', Phone::normalise('+44 7405 172435', 'GB'));
     }

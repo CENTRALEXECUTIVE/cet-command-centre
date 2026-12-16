@@ -84,6 +84,13 @@ class WhatsAppService
         if (blank($message->to_address)) {
             return $this->markFailed($message, 'No destination number.');
         }
+        // Ten bare digits that could be a UK number missing its 0 OR another country's:
+        // never guess (directors, 16 Dec 2026) — the office fixes the number first.
+        $digits = preg_replace('/\D/', '', (string) $message->to_address);
+        if (\App\Support\Phone::storedE164($message->to_address) === null && strlen($digits) === 10
+            && ! preg_match('/^\s*\+/', (string) $message->to_address)) {
+            return $this->markFailed($message, 'The number has 10 digits with no 0 or country code — correct it on the booking first.');
+        }
 
         if (! $this->configured()) {
             // Log transport — record as sent so the workflow proceeds.
@@ -141,7 +148,7 @@ class WhatsAppService
         // Read the number like everywhere else (bare 7700900123 is +447700900123,
         // not +77…; "+44 (0)7…" loses the stray 0), so a resend reaches the same
         // person the wa.me link and the booking page show.
-        if ($e164 = \App\Support\Phone::e164($number)) {
+        if ($e164 = \App\Support\Phone::storedE164($number)) {
             return $e164;
         }
         $number = preg_replace('/[^0-9+]/', '', $number);

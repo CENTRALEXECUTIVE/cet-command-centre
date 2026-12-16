@@ -364,7 +364,7 @@ class TwilioMessageLog
     private function norm(string $n): string
     {
         // Same reading as everywhere else, so the log matches Twilio's E.164.
-        if ($e164 = \App\Support\Phone::e164($n)) {
+        if ($e164 = \App\Support\Phone::storedE164($n)) {
             return $e164;
         }
         $n = preg_replace('/[^\d+]/', '', $n);
