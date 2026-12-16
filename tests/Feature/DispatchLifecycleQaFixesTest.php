@@ -34,6 +34,10 @@ class DispatchLifecycleQaFixesTest extends TestCase
         $this->actingAs($admin)->post(route('despatch.reassign', $job), ['driver_id' => $bDriver->id])->assertRedirect();
         $this->assertSame($bDriver->id, $job->fresh()->driver_id);
         $this->assertSame(BookingStatus::Allocated, $job->fresh()->status);
+        // The history records the acceptance being cleared, not "accepted → accepted".
+        $this->assertDatabaseHas('booking_status_histories', [
+            'booking_id' => $job->id, 'from_status' => 'accepted', 'to_status' => 'allocated',
+        ]);
     }
 
     public function test_reassign_without_a_driver_field_does_not_crash(): void

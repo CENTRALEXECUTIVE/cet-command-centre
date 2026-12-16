@@ -237,20 +237,19 @@ class DespatchController extends Controller
             $this->status->allocateDriver($booking, $driver, $by);
         } else {
             // Mid-flow swap: keep the job's current status, change the person.
-            $booking->statusHistory()->create([
-                'from_status' => $booking->status->value,
-                'to_status' => $booking->status->value,
-                'changed_by' => $by->id,
-                'note' => "Reassigned from {$from} to {$driver->name}",
-                'created_at' => now(),
-            ]);
             // An ACCEPTED job goes back to an offer: the new driver never accepted it
             // (QA 25 Nov 2026: it stayed "Accepted" under someone who'd never seen it).
-            $fill = ['driver_id' => $driver->id];
-            if ($booking->status === BookingStatus::Accepted) {
-                $fill['status'] = BookingStatus::Allocated->value;
-            }
-            $booking->forceFill($fill)->save();
+            $wasAccepted = $booking->status === BookingStatus::Accepted;
+            $toStatus = $wasAccepted ? BookingStatus::Allocated : $booking->status;
+            $booking->statusHistory()->create([
+                'from_status' => $booking->status->value,
+                'to_status' => $toStatus->value,
+                'changed_by' => $by->id,
+                'note' => "Reassigned from {$from} to {$driver->name}"
+                    .($wasAccepted ? ' — acceptance cleared, new driver must accept' : ''),
+                'created_at' => now(),
+            ]);
+            $booking->forceFill(['driver_id' => $driver->id, 'status' => $toStatus->value])->save();
 
             // Fresh masked session for the new driver; the old one dies now.
             app(\App\Services\Telephony\TwilioProxyService::class)->reassignDriver($booking->fresh(['customer']), $driver);
