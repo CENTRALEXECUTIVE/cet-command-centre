@@ -58,7 +58,7 @@ class LeadPassengerPhoneTest extends TestCase
         $admin = User::factory()->create(['role' => UserRole::Admin]);
         $b = app(BookingService::class)->createFromForm($this->data(['lead_phone' => '07700900123']), $admin);
         $this->actingAs($admin)->get(route('bookings.show', $b))->assertOk()->assertSee('Passenger mobile')->assertSee('+447700900123');
-        $this->actingAs($admin)->get(route('bookings.edit', $b))->assertOk()->assertSee('name="lead_phone"', false)->assertSee('+447700900123');
+        $this->actingAs($admin)->get(route('bookings.edit', $b))->assertOk()->assertSee('name="lead_phone"', false)->assertSee('value="07700 900123"', false);
     }
 
     public function test_form_shows_booker_first_then_a_tick_for_someone_else(): void
