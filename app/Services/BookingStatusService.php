@@ -45,6 +45,44 @@ class BookingStatusService
      */
     public function allocateDriver(Booking $booking, User $driver, User $actor): Booking
     {
+        $from = $booking->status;
+
+        // Re-allocating a job that's already allocated or accepted. A different
+        // driver means the acceptance is cleared: the job goes back to
+        // "allocated" and the new driver has to accept it again.
+        if (in_array($from, [BookingStatus::Allocated, BookingStatus::Accepted], true)) {
+            if ($booking->driver_id === $driver->id) {
+                return $booking; // Same driver — nothing changes, acceptance kept.
+            }
+
+            if (! $actor->isAdmin()) {
+                throw new AuthorizationException('Only the office can re-allocate a job.');
+            }
+
+            return DB::transaction(function () use ($booking, $driver, $actor, $from) {
+                $previous = $booking->driver?->name ?? 'no driver';
+                $note = "Re-allocated from {$previous} to {$driver->name}"
+                    .($from === BookingStatus::Accepted ? ' — acceptance cleared, must be accepted again' : '');
+
+                $booking->forceFill([
+                    'driver_id' => $driver->id,
+                    'status' => BookingStatus::Allocated->value,
+                ])->save();
+
+                $booking->statusHistory()->create([
+                    'from_status' => $from->value,
+                    'to_status' => BookingStatus::Allocated->value,
+                    'changed_by' => $actor->id,
+                    'note' => $note,
+                    'created_at' => now(),
+                ]);
+
+                $this->fireSideEffects($booking, BookingStatus::Allocated);
+
+                return $booking;
+            });
+        }
+
         return DB::transaction(function () use ($booking, $driver, $actor) {
             $booking->forceFill(['driver_id' => $driver->id])->save();
 

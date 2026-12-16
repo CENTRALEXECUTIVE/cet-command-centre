@@ -85,6 +85,69 @@ class DespatchBoardTest extends TestCase
         ]);
     }
 
+    public function test_reallocating_an_accepted_job_clears_the_acceptance(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
+        $cover = User::factory()->create(['role' => 'driver', 'name' => 'Hamza Cover', 'is_active' => true]);
+        $booking = $this->pendingBooking(['status' => BookingStatus::Accepted, 'driver_id' => $abdi->id]);
+
+        $this->actingAs($admin)
+            ->post(route('despatch.allocate', $booking), ['driver_id' => $cover->id])
+            ->assertRedirect()
+            ->assertSessionHas('status', fn ($m) => str_contains($m, 'needs accepting again'));
+
+        $booking->refresh();
+        $this->assertEquals($cover->id, $booking->driver_id);
+        $this->assertEquals(BookingStatus::Allocated, $booking->status);
+        $this->assertDatabaseHas('booking_status_histories', [
+            'booking_id' => $booking->id, 'from_status' => 'accepted', 'to_status' => 'allocated', 'changed_by' => $admin->id,
+        ]);
+
+        // The new driver now accepts it themselves.
+        $this->assertTrue($booking->status->canTransitionTo(BookingStatus::Accepted));
+    }
+
+    public function test_reallocating_to_the_same_driver_keeps_the_acceptance(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
+        $booking = $this->pendingBooking(['status' => BookingStatus::Accepted, 'driver_id' => $abdi->id]);
+
+        $this->actingAs($admin)->post(route('despatch.allocate', $booking), ['driver_id' => $abdi->id])->assertRedirect();
+
+        $this->assertEquals(BookingStatus::Accepted, $booking->refresh()->status);
+    }
+
+    public function test_reallocating_an_allocated_job_swaps_the_driver(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
+        $cover = User::factory()->create(['role' => 'driver', 'is_active' => true]);
+        $booking = $this->pendingBooking(['status' => BookingStatus::Allocated, 'driver_id' => $abdi->id]);
+
+        $this->actingAs($admin)->post(route('despatch.allocate', $booking), ['driver_id' => $cover->id])->assertRedirect();
+
+        $booking->refresh();
+        $this->assertEquals($cover->id, $booking->driver_id);
+        $this->assertEquals(BookingStatus::Allocated, $booking->status);
+    }
+
+    public function test_a_job_under_way_cannot_be_reallocated(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $abdi = User::where('email', 'abdi@centralexecutivetransfers.co.uk')->first();
+        $cover = User::factory()->create(['role' => 'driver', 'is_active' => true]);
+        $booking = $this->pendingBooking(['status' => BookingStatus::EnRoute, 'driver_id' => $abdi->id]);
+
+        $this->actingAs($admin)->post(route('despatch.allocate', $booking), ['driver_id' => $cover->id])
+            ->assertRedirect()->assertSessionHasErrors('driver_id');
+
+        $booking->refresh();
+        $this->assertEquals($abdi->id, $booking->driver_id);
+        $this->assertEquals(BookingStatus::EnRoute, $booking->status);
+    }
+
     public function test_admin_can_auto_allocate_via_rotation(): void
     {
         $admin = User::factory()->admin()->create();

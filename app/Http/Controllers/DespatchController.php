@@ -74,9 +74,17 @@ class DespatchController extends Controller
             ]);
         }
 
-        $this->status->allocateDriver($booking, $driver, $request->user());
+        $wasAccepted = $booking->status === BookingStatus::Accepted && $booking->driver_id !== $driver->id;
 
-        return back()->with('status', "{$booking->reference} allocated to {$driver->name}.");
+        try {
+            $this->status->allocateDriver($booking, $driver, $request->user());
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['driver_id' => "{$booking->reference} is already under way — it can't be re-allocated now."]);
+        }
+
+        return back()->with('status', $wasAccepted
+            ? "{$booking->reference} re-allocated to {$driver->name} — needs accepting again."
+            : "{$booking->reference} allocated to {$driver->name}.");
     }
 
     public function autoAllocate(Request $request, Booking $booking): RedirectResponse

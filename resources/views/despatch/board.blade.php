@@ -52,9 +52,11 @@
                         </div>
 
                         <div class="actions">
-                            {{-- Allocation controls for unallocated jobs --}}
-                            @if($status === \App\Enums\BookingStatus::Pending)
-                                @if($b->vehicleType?->affects_rotation)
+                            {{-- Allocation controls: allocate a pending job, or re-allocate an
+                                 allocated/accepted one (re-allocating clears the acceptance). --}}
+                            @php $canReallocate = in_array($status, [\App\Enums\BookingStatus::Allocated, \App\Enums\BookingStatus::Accepted], true); @endphp
+                            @if($status === \App\Enums\BookingStatus::Pending || $canReallocate)
+                                @if($status === \App\Enums\BookingStatus::Pending && $b->vehicleType?->affects_rotation)
                                     <form method="POST" action="{{ route('despatch.auto-allocate', $b) }}">
                                         @csrf
                                         <button class="btn-xs gold" type="submit">Auto (rotation)</button>
@@ -63,7 +65,7 @@
                                 <form method="POST" action="{{ route('despatch.allocate', $b) }}" style="display:flex;gap:4px">
                                     @csrf
                                     <select name="driver_id" class="inline-select" required>
-                                        <option value="">Driver…</option>
+                                        <option value="">{{ $canReallocate ? 'Change driver…' : 'Driver…' }}</option>
                                         @foreach($drivers as $d)
                                             @php
                                                 $reg = $d->driverProfile?->defaultVehicle?->registration;
@@ -72,7 +74,7 @@
                                             <option value="{{ $d->id }}">{{ $label }}@if($reg) ({{ $reg }})@endif</option>
                                         @endforeach
                                     </select>
-                                    <button class="btn-xs" type="submit">Assign</button>
+                                    <button class="btn-xs" type="submit">{{ $canReallocate ? 'Re-allocate' : 'Assign' }}</button>
                                 </form>
                             @endif
 
