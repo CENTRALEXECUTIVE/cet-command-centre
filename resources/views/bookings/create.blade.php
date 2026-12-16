@@ -1367,6 +1367,13 @@
                 cards.forEach(function (card) {
                     card.addEventListener('click', function () {
                         var id = card.dataset.id;
+                        // Tapping a card means "use this vehicle's price" — for BOTH legs of a
+                        // return: the return leg's old figure is dropped so it follows the live
+                        // quote too, and the legs add up to the card (CET-3D497A, 16 Dec 2026:
+                        // Executive £220 tapped, but the old £52.50 return kept the total at £105).
+                        // A job whose outbound price is locked (keep_out_price) is left alone.
+                        var lockedOut = parseFloat((document.getElementById('keep_out_price') || {}).value);
+                        if (retPriceEl && isNaN(lockedOut)) { retPriceEl.value = ''; autoReturn = null; lastRetLive = null; }
                         vehSel.value = String(id);
                         vehSel.dispatchEvent(new Event('change'));
                         var p = card.dataset.price;
