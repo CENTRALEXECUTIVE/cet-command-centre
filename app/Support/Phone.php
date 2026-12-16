@@ -20,44 +20,73 @@ class Phone
      */
     public static function wa(?string $number): ?string
     {
-        $d = preg_replace('/\D/', '', (string) $number); // digits only — drops +, (), spaces, dashes
+        $raw = trim((string) $number);
+        $d = preg_replace('/\D/', '', $raw); // digits only — drops +, (), spaces, dashes
         if ($d === '' || strlen($d) < 7) {
             return null;
         }
-        // Written with its country code ("+47 912 34 567", "0047…"): the digits are
-        // already international, so the bare-number guesses below must not re-read
-        // them (a Norwegian +47 912… is not +1 479…, an Icelandic +354… not +44 354…).
-        $international = preg_match('/^[^\d]*\+/', (string) $number) === 1 || str_starts_with($d, '00');
 
-        // 00 international access prefix → drop it (0044… → 44…).
+        // A "+" before the first digit ("+47 406 12 345", "(+354) 611 1234", "Tel: +65 …")
+        // or a 00 access prefix means the country code is already there. Such a number
+        // must never go through the ten-digit UK / US guesses below: +47 40612345 is
+        // Norway, not +1 474…, and +354 6111234 is Iceland, not +44 354….
+        $intl = str_contains(substr($raw, 0, strcspn($raw, '0123456789')), '+');
         if (str_starts_with($d, '00')) {
             $d = substr($d, 2);
-        } elseif (str_starts_with($d, '0')) {
-            // National trunk 0 → UK country code (07700… → 447700…).
-            $d = '44'.substr($d, 1);
-            $international = true; // now carries its code: not a bare ten-digit number
+            $intl = true;
+        }
+        if ($intl) {
+            // Ten digits after a "+7" can't be Russian (they have eleven): a UK mobile
+            // typed as "+7700 900123" keeps being read as one, as it always was.
+            return strlen($d) === 10 && $d[0] === '7' ? '44'.$d : self::dropTrunkZero($d);
         }
 
-        // "+44 (0)7…" leaves 44 0 7… — strip the stray trunk 0 after the 44.
-        if (str_starts_with($d, '440')) {
-            $d = '44'.substr($d, 3);
+        // National trunk 0 → UK country code (07700… → 447700…).
+        if (str_starts_with($d, '0')) {
+            return '44'.substr($d, 1);
         }
 
-        // Ten digits with a US/Canada area code that can't start a UK number
-        // (UK numbers without their 0 start 1, 20/23/24/28/29, 3, 7, 8 or 9): a
-        // New York 2125550123 is +1 212…, not a non-existent UK 021 number.
-        if (! $international && strlen($d) === 10 && preg_match('/^(2[125-7]|[4-6])/', $d)
-            && isset(PhoneAreaCodes::NANP[substr($d, 0, 3)])) {
-            return '1'.$d;
+        // Ten bare digits: a UK number typed without its 0 (7700900123, 1143998242,
+        // 2079460018) unless its first digits can't start a UK number and it has a
+        // US/Canada/Caribbean area code (New York 2125550123 → +1 212…). Anything
+        // else stays a UK number, so problem() can say it isn't one.
+        if (strlen($d) === 10) {
+            $area = substr($d, 0, 3);
+            if (! preg_match(self::UK_WITHOUT_ZERO, $d)
+                && (isset(PhoneAreaCodes::NANP[$area]) || isset(self::NANP_OTHER[$area])
+                    || in_array($area, ['833', '855', '866', '877', '888'], true))) {
+                return '1'.$d;
+            }
+
+            return '44'.$d;
         }
 
-        // A bare UK number with no country code or trunk 0: mobile 7700900123,
-        // or a landline typed without its 0 (1143998242, 2079460018). Ten digits
-        // like that are UK; left alone they'd be misread as another country's code.
-        // (A "+7" with ten digits can't be Russian — they have eleven — so that one is
-        // still read as a UK mobile missing its 0, as it always was.)
-        if (strlen($d) === 10 && preg_match($international ? '/^7/' : '/^[1-37-9]/', $d)) {
-            $d = '44'.$d;
+        // Typed with its country code but no "+" (447700900123, 4407700900123,
+        // 353860889895): drop a stray trunk 0 after the code.
+        return self::dropTrunkZero($d);
+    }
+
+    /**
+     * The first digits a UK number can have once its leading 0 is dropped (Ofcom
+     * allocations: 01, 020/023/024/028/029, 03, 055/056, 07, 0800/0808, 0842-0845,
+     * 0870-0873, 090/091, 098). Ten bare digits starting any other way are not UK.
+     */
+    private const UK_WITHOUT_ZERO = '/^(1|20[013478]|23[0189]|24[017]|28|29[0-2]|3[0347]|5[56]|7|80[08]|84[2-5]|87[0-3]|9[01]|98[0-49])/';
+
+    /**
+     * International digits with a national trunk 0 written after the country code
+     * ("+44 (0)7700…", "+33 (0)6…", "0049 030…") → that 0 dropped, as it is never
+     * dialled from abroad. Italy (+39) keeps it: there the 0 is part of the number.
+     */
+    private static function dropTrunkZero(string $d): string
+    {
+        foreach (self::allCodes() as $code => $_region) {
+            $code = (string) $code;
+            if (str_starts_with($d, $code)) {
+                return $code !== '39' && ($d[strlen($code)] ?? '') === '0'
+                    ? $code.substr($d, strlen($code) + 1)
+                    : $d;
+            }
         }
 
         return $d;
@@ -274,6 +303,16 @@ class Phone
         }
         if ($len > 11) {
             return 'This phone number looks too long. UK numbers have 11 digits, for example 07700 900123. Please check it.';
+        }
+        // Only some 01 areas (not 011x / 01x1 cities) and 0800 have 10-digit numbers;
+        // a 10-digit 020, 0114, 0121, 03 or 08 number has lost a digit.
+        if ($len === 10 && ! preg_match('/^0(1[2-9][02-9]|800)/', $n)) {
+            return 'This phone number looks too short. UK numbers have 11 digits, for example 0114 399 8242. Please check it.';
+        }
+        // UK numbers start 01, 02, 03, 055/056, 07, 08 or 09 — 04 and 06 don't exist,
+        // and an Irish 08x mobile typed without +353 lands here too.
+        if (! preg_match('/^0(1[1-9]|2[03489]|3[0347]|5[56]|7|8[0247]|9[018])/', $n)) {
+            return 'This doesn\'t look like a UK number. If it\'s from abroad, start with + and the country code.';
         }
         if (preg_match('/^0(\d)\1{8,}$/', $n)) {
             return 'This phone number doesn\'t look real. Please check it.';
@@ -570,6 +609,15 @@ class Phone
      */
     private static function ukDisplay(string $n): string
     {
+        // The few 10-digit UK numbers: 0800 123456, 01204 12345, 016977 3456.
+        if (strlen($n) === 10) {
+            return match (true) {
+                str_starts_with($n, '0800') => substr($n, 0, 4).' '.substr($n, 4),
+                str_starts_with($n, '016977') => substr($n, 0, 6).' '.substr($n, 6),
+                str_starts_with($n, '01') => substr($n, 0, 5).' '.substr($n, 5),
+                default => $n,
+            };
+        }
         if (strlen($n) !== 11) {
             return $n;
         }
