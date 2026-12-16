@@ -29,7 +29,12 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if ((input.value || '').trim() !== v) return; // typed on since — a newer lookup wins
-        if (!d || !d.ok) { hint.textContent = ''; input._phone = null; return; }
+        if (!d || !d.ok) {
+          input._phone = null;
+          hint.textContent = d && d.problem ? '⚠ ' + d.problem : '';
+          hint.style.color = d && d.problem ? '#b8860b' : '';
+          return;
+        }
         input._phone = d;
         hint.textContent = (d.flag ? d.flag + ' ' : '') + d.display + (d.place ? ' · ' + d.place : '')
           + (d.problem ? ' — ' + d.problem : '');

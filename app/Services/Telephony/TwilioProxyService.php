@@ -405,7 +405,7 @@ class TwilioProxyService
         // Read the number exactly as the rest of the system does (E.164, any
         // country): "+44 (0)7…", a bare 7700900123 or 2125550123 all reach the
         // same person the booking page shows.
-        if ($e164 = \App\Support\Phone::e164($number)) {
+        if ($e164 = \App\Support\Phone::storedE164($number)) {
             return $e164;
         }
         $n = preg_replace('/[^\d+]/', '', $number);

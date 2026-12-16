@@ -56,9 +56,10 @@ class PhoneByCountryTest extends TestCase
         $this->assertSame('+12125550123', Phone::e164(Phone::normalise('2125550123')));
         $this->assertSame('New York, United States', Phone::location('+12125550123'));
         // A UK number typed without its 0 is still UK, with no warning.
-        $this->assertSame('+441143998242', Phone::e164(Phone::normalise('1143998242')));
-        $this->assertNull(Phone::problem('1143998242'));
-        $this->assertNull(Phone::problem('7800799157'));
+        // Ten bare digits are never guessed as UK: kept as typed and the office is asked.
+        $this->assertSame('1143998242', Phone::normalise('1143998242'));
+        $this->assertNotNull(Phone::problem('1143998242'));
+        $this->assertNotNull(Phone::problem('7800799157'));
     }
 
     public function test_caribbean_plus_one_numbers_name_their_island(): void

@@ -19,7 +19,8 @@ class PhoneLookupController extends Controller
         $raw = trim((string) $request->query('n', ''));
         $e164 = Phone::e164(Phone::normalise($raw));
         if ($raw === '' || $e164 === null) {
-            return response()->json(['ok' => false]);
+            // Can't be placed (e.g. ten bare digits that aren't a US number): say why.
+            return response()->json(['ok' => false, 'problem' => $raw === '' ? null : Phone::problem($raw)]);
         }
 
         $region = Phone::region($e164);

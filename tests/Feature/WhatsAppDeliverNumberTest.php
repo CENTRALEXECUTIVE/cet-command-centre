@@ -25,7 +25,6 @@ class WhatsAppDeliverNumberTest extends TestCase
 
         foreach ([
             '7700900123' => '+447700900123',
-            '1143998242' => '+441143998242',
             '+44 (0)7700 900123' => '+447700900123',
             '07700 900123' => '+447700900123',
             '+1 203 274 0294' => '+12032740294',
@@ -37,5 +36,17 @@ class WhatsAppDeliverNumberTest extends TestCase
 
             Http::assertSent(fn ($r) => ($r['To'] ?? null) === 'whatsapp:'.$expected);
         }
+    }
+
+    public function test_a_ten_digit_number_that_could_be_anything_is_not_sent(): void
+    {
+        config(['services.twilio.sid' => 'AC_test', 'services.twilio.token' => 'secret', 'services.twilio.whatsapp_from' => '+441140000009']);
+        Http::fake(['api.twilio.com/*' => Http::response(['sid' => 'SM1'], 201)]);
+        $m = Message::create(['channel' => 'whatsapp', 'direction' => 'outbound', 'type' => 'custom',
+            'to_address' => '1143998242', 'body' => 'Hello', 'status' => 'queued']);
+        app(WhatsAppService::class)->deliver($m);
+
+        Http::assertNothingSent();
+        $this->assertSame('failed', $m->fresh()->status);
     }
 }

@@ -469,16 +469,12 @@ class MaskingService
             return '+44'.substr($digits, 1);
         }
 
-        // Bare 10-digit mobile with the leading 0 dropped (7…) → +447…
-        if (strlen($digits) === 10 && Str::startsWith($digits, '7')) {
-            return '+44'.$digits;
-        }
-
-        // Any other bare ten digits are read exactly as the rest of the system reads
-        // them (Phone::wa): a UK landline without its 0 (1143998242 → +44…) or a
-        // US/Canada number without its +1 (2125550123 → +1…), never +1143… / +212….
+        // Bare ten digits are read exactly as the rest of the system reads them
+        // (Phone::wa): a US/Canada number without its +1 (2125550123 → +1…), never a
+        // UK number (directors, 16 Dec 2026). One that can't be placed connects
+        // nobody (null) rather than ringing a stranger.
         if (strlen($digits) === 10) {
-            return \App\Support\Phone::e164($digits) ?? '+'.$digits;
+            return \App\Support\Phone::storedE164($digits);
         }
 
         return '+'.$digits;

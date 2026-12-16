@@ -13,10 +13,12 @@ class PhoneNormaliseTest extends TestCase
 {
     public function test_uk_numbers_in_any_typed_form_become_plus_44(): void
     {
-        foreach (['07700 900123', '7700900123', '447700900123', '+44 (0)7700 900123', '0044 7700 900123', '+44 7700 900123'] as $typed) {
+        foreach (['07700 900123', '447700900123', '+44 (0)7700 900123', '0044 7700 900123', '+44 7700 900123'] as $typed) {
             $this->assertSame('+447700900123', Phone::normalise($typed, 'GB'), $typed);
         }
         $this->assertSame('+441143998242', Phone::normalise('0114 399 8242', 'GB'));
+        // Ten bare digits are never guessed as UK (directors, 16 Dec 2026): kept as typed.
+        $this->assertSame('7700900123', Phone::normalise('7700900123', 'GB'));
     }
 
     public function test_a_us_number_picked_as_united_states_is_not_mistaken_for_uk(): void

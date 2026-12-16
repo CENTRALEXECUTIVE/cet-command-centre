@@ -34,11 +34,15 @@ class PhoneTrunkZeroAndUsBareTest extends TestCase
         $this->assertSame('+12125550123', $this->e164('2125550123'));   // New York
     }
 
-    public function test_bare_ten_digit_uk_numbers_stay_uk(): void
+    public function test_bare_ten_digits_that_could_be_uk_are_never_guessed(): void
     {
-        $this->assertSame('+447800799157', $this->e164('7800799157'));
-        $this->assertSame('+441143998242', $this->e164('1143998242'));
-        $this->assertSame('+445512345678', $this->e164('5512345678'));  // UK 055
+        // Directors, 16 Dec 2026: ten bare digits aren't a UK number. Google's data:
+        // 42% of UK mobiles typed without the 0 are valid US numbers too.
+        $this->assertNull($this->e164('7800799157'));
+        $this->assertNull($this->e164('1143998242'));
+        $this->assertNull($this->e164('5512345678'));   // UK 055 or New Jersey 551
+        $this->assertNull($this->e164('7737123456'));   // UK mobile or Chicago 773
+        $this->assertNotNull(Phone::problem('7737123456'));
     }
 
     public function test_a_country_code_number_is_never_re_read(): void

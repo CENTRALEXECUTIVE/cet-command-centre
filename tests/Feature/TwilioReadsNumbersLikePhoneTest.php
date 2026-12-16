@@ -26,7 +26,7 @@ class TwilioReadsNumbersLikePhoneTest extends TestCase
         $proxy = app(TwilioProxyService::class);
         $this->assertSame('+447700900123', $this->invokePrivate($proxy, 'normalise', '+44 (0)7700 900123'));
         $this->assertSame('+447700900123', $this->invokePrivate($proxy, 'normalise', '7700900123'));
-        $this->assertSame('+441143998242', $this->invokePrivate($proxy, 'normalise', '1143998242'));
+        $this->assertSame('+441143998242', $this->invokePrivate($proxy, 'normalise', '01143998242'));
         $this->assertSame('+12032740294', $this->invokePrivate($proxy, 'normalise', '+1 (203) 274-0294'));
         $this->assertSame('+4791234567', $this->invokePrivate($proxy, 'normalise', '+47 912 34 567'));
     }

@@ -46,19 +46,21 @@ class Phone
             return '44'.substr($d, 1);
         }
 
-        // Ten bare digits: a UK number typed without its 0 (7700900123, 1143998242,
-        // 2079460018) unless its first digits can't start a UK number and it has a
-        // US/Canada/Caribbean area code (New York 2125550123 → +1 212…). Anything
-        // else stays a UK number, so problem() can say it isn't one.
+        // Ten bare digits are NEVER a UK number (directors, 16 Dec 2026: UK numbers
+        // have eleven, starting 0). They're a US/Canada/Caribbean number without its
+        // +1 when the area code is real and the exchange is valid (2-9): New York
+        // 2125550123 → +1 212…. Anything else can't be placed: null, so it is kept as
+        // typed and problem() asks for the 0 or the country code.
         if (strlen($d) === 10) {
             $area = substr($d, 0, 3);
-            if (! preg_match(self::UK_WITHOUT_ZERO, $d)
-                && (isset(PhoneAreaCodes::NANP[$area]) || isset(self::NANP_OTHER[$area])
-                    || in_array($area, ['833', '855', '866', '877', '888'], true))) {
-                return '1'.$d;
-            }
+            $nanp = isset(PhoneAreaCodes::NANP[$area]) || isset(self::NANP_OTHER[$area])
+                || in_array($area, ['800', '833', '844', '855', '866', '877', '888'], true);
 
-            return '44'.$d;
+            // Only when it can't ALSO be a UK number missing its 0: Google's own data
+            // shows 42% of UK mobiles typed without the 0 are valid US numbers too
+            // (7737 123456 = UK mobile or Chicago), so those are never guessed.
+            return $nanp && preg_match('/^[2-9]\d{2}[2-9]/', $d) && ! preg_match(self::UK_WITHOUT_ZERO, $d)
+                ? '1'.$d : null;
         }
 
         // Typed with its country code but no "+" (447700900123, 4407700900123,
@@ -280,10 +282,16 @@ class Phone
                 : null;
         }
         if (! str_starts_with($d, '0')) {
-            // Ten digits typed without the 0 (7700900123, 1143998242) or a US/Canada
-            // number without its +1 (2125550123): check it the way it will be read.
-            if (strlen($d) === 10 && ($wa = self::wa($d)) !== null) {
-                return str_starts_with($wa, '44') ? self::ukProblem('0'.substr($wa, 2)) : null;
+            // Ten bare digits: fine when it's a US/Canada number without its +1
+            // (2125550123); otherwise it's not a UK number (they have eleven, with a 0).
+            if (strlen($d) === 10) {
+                if (self::wa($d) !== null) {
+                    return null; // can only be a US/Canada number: read as +1
+                }
+
+                return preg_match(self::UK_WITHOUT_ZERO, $d)
+                    ? 'This number is missing its start. If it\'s a UK number, add the 0 (0'.substr($d, 0, 4).'…). If it\'s from the US or Canada, add +1. For anywhere else, start with + and the country code.'
+                    : 'This number has 10 digits. UK numbers have 11 and start with 0, for example 07700 900123. For a number abroad, start with + and the country code.';
             }
 
             return 'Please check your phone number. UK numbers start with 0, for example 07700 900123. For a number abroad, start with + and the country code.';
@@ -519,6 +527,24 @@ class Phone
         $d = self::wa($number);
 
         return $d === null ? null : '+'.$d;
+    }
+
+    /**
+     * E.164 for DIALLING a number that's already on file (masked line, Twilio,
+     * WhatsApp resend). Same as e164(), except a bare ten-digit 7… number saved
+     * before 16 Dec 2026 is still read as a UK mobile missing its 0, exactly as the
+     * live system always dialled it, so existing drivers' and customers' calls keep
+     * connecting. New numbers typed in are never guessed this way (see wa()).
+     */
+    public static function storedE164(?string $number): ?string
+    {
+        if ($e164 = self::e164($number)) {
+            return $e164;
+        }
+        $d = preg_replace('/\D/', '', (string) $number);
+        $bare = ! str_contains(substr(trim((string) $number), 0, strcspn(trim((string) $number), '0123456789')), '+');
+
+        return $bare && strlen($d) === 10 && $d[0] === '7' ? '+44'.$d : null;
     }
 
     /**
