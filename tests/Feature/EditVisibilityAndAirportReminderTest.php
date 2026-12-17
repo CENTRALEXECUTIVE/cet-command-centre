@@ -542,15 +542,30 @@ class EditVisibilityAndAirportReminderTest extends TestCase
         $this->assertStringNotContainsString('drop us a message', $body);
     }
 
-    public function test_a_foreign_number_on_the_outbound_leg_is_not_routed_through_the_office(): void
+    public function test_a_foreign_number_arriving_on_a_first_leg_is_routed_through_the_office(): void
     {
-        // Outbound (drop-off at the airport) — not a "landed" leg, so no office note
-        // even with a foreign number.
+        // 17 Dec 2026 (team review): an airport PICKUP on the first leg / one-way (a US
+        // visitor flying in) was told "message your driver directly", but the driver
+        // can't text a foreign number back. Any airport pickup now routes them via us.
         $booking = $this->calendarBooking(['flight_number' => 'EZY2104', 'is_return_leg' => false]);
         $booking->customer->update(['phone' => '+33 6 12 34 56 78']);
         $booking = $booking->fresh();
 
         $body = app(BookingNotifier::class)->reminderBody($booking);
+        $this->assertStringContainsString('drop us a message', $body);
+        $this->assertStringNotContainsString('message your driver directly', $body);
+    }
+
+    public function test_a_foreign_number_going_to_the_airport_gets_no_landed_note(): void
+    {
+        // A drop-off AT the airport isn't a "landed" pickup: no office note.
+        $booking = Booking::factory()->create([
+            'status' => BookingStatus::Accepted, 'flight_number' => 'EZY2104',
+            'pickup_address' => '22 Broad Elms Lane, Sheffield', 'destination_address' => 'Manchester Airport M90 1QX',
+        ]);
+        $booking->customer->update(['phone' => '+33 6 12 34 56 78']);
+
+        $body = app(BookingNotifier::class)->reminderBody($booking->fresh());
         $this->assertStringNotContainsString('drop us a message', $body);
     }
 
