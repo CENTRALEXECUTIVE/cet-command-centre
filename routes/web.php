@@ -500,6 +500,15 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
             ->middleware('throttle:60,1')->name('outreach.status');
         Route::post('outreach/{prospect}/note', [\App\Http\Controllers\Admin\OutreachController::class, 'addNote'])
             ->middleware('throttle:60,1')->name('outreach.note');
+        // People to reach on LinkedIn (by hand): Companies House officers + roles that book travel.
+        Route::post('outreach/{prospect}/companies-house', [\App\Http\Controllers\Admin\OutreachContactsController::class, 'companiesHouse'])
+            ->middleware('throttle:30,1')->name('outreach.companies-house');
+        Route::post('outreach/{prospect}/contacts', [\App\Http\Controllers\Admin\OutreachContactsController::class, 'store'])
+            ->middleware('throttle:60,1')->name('outreach.contacts.store');
+        Route::put('outreach-contacts/{contact}', [\App\Http\Controllers\Admin\OutreachContactsController::class, 'update'])
+            ->middleware('throttle:60,1')->name('outreach.contacts.update');
+        Route::delete('outreach-contacts/{contact}', [\App\Http\Controllers\Admin\OutreachContactsController::class, 'destroy'])
+            ->middleware('throttle:60,1')->name('outreach.contacts.destroy');
 
         // Driver onboarding — create login + profile (+ vehicle).
         Route::get('drivers/create', [\App\Http\Controllers\Admin\DriverController::class, 'create'])->name('drivers.create');
