@@ -4788,6 +4788,16 @@ class Booking extends Model
      * not Steve who booked). Confirmations, invoices and pay links stay with the
      * booker (customerContactNumber).
      */
+    /**
+     * True when the person the driver's masked line reaches has a US/Canada (+1)
+     * number: texts from the UK line never deliver there (Twilio 21612 — Zee → Bob
+     * Feeser, 17 Dec 2026), so the driver must RING. Calls do connect.
+     */
+    public function passengerTextsDontDeliver(): bool
+    {
+        return str_starts_with((string) \App\Support\Phone::e164($this->currentCustomerContactNumber()), '+1');
+    }
+
     public function driverMessageNumber(): ?string
     {
         return $this->leadPhone() ?: $this->customerContactNumber();
