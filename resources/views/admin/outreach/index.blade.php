@@ -24,6 +24,7 @@
             'sent' => 'Everyone we have emailed (most recent first)', 'week' => 'Emailed this week',
             'replied' => 'Prospects who replied (most recent first)', 'meetings' => 'Meetings and proposals',
             'accounts' => 'Accounts opened', 'contacted' => 'Everyone contacted (most recent first)',
+            'linkedin' => 'Never emailed: reach the people on LinkedIn (open a prospect → 👥 People to reach on LinkedIn)',
         ];
     @endphp
     <div class="deck ox-stats" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-bottom:18px">
@@ -34,6 +35,7 @@
         <a href="{{ $box('meetings') }}" class="kpi {{ $view === 'meetings' ? 'on' : '' }}"><div class="kpi-ico">📅</div><div class="kpi-n">{{ $stats['meetings'] }}</div><div class="kpi-l">Meetings / proposals</div></a>
         <a href="{{ $box('accounts') }}" class="kpi ok {{ $view === 'accounts' ? 'on' : '' }}"><div class="kpi-ico">✅</div><div class="kpi-n">{{ $stats['accounts'] }}</div><div class="kpi-l">Accounts opened</div></a>
         <a href="{{ $box('contacted') }}" class="kpi {{ $view === 'contacted' ? 'on' : '' }}"><div class="kpi-ico">📈</div><div class="kpi-n">{{ $stats['reply_rate'] }}%</div><div class="kpi-l">Reply rate ({{ $stats['contacted'] }} contacted)</div></a>
+        <a href="{{ $box('linkedin') }}" class="kpi {{ $view === 'linkedin' ? 'on' : '' }}"><div class="kpi-ico">🔗</div><div class="kpi-n">{{ $stats['linkedin'] }}</div><div class="kpi-l">Reach on LinkedIn (never emailed)</div></a>
         <a href="#due" class="kpi"><div class="kpi-ico">⏰</div><div class="kpi-n">{{ $due->count() }}</div><div class="kpi-l">Follow-ups due</div></a>
     </div>
     <style>.ox-stats a.kpi{color:inherit;cursor:pointer}.ox-stats a.kpi.on{border-color:#FBBA2A;box-shadow:0 0 0 2px rgba(251,186,42,.35)}</style>

@@ -60,6 +60,9 @@ class OutreachController extends Controller
             case 'accounts':
                 $q->where('status', 'account_opened');
                 break;
+            case 'linkedin': // never emailed and still open: approach the people on LinkedIn (17 Dec 2026)
+                $q->whereNull('last_contacted_at')->whereNotIn('status', Prospect::CLOSED);
+                break;
             default:
                 $view = '';
         }
@@ -113,6 +116,7 @@ class OutreachController extends Controller
                 'accounts' => Prospect::where('status', 'account_opened')->count(),
                 'contacted' => $contacted,
                 'reply_rate' => $contacted ? (int) round($replies / $contacted * 100) : 0,
+                'linkedin' => Prospect::whereNull('last_contacted_at')->whereNotIn('status', Prospect::CLOSED)->count(),
             ],
             'segments' => Prospect::whereNotNull('segment')->distinct()->orderBy('segment')->pluck('segment'),
             'owners' => $this->owners(),
