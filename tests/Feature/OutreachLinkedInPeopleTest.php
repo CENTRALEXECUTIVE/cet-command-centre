@@ -130,4 +130,16 @@ class OutreachLinkedInPeopleTest extends TestCase
         $this->assertSame('Steven John Webster', CompaniesHouseClient::personName('WEBSTER, Steven John'));
         $this->assertSame('Anne Lee', CompaniesHouseClient::personName('Mrs LEE, Anne'));
     }
+
+    public function test_the_reach_on_linkedin_view_lists_open_prospects_never_emailed(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->prospect(['company' => 'Never Emailed Co', 'dedupe_key' => 'never|x']);
+        $this->prospect(['company' => 'Already Emailed Co', 'dedupe_key' => 'emailed|x', 'status' => 'emailed', 'last_contacted_at' => now()]);
+        $this->prospect(['company' => 'Opted Out Co', 'dedupe_key' => 'dnc|x', 'status' => 'do_not_contact']);
+
+        $this->actingAs($admin)->get(route('outreach.index', ['view' => 'linkedin']))->assertOk()
+            ->assertSee('Reach on LinkedIn')
+            ->assertSee('Never Emailed Co')->assertDontSee('Already Emailed Co')->assertDontSee('Opted Out Co');
+    }
 }
