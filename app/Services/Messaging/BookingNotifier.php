@@ -274,7 +274,9 @@ class BookingNotifier
         // A foreign-number customer on a return (inbound) leg can't be reached by
         // the driver — the masked line won't bridge a non-UK number and they won't
         // find each other on WhatsApp — so route them through the OFFICE instead.
-        if ($booking->is_return_leg && $booking->customerHasForeignNumber()) {
+        // (17 Dec 2026, team review: a US visitor on a FIRST leg / one-way arrival was
+        // told to "message your driver directly", but the driver can't text them back.)
+        if ($booking->customerHasForeignNumber()) {
             return '✈️ Please drop us a message here once you\'ve landed, and keep us updated on your baggage, so we can arrange for your driver to meet you.';
         }
 
@@ -739,9 +741,20 @@ class BookingNotifier
             return null;
         }
 
+        // The person being met has a non-UK number (17 Dec 2026: Bob Feeser, US): say
+        // plainly this is the OFFICE (so the chat isn't mistaken for the driver) and
+        // give one number to RING — texts from the UK line can't reach them.
+        $abroad = \App\Support\Phone::isForeign($booking->driverMessageNumber());
         $body = 'Hi '.$this->firstName($booking).','."\n\n"
+            .($abroad ? 'This is the Central Executive Transfers office. ' : '')
             .'Please find your driver\'s details below:'."\n\n"
             .$block;
+
+        $callLine = false;
+        if ($abroad && ($line = $booking->customerMaskedNumber())) {
+            $callLine = true;
+            $body .= "\n\n".'📞 To reach your driver, please *call* '.$line.'. Texts can\'t reach your number, so please call rather than text. If there\'s no answer, wait where you are and try again in a couple of minutes, or reply here and we\'ll help.';
+        }
 
         // Free upgrade: booked a class other than a V Class but we've provided one.
         if ($booking->isComplimentaryVClassUpgrade()) {
@@ -750,7 +763,8 @@ class BookingNotifier
 
         // Foreign-number customer on a return (inbound) leg: the driver can't
         // reach them directly, so tell them to liaise with the office once landed.
-        if ($booking->is_return_leg && $booking->isAirportPickup() && $booking->customerHasForeignNumber()) {
+        // No call line to give (masking off): the office relays, as before.
+        if (! $callLine && $booking->isAirportPickup() && ($abroad || $booking->customerHasForeignNumber())) {
             $body .= "\n\n".'✈️ Please drop us a message here once you\'ve landed, and keep us updated on your baggage, so we can arrange for your driver to meet you.';
         }
 
