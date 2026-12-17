@@ -143,6 +143,16 @@ class LinkController extends Controller
     }
 
     /** Cover driver taps "I'm on it" at the ~30-min checkpoint via the shareable link. */
+    /** The cover driver's phone reports its location state for this job. */
+    public function locationState(Request $request, string $token): JsonResponse
+    {
+        $booking = $this->resolve($token);
+        $data = $request->validate(['state' => ['required', Rule::in(Booking::LOC_STATES)]]);
+        $booking->recordLocationState($data['state']);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function confirmGettingReady(string $token): RedirectResponse
     {
         $booking = $this->resolve($token);

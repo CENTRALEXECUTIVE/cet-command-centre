@@ -107,6 +107,7 @@
                 'ackChildSeatsUrl' => route('driver.link.child-seats', $token),
                 'ackNotesUrl' => route('driver.link.notes-ack', $token),
                 'onItUrl' => route('driver.link.on-it', $token),
+                'locStateUrl' => route('driver.link.loc-state', $token),
                 'unbranded' => $unbranded,
             ])
 

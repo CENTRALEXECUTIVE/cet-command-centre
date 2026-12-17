@@ -88,6 +88,7 @@
                             @if($b->hasViaStops())<span title="{{ implode(' · ', $b->viaStops()) }}">🔀 {{ count($b->viaStops()) }} stop{{ count($b->viaStops()) === 1 ? '' : 's' }} on the way</span><br>@endif
                             {{ $b->passengerCount() }} pax · {{ $b->luggageShort() }}<br>
                             Driver: {{ $b->driver ? $b->driverLabel() : ($b->meta['driver_details']['name'] ?? '—') }}
+                            @if(in_array($b->meta['loc_state']['state'] ?? null, ['denied', 'off', 'unsupported', 'prompt'], true))<br><span style="font-size:12px">📍 {{ \Illuminate\Support\Str::before((string) $b->locationStateLabel(), ' · ') }}</span>@endif
                             @if($b->status->isTracked() && isset($pingAges[$b->id]))
                                 <span class="ping-chip" data-ping-age="{{ $pingAges[$b->id] }}">…</span>
                             @endif

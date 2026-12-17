@@ -556,6 +556,63 @@ class Booking extends Model
      * location-gated tap — so you can see who's trying to mark a job without
      * being there / without location on. Deduped so a mashed button can't spam.
      */
+    /** What the driver's phone reports about location for this job. */
+    public const LOC_STATES = ['granted', 'prompt', 'denied', 'off', 'unsupported'];
+
+    /**
+     * Record what the driver's phone says about location for this job (directors,
+     * 17 Dec 2026: "how do I know if Zee declined it or already had it off?").
+     * granted = allowed; prompt = not answered yet; denied = declined / blocked for
+     * the site (the link can NEVER ask again: the phone's settings must change);
+     * off = the phone's own location is switched off; unsupported = this browser
+     * can't share location. The office is alerted when it turns denied/off/
+     * unsupported on a live job (once per change).
+     */
+    public function recordLocationState(string $state): void
+    {
+        if (! in_array($state, self::LOC_STATES, true)) {
+            return;
+        }
+        $was = $this->meta['loc_state']['state'] ?? null;
+        $this->forceFill(['meta' => array_merge($this->meta ?? [], [
+            'loc_state' => ['state' => $state, 'at' => now()->toIso8601String()],
+        ])])->save();
+
+        if ($state === $was || ! in_array($state, ['denied', 'off', 'unsupported'], true) || $this->status->isTerminal()) {
+            return;
+        }
+        $driver = $this->driver?->name ?? ($this->meta['driver_details']['name'] ?? 'The driver');
+        [$title, $body] = match ($state) {
+            'denied' => ['🚫 '.$driver.' has declined location for this job',
+                'Location is blocked for the job link on their phone. The link cannot ask again, so it must be allowed in the phone\'s settings (iPhone: Settings → Location Services → Safari Websites → While Using; Android: padlock by the address → Permissions → Location → Allow), then reload the link.'],
+            'off' => ['📴 '.$driver.'\'s phone location is switched off',
+                'The phone\'s own location (GPS) is off, so nothing can be shared. Ask them to switch location on for the phone, then reload the link.'],
+            default => ['⚠️ '.$driver.'\'s browser can\'t share location',
+                'The link was opened in a browser that can\'t share location. Ask them to open it in Safari (iPhone) or Chrome (Android).'],
+        };
+        \App\Models\WatchdogEvent::log('location_blocked', $title, 'warning', $this, body: $body);
+        app(\App\Services\Watchdog\AdminAlerts::class)->notify('location_blocked', $title, $body, 'warning', $this);
+    }
+
+    /** The office's one-line reading of the driver's location state, or null if none reported. */
+    public function locationStateLabel(): ?string
+    {
+        $s = $this->meta['loc_state'] ?? null;
+        if (! is_array($s) || empty($s['state'])) {
+            return null;
+        }
+        $ago = isset($s['at']) ? \Illuminate\Support\Carbon::parse($s['at'])->diffForHumans() : '';
+
+        return match ($s['state']) {
+            'granted' => '✅ Location allowed',
+            'prompt' => '⏳ Hasn\'t answered the location prompt yet',
+            'denied' => '🚫 Declined location: must allow it in the phone\'s settings (the link can\'t ask again)',
+            'off' => '📴 Phone location is switched off',
+            'unsupported' => '⚠️ Browser can\'t share location: open the link in Safari or Chrome',
+            default => null,
+        }.($ago ? ' · '.$ago : '');
+    }
+
     public function flagLocationBlocked(string $action, string $reason): void
     {
         $recent = \App\Models\WatchdogEvent::where('booking_id', $this->id)
@@ -572,8 +629,13 @@ class Booking extends Model
         $place = $atDropoff
             ? ($this->displayDropoffAddress() ?: $this->destination_address)
             : ($this->displayPickupAddress() ?: $this->pickup_address);
+        $known = $this->meta['loc_state']['state'] ?? null;
         $why = $reason === 'no_location'
-            ? 'location off'
+            ? match ($known) {
+                'denied' => 'location declined on their phone',
+                'off' => 'phone location switched off',
+                default => 'location off',
+            }
             : 'away from the '.($atDropoff ? 'drop-off' : 'pickup');
         $placeTxt = \Illuminate\Support\Str::limit((string) $place, 60, '');
 

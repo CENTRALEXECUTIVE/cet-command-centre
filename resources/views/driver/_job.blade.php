@@ -13,6 +13,7 @@
     $ackChildSeatsUrl = $ackChildSeatsUrl ?? route('driver.job.child-seats', $booking);
     $ackNotesUrl = $ackNotesUrl ?? route('driver.job.notes-ack', $booking);
     $onItUrl = $onItUrl ?? route('driver.job.on-it', $booking);
+    $locStateUrl = $locStateUrl ?? route('driver.job.loc-state', $booking);
 
     // The person viewing IS the assigned driver: always true on the shareable
     // link (the token is theirs); on the logged-in page it's the driver whose id
@@ -128,20 +129,45 @@
         <button type="button" id="loc-gate-btn" class="btn btn-primary" style="padding:9px 18px;font-size:15px">Allow location</button>
     </div>
     <script>
+    // Tell the office what this phone says about location (allowed / not answered /
+    // declined / phone location off / unsupported), once per change — so they know
+    // whether the driver declined it or simply had location off (17 Dec 2026).
+    window.CETreportLoc = function (state) {
+        try {
+            var key = 'cet-loc-' + @json((string) $booking->id);
+            if (sessionStorage.getItem(key) === state) { return; }
+            sessionStorage.setItem(key, state);
+        } catch (e) {}
+        var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+        fetch(@json($locStateUrl), {
+            method: 'POST', keepalive: true, credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
+            body: JSON.stringify({ state: state })
+        }).catch(function () {});
+    };
     (function () {
         var gate = document.getElementById('loc-gate');
         if (!gate) { return; }
         var btn = document.getElementById('loc-gate-btn');
         var msg = document.getElementById('loc-gate-msg');
+        var report = window.CETreportLoc;
         if (!('geolocation' in navigator)) {
             gate.style.display = 'block';
             msg.textContent = 'This browser can’t share location. Open the link in Safari or Chrome.';
             if (btn) { btn.style.display = 'none'; }
+            report('unsupported');
             return;
         }
         function show() { gate.style.display = 'block'; }
+        function phoneOff() {
+            show();
+            msg.innerHTML = 'Your phone’s <strong>location is switched off</strong>. Turn on Location (GPS) for the phone, then tap below.';
+            if (btn) { btn.textContent = 'Try again'; }
+            report('off');
+        }
         function granted() {
             gate.style.display = 'none';
+            report('granted');
             // If live tracking is active on this page, make sure it's running.
             if (window.CETstart) { window.CETstart(); }
         }
@@ -149,6 +175,7 @@
             || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         function blocked() {
             show();
+            report('denied');
             msg.innerHTML = isIOS
                 ? 'Location is off for Safari. On your iPhone: open <strong>Settings</strong>, search <strong>Location</strong> and tap <strong>Location Services</strong>. Scroll down to <strong>Safari Websites</strong> and set it to <strong>While Using the App</strong>. Then come back and reload.'
                 : 'Location looks blocked for this site. Open your browser’s settings for this page, set <strong>Location</strong> to <strong>Allow</strong>, then reload.';
@@ -160,8 +187,9 @@
                 window.CETgps = { pos: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy }, ok: true, sharing: true, at: Date.now() };
                 granted();
             }, function (err) {
-                if (err && err.code === 1) { blocked(); } // PERMISSION_DENIED
-                else { show(); }                           // transient — allow a retry
+                if (err && err.code === 1) { blocked(); }       // PERMISSION_DENIED
+                else if (err && err.code === 2) { phoneOff(); } // POSITION_UNAVAILABLE: phone location off
+                else { show(); }                                 // timeout — allow a retry
             }, { enableHighAccuracy: true, timeout: 10000 });
         }
         if (btn) { btn.addEventListener('click', ask); }
@@ -170,9 +198,14 @@
         // without nagging a driver who has already allowed it.
         if (navigator.permissions && navigator.permissions.query) {
             navigator.permissions.query({ name: 'geolocation' }).then(function (st) {
-                if (st.state === 'granted') { granted(); }
+                if (st.state === 'granted') {
+                    // Allowed for the site — but the phone's own location may still be off.
+                    navigator.geolocation.getCurrentPosition(function () { granted(); }, function (err) {
+                        if (err && err.code === 2) { phoneOff(); } else { granted(); }
+                    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+                }
                 else if (st.state === 'denied') { blocked(); }
-                else { show(); }
+                else { show(); report('prompt'); }
                 st.onchange = function () {
                     if (st.state === 'granted') { granted(); }
                     else if (st.state === 'denied') { blocked(); }
@@ -181,6 +214,7 @@
         } else {
             // Older iOS Safari has no Permissions API — show the invite; the tap prompts.
             show();
+            report('prompt');
         }
     })();
     </script>
@@ -686,7 +720,7 @@
 </script>
 @endverbatim
 <script src="{{ asset('js/cet-flight.js') }}"></script>
-<script src="{{ asset('js/cet-track.js') }}"></script>
+<script src="{{ asset('js/cet-track.js') }}?v=20261217"></script>
 
 {{-- Meet & greet name board — a full-screen welcome sign the driver holds up at
      arrivals. White card, CENTRAL logo, the passenger name(s) in big black type.

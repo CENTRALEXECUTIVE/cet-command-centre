@@ -347,6 +347,7 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         Route::post('jobs/{booking}/child-seats', [JobController::class, 'confirmChildSeats'])->middleware('throttle:60,1')->name('job.child-seats');
         Route::post('jobs/{booking}/notes-ack', [JobController::class, 'confirmNotes'])->middleware('throttle:60,1')->name('job.notes-ack');
         Route::post('jobs/{booking}/on-it', [JobController::class, 'confirmGettingReady'])->middleware('throttle:60,1')->name('job.on-it');
+        Route::post('jobs/{booking}/loc-state', [JobController::class, 'locationState'])->middleware('throttle:60,1')->name('job.loc-state');
         Route::post('jobs/{booking}/decline', [JobController::class, 'decline'])->name('job.decline');
         // Answer an office location request with a one-off ping.
         Route::post('jobs/{booking}/location', [JobController::class, 'shareLocation'])->middleware('throttle:60,1')->name('job.location');
@@ -722,6 +723,8 @@ Route::post('job/{token}/notes-ack', [\App\Http\Controllers\Driver\LinkControlle
     ->middleware('throttle:60,1')->name('driver.link.notes-ack');
 Route::post('job/{token}/on-it', [\App\Http\Controllers\Driver\LinkController::class, 'confirmGettingReady'])
     ->middleware('throttle:60,1')->name('driver.link.on-it');
+Route::post('job/{token}/loc-state', [\App\Http\Controllers\Driver\LinkController::class, 'locationState'])
+    ->middleware('throttle:60,1')->name('driver.link.loc-state');
 // Push opt-in for a cover driver on a link (token is the auth; CSRF-exempt via job/*).
 Route::get('job/{token}/push-key', [\App\Http\Controllers\Driver\LinkPushController::class, 'key'])
     ->middleware('throttle:60,1')->name('driver.link.push-key');

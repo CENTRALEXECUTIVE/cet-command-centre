@@ -1599,7 +1599,7 @@
                     @endif
                 </td></tr>@endif
                 <tr><th>Vehicle</th><td>{{ $booking->vehicleLabel($booking->displayVehicleType()) }}@if($booking->vehiclesStillToAllocate() > 0) <span style="color:#b8860b;font-size:13px">· {{ $booking->vehiclesStillToAllocate() }} more {{ \Illuminate\Support\Str::plural('car', $booking->vehiclesStillToAllocate()) }} to add under 🚗 Extra cars</span>@endif</td></tr>
-                <tr><th>Driver</th><td>{{ ($booking->driver || !empty($booking->meta['driver_details']['name'])) ? $booking->driverLabel() : 'Awaiting allocation' }}</td></tr>
+                <tr><th>Driver</th><td>{{ ($booking->driver || !empty($booking->meta['driver_details']['name'])) ? $booking->driverLabel() : 'Awaiting allocation' }}@if(auth()->user()->isAdmin() && ($locLabel = $booking->locationStateLabel()))<div class="hint" style="margin:4px 0 0">📍 {{ $locLabel }}</div>@endif</td></tr>
                 @if($booking->enquirySourceLabel())<tr><th>Source</th><td>{{ $booking->enquirySourceLabel() }}</td></tr>@endif
                 @if($booking->corporateAccount)
                     <tr><th>Account</th><td>{{ $booking->corporateAccount->name }}</td></tr>
