@@ -51,6 +51,7 @@ class Prospect extends Model
     protected $fillable = [
         'company', 'segment', 'town', 'website', 'why_they_need_us', 'contact_role',
         'contact_name', 'contact_email', 'cc_email', 'cc_name', 'contact_phone', 'linkedin_url', 'fit_score',
+        'companies_house_number',
         'angle', 'source_url', 'email_subject', 'email_body', 'status', 'owner_id',
         'next_action_at', 'last_contacted_at', 'replied_at', 'notes',
     ];
@@ -83,6 +84,12 @@ class Prospect extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id');
+    }
+
+    /** People to reach here on LinkedIn (Companies House officers + office-added roles). */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(ProspectContact::class)->orderBy('id');
     }
 
     public function activities(): HasMany

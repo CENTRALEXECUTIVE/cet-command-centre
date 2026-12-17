@@ -124,7 +124,7 @@ class OutreachController extends Controller
     public function show(Request $request, Prospect $prospect, OutreachEmailComposer $composer): View
     {
         abort_unless($request->user()->isAdmin(), 403);
-        $prospect->load(['owner', 'activities.user']);
+        $prospect->load(['owner', 'activities.user', 'contacts']);
 
         $first = $composer->firstEmail($prospect, $request->user());
         $followUps = $composer->followUps($prospect, $request->user());
@@ -135,6 +135,8 @@ class OutreachController extends Controller
             'followUps' => array_map(fn ($f) => $f + ['mailto' => $composer->mailto($prospect, $f['subject'], $f['body'])], $followUps),
             'owners' => $this->owners(),
             'quick' => self::QUICK,
+            'li' => app(\App\Services\Outreach\LinkedInOutreach::class),
+            'chOn' => app(\App\Services\Outreach\CompaniesHouseClient::class)->configured(),
         ]);
     }
 

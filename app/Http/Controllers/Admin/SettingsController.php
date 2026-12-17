@@ -32,6 +32,7 @@ class SettingsController extends Controller
             'mail' => \App\Support\MailSettings::current(),
             'mapsKey' => Setting::get('google_maps_key'),
             'getAddressKey' => Setting::get('getaddress_key'),
+            'chKeySet' => filled(Setting::get('companies_house_key')) || filled(config('services.companies_house.key')),
             'flightKeySet' => filled(Setting::get('flight_api_key')) || filled(config('services.flight.key')),
             'flightMonitoring' => app(\App\Services\Flight\FlightStatusClient::class)->monitoringEnabled(),
             'customerLine' => Setting::get('twilio_customer_line') ?: config('services.twilio_masking.customer_line'),
@@ -156,6 +157,7 @@ class SettingsController extends Controller
             'google_maps_key' => ['nullable', 'string', 'max:120'],
             'getaddress_key' => ['nullable', 'string', 'max:120'],
             'flight_api_key' => ['nullable', 'string', 'max:120'],
+            'companies_house_key' => ['nullable', 'string', 'max:120'],
             'flight_monitoring_enabled' => ['nullable', 'boolean'],
             'twilio_customer_line' => ['nullable', 'string', 'max:32'],
             'twilio_driver_line' => ['nullable', 'string', 'max:32'],
@@ -212,6 +214,10 @@ class SettingsController extends Controller
 
         $save('google_maps_key', 'integrations');
         $save('getaddress_key', 'integrations');
+        // Companies House key (free) is write-only too.
+        if (filled($data['companies_house_key'] ?? null)) {
+            Setting::set('companies_house_key', trim((string) $data['companies_house_key']), 'string', 'integrations');
+        }
         // Flight data key is write-only: a blank submit never wipes a saved key.
         if (filled($data['flight_api_key'] ?? null)) {
             Setting::set('flight_api_key', trim((string) $data['flight_api_key']), 'string', 'integrations');

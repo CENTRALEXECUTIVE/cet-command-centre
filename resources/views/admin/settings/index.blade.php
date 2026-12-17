@@ -75,6 +75,17 @@
             @endif
         </div>
 
+        <div class="card" id="companies-house">
+            <h2>🏛 Companies House <span class="muted" style="font-size:13px;font-weight:400">(free)</span></h2>
+            <p class="muted" style="margin-top:0">Finds the directors of a prospect company, so Outreach can show who to approach on LinkedIn. Get a free key: sign in at <a href="https://developer.company-information.service.gov.uk" target="_blank" rel="noopener">developer.company-information.service.gov.uk</a> → Your applications → Create an application (live) → Create new key (REST).</p>
+            <label>Companies House API key
+                <input type="password" name="companies_house_key" value="" placeholder="{{ $chKeySet ? '•••••••• saved — paste a new key to replace it' : 'Paste your key' }}" autocomplete="off" spellcheck="false">
+            </label>
+            @if($chKeySet)
+                <p class="muted" style="font-size:12px;margin-bottom:8px;color:#1f7a44">✓ Key saved — "Find directors on Companies House" works on every prospect.</p>
+            @endif
+        </div>
+
         <div class="card">
             <h2>✈️ Flight data <span class="muted" style="font-size:13px;font-weight:400">(AviationStack)</span></h2>
             <p class="muted" style="margin-top:0">Finds the plane that actually flies a <strong>codeshare</strong> flight number (DL5980 is flown by Virgin as VS128), so the Flightradar24 button opens the right flight. One lookup per flight — the free plan's ~100 a month is plenty.</p>
