@@ -45,6 +45,10 @@
         </div>
     @endif
 
+    @unless($dnc)
+        @include('admin.outreach._contacts')
+    @endunless
+
     <div class="grid grid-2" style="gap:14px;align-items:start">
         {{-- Drafted first email --}}
         <div class="card">
