@@ -95,4 +95,48 @@ class PassengerDriverMessagesTest extends TestCase
         $this->assertStringContainsString('Text NOT delivered', $e->title);
         $this->assertNotNull($e->booking_id);
     }
+
+    public function test_driver_details_to_a_foreign_passenger_come_from_the_office_with_one_number_to_ring(): void
+    {
+        $b = $this->job();
+        $body = (string) app(BookingNotifier::class)->driverDetailsBody($b->fresh(['customer', 'driver']));
+
+        $this->assertStringContainsString('This is the Central Executive Transfers office', $body);
+        $this->assertStringContainsString('please *call* +441140000001', $body);
+        $this->assertStringContainsString('Texts can\'t reach your number', $body);
+    }
+
+    public function test_driver_details_to_a_uk_passenger_are_unchanged(): void
+    {
+        $b = $this->job();
+        $b->forceFill(['meta' => ['lead_name' => 'Bob Feeser', 'lead_phone' => '07700900123']])->save();
+        $body = (string) app(BookingNotifier::class)->driverDetailsBody($b->fresh(['customer', 'driver']));
+
+        $this->assertStringNotContainsString('This is the Central Executive Transfers office', $body);
+        $this->assertStringNotContainsString('Texts can\'t reach', $body);
+    }
+
+    public function test_the_masked_transcript_offers_the_office_a_whatsapp_relay_for_a_foreign_passenger(): void
+    {
+        $b = $this->job();
+        $super = User::factory()->admin()->create(['is_super_admin' => true]);
+        Http::fake(['api.twilio.com/*' => Http::response(['messages' => [], 'calls' => []], 200)]);
+
+        $r = $this->actingAs($super)->getJson(route('bookings.messages', $b))->assertOk();
+        $relay = $r->json('relay');
+        $this->assertNotNull($relay, 'a US passenger gets the relay');
+        $this->assertStringStartsWith('https://wa.me/12032740294?text=', $relay['wa']);
+        $this->assertStringContainsString('via the Central Executive Transfers office', $relay['prefix']);
+        $this->assertStringContainsString('call +441140000001', $relay['suffix']);
+    }
+
+    public function test_no_relay_for_a_uk_passenger(): void
+    {
+        $b = $this->job();
+        $b->forceFill(['meta' => ['lead_name' => 'Bob Feeser', 'lead_phone' => '07700900123']])->save();
+        $super = User::factory()->admin()->create(['is_super_admin' => true]);
+        Http::fake(['api.twilio.com/*' => Http::response(['messages' => [], 'calls' => []], 200)]);
+
+        $this->assertNull($this->actingAs($super)->getJson(route('bookings.messages', $b))->assertOk()->json('relay'));
+    }
 }
