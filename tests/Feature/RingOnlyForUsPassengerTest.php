@@ -29,7 +29,7 @@ class RingOnlyForUsPassengerTest extends TestCase
     {
         $b = $this->job('+12032740294');
         $this->assertTrue($b->passengerTextsDontDeliver());
-        $this->get(route('driver.link', $b->driverLinkToken()))->assertOk()->assertSee('Ring the customer only');
+        $this->get(route('driver.link', $b->driverLinkToken()))->assertOk()->assertSee('Ring the customer only')->assertDontSee('US/Canada');
     }
 
     public function test_a_uk_passenger_does_not(): void
