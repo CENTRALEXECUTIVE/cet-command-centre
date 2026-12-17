@@ -126,7 +126,27 @@ class Message extends Model
      */
     public function recipientNumber(): ?string
     {
+        // Driver messages go to the person being MET: the lead passenger's own mobile
+        // when the booking has one (directors, 17 Dec 2026), else the booker.
+        if ($this->booking && in_array($this->type, ['driver_details', 'tracking_link'], true)) {
+            return $this->booking->driverMessageNumber() ?: $this->to_address;
+        }
+
         return $this->booking?->customerContactNumber() ?: $this->to_address;
+    }
+
+    /** "Bob Feeser (passenger)" / "Steve Webster" — who this message goes to, for the office. */
+    public function recipientLabel(): ?string
+    {
+        $b = $this->booking;
+        if (! $b) {
+            return null;
+        }
+        $toPassenger = in_array($this->type, ['driver_details', 'tracking_link'], true) && $b->leadPhone();
+
+        return $toPassenger
+            ? trim((string) $b->displayName()).' (passenger)'
+            : (trim((string) $b->bookerName()) ?: $b->customer?->name);
     }
 
     /**

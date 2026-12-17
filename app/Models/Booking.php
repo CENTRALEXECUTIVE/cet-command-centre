@@ -4781,6 +4781,18 @@ class Booking extends Model
      * mobile when we have one, else the booking's contact. Confirmations, invoices and
      * payment links still go to the booker (customerContactNumber).
      */
+    /**
+     * Who gets the DRIVER messages (driver details, the live tracking link): the
+     * person being met. Booked for someone else, that's the lead passenger's own
+     * mobile, not the booker (directors, 17 Dec 2026: Bob Feeser at MAN arrivals,
+     * not Steve who booked). Confirmations, invoices and pay links stay with the
+     * booker (customerContactNumber).
+     */
+    public function driverMessageNumber(): ?string
+    {
+        return $this->leadPhone() ?: $this->customerContactNumber();
+    }
+
     public function leadContactNumber(): ?string
     {
         return $this->leadPhone() ?: $this->customerContactNumber();
