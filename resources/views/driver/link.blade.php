@@ -94,12 +94,7 @@
                 <div id="push-cfg"
                      data-key-url="{{ route('driver.link.push-key', $token) }}"
                      data-sub-url="{{ route('driver.link.push-subscribe', $token) }}" hidden></div>
-                @if($unbranded)
-                    {{-- Unbranded links skip the branded app tags but still need the
-                         (brand-free) background worker that delivers alerts. --}}
-                    <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js').catch(function () {}); }</script>
-                @endif
-                <script src="{{ asset('js/cet-push.js') }}?v=20261217"></script>
+                <script src="{{ asset('js/cet-push.js') }}"></script>
             @endif
 
             @include('driver._job', [
