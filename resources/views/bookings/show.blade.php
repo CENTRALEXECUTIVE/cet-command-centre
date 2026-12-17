@@ -2601,8 +2601,35 @@
                 <div style="margin-top:12px">
             <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">🔒 Real numbers — office{{ $realNumbers ? '' : ' only, never given out' }}</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+                @php
+                    // Booked for someone else (directors, 17 Dec 2026): the masked line connects
+                    // the driver to the PASSENGER, so show them first and label the booker as such.
+                    $paxNum = $booking->leadPhone() ? $booking->currentCustomerContactNumber() : null;
+                    $paxIsBooker = $paxNum && \App\Support\Phone::wa($paxNum) === \App\Support\Phone::wa($booking->customerContactNumber());
+                @endphp
+                @if($paxNum && ! $paxIsBooker)
+                <div style="flex:1;min-width:200px;border:2px solid #1f7a44;border-radius:10px;padding:10px 14px">
+                    <div class="muted" style="font-size:12px">🧳 Passenger · {{ $booking->displayName() }}</div>
+                    <div style="font-weight:700;font-size:15px" class="mono">
+                        <a href="tel:{{ \App\Support\Phone::e164($paxNum) ?: $paxNum }}" style="color:inherit;text-decoration:none">{{ \App\Support\Phone::display($paxNum) }}</a>
+                    </div>
+                    @if($paxPlace = \App\Support\Phone::location($paxNum))
+                        <div class="muted" style="font-size:12px">{{ \App\Support\Phone::flag(\App\Support\Phone::region($paxNum) ?? '') }} {{ $paxPlace }}</div>
+                    @endif
+                    <div style="font-size:12px;margin-top:3px;color:#1f7a44;font-weight:600">The driver's masked line connects to this number.</div>
+                    @if(\App\Support\Phone::isForeign($paxNum))
+                        <div style="font-size:12px;margin-top:4px;color:#b8860b">🌍 Not a UK number: the masked line may not connect (it depends on international calling on the Twilio account). If the driver can't reach them, coordinate through the office or the booker.</div>
+                    @endif
+                    @if(auth()->user()->isAdmin())
+                        <form method="POST" action="{{ route('bookings.office-call', $booking) }}" style="margin-top:8px">@csrf
+                            <input type="hidden" name="who" value="passenger">
+                            <button class="btn btn-light" style="padding:6px 12px;font-size:13px">📞 Call passenger from office line</button>
+                        </form>
+                    @endif
+                </div>
+                @endif
                 <div style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:10px 14px">
-                    <div class="muted" style="font-size:12px">📞 Customer</div>
+                    <div class="muted" style="font-size:12px">📞 {{ ($paxNum && ! $paxIsBooker) ? 'Booker · '.($booking->bookerName() ?: $booking->customer?->name) : 'Customer' }}</div>
                     @php $custNum = $booking->customerContactNumber(); @endphp
                     <div style="font-weight:700;font-size:15px" class="mono">
                         @if($custNum)<a href="tel:{{ \App\Support\Phone::e164($custNum) ?: $custNum }}" style="color:inherit;text-decoration:none">{{ \App\Support\Phone::display($custNum) }}</a>@if(\App\Support\Phone::region($custNum) && \App\Support\Phone::region($custNum) !== 'GB')<span class="muted" style="font-size:11px;font-weight:600"> · {{ \App\Support\Phone::region($custNum) }}</span>@endif @else — @endif
@@ -2613,8 +2640,11 @@
                         </form>
                         <div class="muted" style="font-size:11px;margin-top:3px">Your phone rings first; the customer sees the office landline.</div>
                     @endif
-                    @if($booking->customerContactNumber() && $booking->customer?->phone && \App\Support\Phone::wa($booking->customerContactNumber()) !== \App\Support\Phone::wa($booking->customer?->phone))
+                    @if(! ($paxNum && ! $paxIsBooker) && $booking->customerContactNumber() && $booking->customer?->phone && \App\Support\Phone::wa($booking->customerContactNumber()) !== \App\Support\Phone::wa($booking->customer?->phone))
                         <div class="muted" style="font-size:11px;margin-top:2px">office-set contact · this is the number the switchboard connects</div>
+                    @endif
+                    @if($paxNum && ! $paxIsBooker)
+                        <div class="muted" style="font-size:11px;margin-top:2px">Gets the confirmations, invoices and payment links.</div>
                     @endif
                 </div>
                 <div style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:10px 14px">

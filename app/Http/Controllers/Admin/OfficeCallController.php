@@ -16,11 +16,15 @@ class OfficeCallController extends Controller
     public function booking(Request $request, Booking $booking, OfficeDialler $dialler): RedirectResponse
     {
         abort_unless($request->user()->isAdmin(), 403);
-        $result = $dialler->call($request->user()->phone, $booking->customerContactNumber());
+        // Booked for someone else: the office can ring the PASSENGER (the number the
+        // driver's masked line connects to) or the BOOKER (directors, 17 Dec 2026).
+        $toPassenger = $request->input('who') === 'passenger' && $booking->leadPhone();
+        $number = $toPassenger ? $booking->currentCustomerContactNumber() : $booking->customerContactNumber();
+        $result = $dialler->call($request->user()->phone, $number);
         if ($result['ok']) {
             // Logged on the booking (who rang, never the numbers).
             ProxyEvent::create(['booking_id' => $booking->id, 'event_type' => 'office_call',
-                'payload' => ['caller' => 'Office', 'callee' => 'Customer', 'by' => $request->user()->name], 'occurred_at' => now()]);
+                'payload' => ['caller' => 'Office', 'callee' => $toPassenger ? 'Passenger' : 'Customer', 'by' => $request->user()->name], 'occurred_at' => now()]);
         }
 
         return back()->with($result['ok'] ? 'status' : 'error', $result['message']);
