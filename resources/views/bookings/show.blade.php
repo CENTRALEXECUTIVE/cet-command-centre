@@ -1148,6 +1148,10 @@
                                     + '<div style="max-width:80%;background:' + (mine ? '#eef2f7' : '#FFF4D6') + ';color:#111;border:1px solid #e3e3e3;border-radius:12px;padding:8px 11px">'
                                     + '<div style="font-size:11px;color:#777;margin-bottom:2px">' + esc(m.sender) + (m.at ? ' · ' + esc(m.at) : '') + '</div>'
                                     + '<div style="font-size:14px;white-space:pre-wrap">' + esc(m.body || '(no text)') + '</div>'
+                                    + (mine && d.relay && m.body
+                                        ? '<a href="' + esc(d.relay.wa + encodeURIComponent(d.relay.prefix + m.body + d.relay.suffix)) + '" target="_blank" rel="noopener" class="btn" style="display:inline-block;margin-top:8px;background:#25D366;color:#fff;padding:5px 12px;font-size:12px">📲 Send to passenger on WhatsApp</a>'
+                                          + '<div style="font-size:11px;color:#777;margin-top:3px">Texts can’t reach their non-UK number — pass it on from WhatsApp Business.</div>'
+                                        : '')
                                     + '</div></div>';
                             }).join('');
                         }
