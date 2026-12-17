@@ -102,5 +102,5 @@
         })();
     </script>
     @endverbatim
-    <script src="{{ asset('js/cet-push.js') }}"></script>
+    <script src="{{ asset('js/cet-push.js') }}?v=20261217"></script>
 @endsection

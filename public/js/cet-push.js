@@ -25,18 +25,44 @@
 
     function show(msg) { if (state) state.textContent = msg; }
 
-    if (!supported) { return; } // silently hide on unsupported browsers
+    // Explain instead of hiding (17 Dec 2026: drivers on links never saw the option).
+    var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent || '')
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var installed = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    function guide(html) {
+        banner.style.display = 'block';
+        if (btn) { btn.style.display = 'none'; }
+        show('');
+        var p = banner.querySelector('p');
+        if (p) { p.innerHTML = html; }
+    }
+
+    if (!supported) {
+        if (isIOS && !installed) {
+            // iPhones only allow alerts from a page added to the Home Screen.
+            guide('On iPhone, alerts only work once this page is on your Home Screen: tap <strong>Share</strong> (the square with the arrow) → <strong>Add to Home Screen</strong>, then open the job from that new icon and tap Enable notifications.');
+        }
+        return;
+    }
+    if (Notification.permission === 'denied') {
+        guide(isIOS
+            ? 'Alerts are blocked. Open <strong>Settings → Notifications</strong>, find this app and turn <strong>Allow Notifications</strong> on, then reopen the job.'
+            : 'Alerts are blocked for this site. Tap the padlock next to the web address → <strong>Notifications</strong> → <strong>Allow</strong>, then reload.');
+        return;
+    }
 
     // Already granted + subscribed? Keep the banner hidden.
+    var shown = false;
+    setTimeout(function () { if (!shown && Notification.permission !== 'granted') { banner.style.display = 'block'; } }, 3000);
     navigator.serviceWorker.ready.then(function (reg) {
         return reg.pushManager.getSubscription();
     }).then(function (sub) {
+        shown = true;
         if (Notification.permission === 'granted' && sub) {
+            banner.style.display = 'none';
             return; // all set — no banner
         }
-        if (Notification.permission !== 'denied') {
-            banner.style.display = 'block';
-        }
+        banner.style.display = 'block';
     }).catch(function () {});
 
     function subscribe() {
