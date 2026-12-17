@@ -3655,6 +3655,12 @@ class Booking extends Model
             'RJA' => 'RJ', 'SVA' => 'SV', 'GFA' => 'GF', 'OMA' => 'WY', 'PIA' => 'PK',
             'AIC' => 'AI', 'THA' => 'TG', 'MAS' => 'MH', 'CCA' => 'CA', 'CES' => 'MU',
             'CSN' => 'CZ', 'KAL' => 'KE', 'AZA' => 'AZ', 'ITY' => 'AZ', 'LOT' => 'LO',
+            // Sister airlines that fly under their own codes (16 Dec 2026: easyJet
+            // Europe flights came through as EJU…, Flightradar24 found nothing).
+            'EJU' => 'EC', 'EZS' => 'DS', 'WUK' => 'W9', 'WMT' => 'W4', 'JAF' => 'TB',
+            'TUI' => 'X3', 'TFL' => 'OR', 'LDM' => 'OE', 'RYS' => 'RR', 'AMQ' => 'AL',
+            'LOG' => 'LM', 'NOZ' => 'DY', 'EWG' => 'EW', 'VLG' => 'VY', 'AEE' => 'A3',
+            'BCY' => 'WX', 'JBU' => 'B6', 'WJA' => 'WS',
         ];
     }
 
@@ -3760,7 +3766,38 @@ class Booking extends Model
 
     public function flightRadarUrl(): ?string
     {
-        return self::flightRadarLink($this->displayFlightNumber());
+        // A codeshare (DL5980 sold by Delta, flown by Virgin as VS128) is filed under
+        // the airline that FLIES it, so open that one (cet:resolve-codeshares).
+        return self::flightRadarLink($this->operatingFlight() ?? $this->displayFlightNumber());
+    }
+
+    /**
+     * The flight that actually operates this booking's codeshare number ("VS128"
+     * for DL5980), found by cet:resolve-codeshares — null when it isn't a codeshare,
+     * hasn't been looked up yet, or the flight number has changed since.
+     */
+    public function operatingFlight(): ?string
+    {
+        $c = $this->meta['codeshare'] ?? null;
+        $fn = self::cleanFlightCode($this->displayFlightNumber());
+
+        return is_array($c) && $fn !== '' && ($c['for'] ?? null) === $fn && ! empty($c['operating'])
+            ? (string) $c['operating'] : null;
+    }
+
+    /** Store the result of a codeshare lookup for the current flight number. */
+    public function recordCodeshare(?string $operating): void
+    {
+        $fn = self::cleanFlightCode($this->displayFlightNumber());
+        if ($fn === '') {
+            return;
+        }
+        $op = $operating ? self::cleanFlightCode($operating) : '';
+        $this->forceFill(['meta' => array_merge($this->meta ?? [], ['codeshare' => [
+            'for' => $fn,
+            'operating' => $op !== '' && $op !== $fn ? $op : null,
+            'at' => now()->toIso8601String(),
+        ]])])->save();
     }
 
     public function flightSearchUrl(): ?string

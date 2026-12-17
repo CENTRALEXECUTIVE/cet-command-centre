@@ -73,6 +73,9 @@ Schedule::command('cet:generate-recurring')->dailyAt('04:30')->withoutOverlappin
 
 // Flight delay monitoring for upcoming airport pickups, every 15 minutes.
 Schedule::command('cet:check-flights')->everyFifteenMinutes()->withoutOverlapping(15);
+// Codeshare flight numbers → the plane that actually flies them, so the Flightradar24
+// button opens the right flight (one lookup per flight; no-op without a flight API key).
+Schedule::command('cet:resolve-codeshares')->hourlyAt(7)->withoutOverlapping(30);
 
 // Google Ads metrics sync (when API configured), daily.
 Schedule::command('cet:sync-ads')->dailyAt('05:00');

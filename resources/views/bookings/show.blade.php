@@ -1559,7 +1559,7 @@
                 @if($booking->displayFlightNumber())
                     @php $flightIsArrival = \App\Support\AirportMatcher::isAirport($booking->pickup_address); @endphp
                     <tr><th>{{ $flightIsArrival ? 'Flight (arriving)' : (\App\Support\AirportMatcher::isAirport($booking->destination_address) ? 'Flight (departing)' : 'Flight') }}</th><td>
-                        <span class="mono">{{ $booking->flightDisplayCode() }}</span>
+                        <span class="mono">{{ $booking->flightDisplayCode() }}</span>@if($booking->operatingFlight())<span class="muted" style="font-size:12.5px"> · flown as <strong class="mono">{{ $booking->operatingFlight() }}</strong></span>@endif
                         <a href="{{ $booking->flightRadarUrl() }}" data-flightradar target="_blank" rel="noopener" class="btn" style="background:#fc3d02;color:#fff;padding:3px 10px;font-size:12px;margin-left:8px">✈ Flightradar24</a>
                         <a href="{{ $booking->flightSearchUrl() }}" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:3px 10px;font-size:12px">Live status</a>
                     </td></tr>

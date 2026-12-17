@@ -32,6 +32,8 @@ class SettingsController extends Controller
             'mail' => \App\Support\MailSettings::current(),
             'mapsKey' => Setting::get('google_maps_key'),
             'getAddressKey' => Setting::get('getaddress_key'),
+            'flightKeySet' => filled(Setting::get('flight_api_key')) || filled(config('services.flight.key')),
+            'flightMonitoring' => app(\App\Services\Flight\FlightStatusClient::class)->monitoringEnabled(),
             'customerLine' => Setting::get('twilio_customer_line') ?: config('services.twilio_masking.customer_line'),
             'driverLine' => Setting::get('twilio_driver_line') ?: config('services.twilio_masking.driver_line'),
             'prevLine' => Setting::get('twilio_customer_line_prev'),
@@ -153,6 +155,8 @@ class SettingsController extends Controller
         $data = $request->validate([
             'google_maps_key' => ['nullable', 'string', 'max:120'],
             'getaddress_key' => ['nullable', 'string', 'max:120'],
+            'flight_api_key' => ['nullable', 'string', 'max:120'],
+            'flight_monitoring_enabled' => ['nullable', 'boolean'],
             'twilio_customer_line' => ['nullable', 'string', 'max:32'],
             'twilio_driver_line' => ['nullable', 'string', 'max:32'],
             'unbranded_link_base' => ['nullable', 'url', 'max:120'],
@@ -208,6 +212,13 @@ class SettingsController extends Controller
 
         $save('google_maps_key', 'integrations');
         $save('getaddress_key', 'integrations');
+        // Flight data key is write-only: a blank submit never wipes a saved key.
+        if (filled($data['flight_api_key'] ?? null)) {
+            Setting::set('flight_api_key', trim((string) $data['flight_api_key']), 'string', 'integrations');
+        }
+        if ($request->has('flight_settings_form')) {
+            Setting::set('flight_monitoring_enabled', $request->boolean('flight_monitoring_enabled') ? '1' : '0', 'string', 'integrations');
+        }
         $save('twilio_customer_line', 'telephony');
         $save('twilio_driver_line', 'telephony');
         $save('unbranded_link_base', 'integrations');
