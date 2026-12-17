@@ -1559,7 +1559,7 @@
                 @if($booking->displayFlightNumber())
                     @php $flightIsArrival = \App\Support\AirportMatcher::isAirport($booking->pickup_address); @endphp
                     <tr><th>{{ $flightIsArrival ? 'Flight (arriving)' : (\App\Support\AirportMatcher::isAirport($booking->destination_address) ? 'Flight (departing)' : 'Flight') }}</th><td>
-                        <span class="mono">{{ $booking->flightDisplayCode() }}</span>
+                        <span class="mono">{{ $booking->flightDisplayCode() }}</span>@if($booking->operatingFlight())<span class="muted" style="font-size:12.5px"> · flown as <strong class="mono">{{ $booking->operatingFlight() }}</strong></span>@endif
                         <a href="{{ $booking->flightRadarUrl() }}" data-flightradar target="_blank" rel="noopener" class="btn" style="background:#fc3d02;color:#fff;padding:3px 10px;font-size:12px;margin-left:8px">✈ Flightradar24</a>
                         <a href="{{ $booking->flightSearchUrl() }}" target="_blank" rel="noopener" class="btn btn-ghost" style="padding:3px 10px;font-size:12px">Live status</a>
                     </td></tr>
@@ -1599,7 +1599,7 @@
                     @endif
                 </td></tr>@endif
                 <tr><th>Vehicle</th><td>{{ $booking->vehicleLabel($booking->displayVehicleType()) }}@if($booking->vehiclesStillToAllocate() > 0) <span style="color:#b8860b;font-size:13px">· {{ $booking->vehiclesStillToAllocate() }} more {{ \Illuminate\Support\Str::plural('car', $booking->vehiclesStillToAllocate()) }} to add under 🚗 Extra cars</span>@endif</td></tr>
-                <tr><th>Driver</th><td>{{ ($booking->driver || !empty($booking->meta['driver_details']['name'])) ? $booking->driverLabel() : 'Awaiting allocation' }}</td></tr>
+                <tr><th>Driver</th><td>{{ ($booking->driver || !empty($booking->meta['driver_details']['name'])) ? $booking->driverLabel() : 'Awaiting allocation' }}@if(auth()->user()->isAdmin() && ($locLabel = $booking->locationStateLabel()))<div class="hint" style="margin:4px 0 0">📍 {{ $locLabel }}</div>@endif</td></tr>
                 @if($booking->enquirySourceLabel())<tr><th>Source</th><td>{{ $booking->enquirySourceLabel() }}</td></tr>@endif
                 @if($booking->corporateAccount)
                     <tr><th>Account</th><td>{{ $booking->corporateAccount->name }}</td></tr>
@@ -2601,8 +2601,35 @@
                 <div style="margin-top:12px">
             <div class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">🔒 Real numbers — office{{ $realNumbers ? '' : ' only, never given out' }}</div>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+                @php
+                    // Booked for someone else (directors, 17 Dec 2026): the masked line connects
+                    // the driver to the PASSENGER, so show them first and label the booker as such.
+                    $paxNum = $booking->leadPhone() ? $booking->currentCustomerContactNumber() : null;
+                    $paxIsBooker = $paxNum && \App\Support\Phone::wa($paxNum) === \App\Support\Phone::wa($booking->customerContactNumber());
+                @endphp
+                @if($paxNum && ! $paxIsBooker)
+                <div style="flex:1;min-width:200px;border:2px solid #1f7a44;border-radius:10px;padding:10px 14px">
+                    <div class="muted" style="font-size:12px">🧳 Passenger · {{ $booking->displayName() }}</div>
+                    <div style="font-weight:700;font-size:15px" class="mono">
+                        <a href="tel:{{ \App\Support\Phone::e164($paxNum) ?: $paxNum }}" style="color:inherit;text-decoration:none">{{ \App\Support\Phone::display($paxNum) }}</a>
+                    </div>
+                    @if($paxPlace = \App\Support\Phone::location($paxNum))
+                        <div class="muted" style="font-size:12px">{{ \App\Support\Phone::flag(\App\Support\Phone::region($paxNum) ?? '') }} {{ $paxPlace }}</div>
+                    @endif
+                    <div style="font-size:12px;margin-top:3px;color:#1f7a44;font-weight:600">The driver's masked line connects to this number.</div>
+                    @if(\App\Support\Phone::isForeign($paxNum))
+                        <div style="font-size:12px;margin-top:4px;color:#b8860b">🌍 Not a UK number: the masked line may not connect (it depends on international calling on the Twilio account). If the driver can't reach them, coordinate through the office or the booker.</div>
+                    @endif
+                    @if(auth()->user()->isAdmin())
+                        <form method="POST" action="{{ route('bookings.office-call', $booking) }}" style="margin-top:8px">@csrf
+                            <input type="hidden" name="who" value="passenger">
+                            <button class="btn btn-light" style="padding:6px 12px;font-size:13px">📞 Call passenger from office line</button>
+                        </form>
+                    @endif
+                </div>
+                @endif
                 <div style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:10px 14px">
-                    <div class="muted" style="font-size:12px">📞 Customer</div>
+                    <div class="muted" style="font-size:12px">📞 {{ ($paxNum && ! $paxIsBooker) ? 'Booker · '.($booking->bookerName() ?: $booking->customer?->name) : 'Customer' }}</div>
                     @php $custNum = $booking->customerContactNumber(); @endphp
                     <div style="font-weight:700;font-size:15px" class="mono">
                         @if($custNum)<a href="tel:{{ \App\Support\Phone::e164($custNum) ?: $custNum }}" style="color:inherit;text-decoration:none">{{ \App\Support\Phone::display($custNum) }}</a>@if(\App\Support\Phone::region($custNum) && \App\Support\Phone::region($custNum) !== 'GB')<span class="muted" style="font-size:11px;font-weight:600"> · {{ \App\Support\Phone::region($custNum) }}</span>@endif @else — @endif
@@ -2613,8 +2640,11 @@
                         </form>
                         <div class="muted" style="font-size:11px;margin-top:3px">Your phone rings first; the customer sees the office landline.</div>
                     @endif
-                    @if($booking->customerContactNumber() && $booking->customer?->phone && \App\Support\Phone::wa($booking->customerContactNumber()) !== \App\Support\Phone::wa($booking->customer?->phone))
+                    @if(! ($paxNum && ! $paxIsBooker) && $booking->customerContactNumber() && $booking->customer?->phone && \App\Support\Phone::wa($booking->customerContactNumber()) !== \App\Support\Phone::wa($booking->customer?->phone))
                         <div class="muted" style="font-size:11px;margin-top:2px">office-set contact · this is the number the switchboard connects</div>
+                    @endif
+                    @if($paxNum && ! $paxIsBooker)
+                        <div class="muted" style="font-size:11px;margin-top:2px">Gets the confirmations, invoices and payment links.</div>
                     @endif
                 </div>
                 <div style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:10px 14px">

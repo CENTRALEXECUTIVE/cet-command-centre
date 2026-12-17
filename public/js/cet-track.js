@@ -97,8 +97,12 @@
         if (window.CETshowMe) window.CETshowMe(pos.coords.latitude, pos.coords.longitude);
         if (sharing) send(pos, false);
     }
-    function onErr() {
+    function onErr(err) {
         window.CETgps = { pos: null, ok: false, sharing: sharing, at: Date.now() };
+        if (window.CETreportLoc && err) {
+            if (err.code === 1) { window.CETreportLoc('denied'); }
+            else if (err.code === 2) { window.CETreportLoc('off'); }
+        }
         setState('🔴', 'Location permission needed', 'Allow location for this site, then tap “Send my location now”.');
     }
 

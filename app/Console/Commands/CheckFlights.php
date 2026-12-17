@@ -19,6 +19,14 @@ class CheckFlights extends Command
 
     public function handle(FlightMonitorService $monitor): int
     {
+        // The delay watcher uses many lookups and moves pickup times, so it only runs
+        // when a director has switched it on (Settings → Flight data).
+        if (! app(\App\Services\Flight\FlightStatusClient::class)->monitoringEnabled()) {
+            $this->line('Flight delay watching is off — skipped.');
+
+            return self::SUCCESS;
+        }
+
         // Only watch flights close to their pickup — that's when the status is
         // meaningful and changing, and it keeps API calls low enough for a FREE
         // flight-data tier. Widen the window (hours before pickup) as your quota

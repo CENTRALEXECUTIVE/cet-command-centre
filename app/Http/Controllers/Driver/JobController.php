@@ -277,6 +277,16 @@ class JobController extends Controller
      * Driver taps "I'm on it" at the ~30-min checkpoint — tells the office the
      * job's covered so the emergency escalation doesn't fire. No decline option.
      */
+    /** The driver's phone reports its location state for this job (allowed / declined / off …). */
+    public function locationState(Request $request, Booking $booking): \Illuminate\Http\JsonResponse
+    {
+        $this->authoriseOwnership($request, $booking);
+        $data = $request->validate(['state' => ['required', Rule::in(Booking::LOC_STATES)]]);
+        $booking->recordLocationState($data['state']);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function confirmGettingReady(Request $request, Booking $booking): RedirectResponse
     {
         $this->authoriseOwnership($request, $booking);

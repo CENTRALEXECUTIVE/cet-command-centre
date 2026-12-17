@@ -76,6 +76,24 @@
         </div>
 
         <div class="card">
+            <h2>✈️ Flight data <span class="muted" style="font-size:13px;font-weight:400">(AviationStack)</span></h2>
+            <p class="muted" style="margin-top:0">Finds the plane that actually flies a <strong>codeshare</strong> flight number (DL5980 is flown by Virgin as VS128), so the Flightradar24 button opens the right flight. One lookup per flight — the free plan's ~100 a month is plenty.</p>
+            <input type="hidden" name="flight_settings_form" value="1">
+            <label>AviationStack API key
+                <input type="password" name="flight_api_key" value="" placeholder="{{ $flightKeySet ? '•••••••• saved — paste a new key to replace it' : 'Paste your key' }}" autocomplete="off" spellcheck="false">
+            </label>
+            @if($flightKeySet)
+                <p class="muted" style="font-size:12px;margin-bottom:8px;color:#1f7a44">✓ Key saved — codeshare flights are looked up automatically.</p>
+            @else
+                <p class="muted" style="font-size:12px;margin-bottom:8px">Not set — codeshare flights can't be found on Flightradar24 (use “Live status”).</p>
+            @endif
+            <label class="checkbox-row" style="font-size:13px">
+                <input type="checkbox" name="flight_monitoring_enabled" value="1" {{ $flightMonitoring ? 'checked' : '' }}>
+                Also watch flights for delays (checks every 15 min near pickup and moves the pickup time — uses many more lookups than the free plan allows)
+            </label>
+        </div>
+
+        <div class="card">
             <h2>📞 Phone lines (number masking)</h2>
             <p class="muted" style="margin-top:0">Your two permanent Twilio numbers. The <strong>customer line</strong> is the masked number customers ring/text to reach the driver; the <strong>driver line</strong> is on the driver's job screen to reach the customer. Change a number here — no server access needed.</p>
             <div class="grid grid-2">
