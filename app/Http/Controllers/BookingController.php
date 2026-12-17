@@ -591,7 +591,22 @@ class BookingController extends Controller
             'status' => $c['status'],
         ])->values();
 
-        return response()->json(['configured' => true, 'messages' => $messages, 'calls' => $calls]);
+        // A driver's text can't reach a passenger with a non-UK number (17 Dec 2026:
+        // Zee → Bob, Twilio 21612): give the office a one-tap WhatsApp to pass it on BY
+        // HAND, clearly from the office, with the one number to ring the driver.
+        $relay = null;
+        $pax = $booking->currentCustomerContactNumber();
+        if (\App\Support\Phone::isForeign($pax) && ($wa = \App\Support\Phone::wa($pax))) {
+            $driverName = $booking->driverPublicName() ?: 'your driver';
+            $line = $booking->customerMaskedNumber();
+            $relay = [
+                'wa' => 'https://wa.me/'.$wa.'?text=',
+                'prefix' => 'Message from your driver '.$driverName.', sent via the Central Executive Transfers office:'."\n\n",
+                'suffix' => $line ? "\n\n".'To reach your driver, please call '.$line.' (texts can\'t reach your number).' : '',
+            ];
+        }
+
+        return response()->json(['configured' => true, 'messages' => $messages, 'calls' => $calls, 'relay' => $relay]);
     }
 
     /** Human-readable call outcome: a duration when connected, else why it didn't. */
