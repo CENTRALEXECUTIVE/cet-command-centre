@@ -80,9 +80,17 @@ class WebhookController extends Controller
 
         // We send the forward via the REST API, so the TwiML reply is empty on
         // success, or a polite note back to the sender when there's no job.
+        // Matched to the job but the text couldn't be SENT (17 Dec 2026: Zee's text to a
+        // US passenger failed with Twilio 21612 and he only got "couldn't connect"):
+        // tell the sender why and what to do instead.
+        $reply = match ($this->masking->lastSmsFailure) {
+            'foreign' => 'Your text couldn\'t be delivered: this person has a non-UK number that this line can\'t text. Ring them on this same number instead, or call Central Executive Transfers.',
+            'failed' => 'Your text couldn\'t be delivered just now. Ring them on this same number instead, or call Central Executive Transfers.',
+            default => 'Sorry, we couldn\'t connect your message. Please contact Central Executive Transfers.',
+        };
         $xml = $forwarded
             ? '<?xml version="1.0" encoding="UTF-8"?><Response/>'
-            : '<?xml version="1.0" encoding="UTF-8"?><Response><Message>Sorry, we couldn\'t connect your message. Please contact Central Executive Transfers.</Message></Response>';
+            : '<?xml version="1.0" encoding="UTF-8"?><Response><Message>'.htmlspecialchars($reply, ENT_XML1).'</Message></Response>';
 
         return response($xml, 200)->header('Content-Type', 'text/xml');
     }

@@ -2890,7 +2890,7 @@
             @forelse($messages as $m)
                 <div style="padding:10px 0;border-bottom:1px solid rgba(128,128,128,.12)">
                     <div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline">
-                        <strong style="font-size:13px">{{ ucfirst(str_replace('_',' ',$m->type)) }}</strong>
+                        <strong style="font-size:13px">{{ ucfirst(str_replace('_',' ',$m->type)) }}</strong>@if($m->recipientLabel() && $m->recipientNumber())<span class="muted" style="font-size:12px"> → {{ $m->recipientLabel() }} · {{ \App\Support\Phone::display($m->recipientNumber()) }}</span>@endif
                         <span class="muted" style="font-size:12px">
                             <span class="badge badge-{{ $mstatus[$m->status] ?? 'pending' }}">{{ $m->status === 'queued' ? 'To send' : ($m->status === 'manual' ? 'Not sent (by hand only)' : ucfirst($m->status)) }}</span>
                             @if($m->isScheduledPrompt() && $m->scheduled_for && $m->status !== 'sent') · due {{ $m->scheduled_for->format('D d M, H:i') }}

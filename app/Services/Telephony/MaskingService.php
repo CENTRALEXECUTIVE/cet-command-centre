@@ -327,8 +327,12 @@ class MaskingService
      * line so a reply routes straight back. Returns false if the caller isn't on
      * a current job (the webhook then replies with a polite "contact the office").
      */
+    /** Why the last forwardSms() failed on a matched job: 'foreign' / 'failed' / null. */
+    public ?string $lastSmsFailure = null;
+
     public function forwardSms(string $fromNumber, string $body): bool
     {
+        $this->lastSmsFailure = null;
         $resolved = $this->resolve($fromNumber);
         // Not on a job, or on a job that's outside its live window → don't bridge.
         if (! $resolved || empty($resolved['dial'])) {
@@ -340,7 +344,23 @@ class MaskingService
         // Ping the directors that the driver and customer are texting on the masked
         // line — body-free (we never store or send the content; they open the
         // booking's transcript to read it). Best-effort: must never block the relay.
-        if (! $sent || empty($resolved['booking'])) {
+        if (! $sent && ! empty($resolved['booking'])) {
+            // Matched to a live job but the text FAILED to send (e.g. to a non-UK number
+            // the account can't text): say so plainly, tied to the booking (17 Dec 2026:
+            // Zee's text to a US passenger showed only "not linked to a live job").
+            $this->lastSmsFailure = \App\Support\Phone::isForeign($resolved['dial']) ? 'foreign' : 'failed';
+            try {
+                $b = $resolved['booking'];
+                $ref = $b->external_reference ?: $b->reference;
+                $to = ($resolved['to'] ?? '') === 'driver' ? 'the driver' : 'the passenger';
+                app(\App\Services\Watchdog\AdminAlerts::class)->notifyDirectors('masked_message',
+                    '📵 Text NOT delivered: '.$ref,
+                    'A text on the masked line for '.$ref.' could not be sent to '.$to.(\App\Support\Phone::isForeign($resolved['dial']) ? ' (a non-UK number, which the line may not be able to text)' : '').'. Call them instead.',
+                    'warning', $b, '#masked-messages');
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('masked-message notify failed', ['error' => $e->getMessage()]);
+            }
+        } elseif (! $sent || empty($resolved['booking'])) {
             // A text that couldn't be matched to a live job still gets a ping (no content).
             try {
                 \App\Services\Telephony\MaskedActivity::notify(null, 'message');

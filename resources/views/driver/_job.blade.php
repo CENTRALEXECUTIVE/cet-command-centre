@@ -417,6 +417,10 @@
         @else
             <tr><th>Contact</th><td><span class="muted">Via the office — tap "Message the office" below</span></td></tr>
         @endif
+        @if($booking->passengerTextsDontDeliver())
+            {{-- US/Canada passenger: texts from the UK line never arrive (17 Dec 2026). --}}
+            <tr><td colspan="2"><div style="padding:8px 10px;border-radius:8px;background:rgba(220,53,69,.10);border-left:4px solid #dc3545;font-weight:700;font-size:14px">📞 Ring the customer only. Texts don’t deliver to this passenger’s number (US/Canada).</div></td></tr>
+        @endif
         {{-- Numbers are blanked out (masking) but the rest of the note still reaches the driver. --}}
         @if($booking->driverFacing($booking->special_requests))<tr><th>Special requests</th><td style="white-space:pre-wrap">{!! \App\Support\NoteText::linkify($booking->driverSafeText($booking->special_requests)) !!}</td></tr>@endif
         @if($booking->driverFacing($booking->driverNotes()))<tr><th>Notes</th><td style="white-space:pre-wrap">{!! \App\Support\NoteText::linkify($booking->driverSafeText($booking->driverNotes())) !!}</td></tr>@endif

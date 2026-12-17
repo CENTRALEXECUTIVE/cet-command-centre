@@ -759,7 +759,7 @@ class BookingNotifier
 
     public function sendDriverDetails(Booking $booking): ?Message
     {
-        $to = $booking->customerContactNumber();
+        $to = $booking->driverMessageNumber(); // the passenger being met, else the booker
         $body = $this->driverDetailsBody($booking);
         if (blank($to) || ! $body) {
             return null;
@@ -795,7 +795,7 @@ class BookingNotifier
     /** Sent when the driver marks Arrived at the pickup. */
     public function sendArrived(Booking $booking): ?Message
     {
-        $to = $booking->customerContactNumber();
+        $to = $booking->driverMessageNumber(); // the passenger at the pickup, else the booker
         if (blank($to)) {
             return null;
         }
@@ -810,7 +810,7 @@ class BookingNotifier
     /** Sent when the driver goes En Route, including the live tracking link. */
     public function sendTrackingLink(Booking $booking, string $url): ?Message
     {
-        $to = $booking->customerContactNumber();
+        $to = $booking->driverMessageNumber(); // the passenger watching for the car, else the booker
         if (blank($to)) {
             return null;
         }
