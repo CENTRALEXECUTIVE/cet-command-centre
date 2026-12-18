@@ -60,4 +60,24 @@ class ShortNoticeBookingIsSavedTest extends TestCase
             ->assertSessionHasErrors(['pickup_at' => 'That pickup time has already passed. Please check the date and the time (hour and minutes) and try again.']);
         $this->assertSame(0, Booking::count());
     }
+
+    public function test_the_book_page_saves_short_notice_too(): void
+    {
+        $this->seed(VehicleTypeSeeder::class);
+        $payload = [
+            'pickup_address' => 'Sheffield S1 2HH', 'pickup_postcode' => 'S1 2HH', 'destination_address' => 'Manchester Airport M90 1QX',
+            'pickup_at' => now()->addHours(3)->format('Y-m-d\TH:i'),
+            'vehicle_type_id' => VehicleType::where('slug', 'executive')->value('id'), 'passengers' => 1,
+            'customer_first_name' => 'Jo', 'customer_surname' => 'Smith', 'customer_phone' => '07700900123', 'customer_email' => 'jo@example.com',
+        ];
+        $this->post(route('public.book.store'), $payload)->assertRedirect(route('public.book.thanks'));
+        $b = Booking::latest('id')->first();
+        $this->assertTrue((bool) ($b->meta['short_notice'] ?? false));
+        $this->assertTrue(WatchdogEvent::where('booking_id', $b->id)->where('title', 'like', '%SHORT NOTICE%')->exists());
+        $this->get(route('public.book.thanks'))->assertSee('our office will', false)->assertSee('contact you shortly', false);
+
+        $this->post(route('public.book.store'), array_merge($payload, ['pickup_at' => now()->subHour()->format('Y-m-d\TH:i')]))
+            ->assertSessionHasErrors('pickup_at');
+        $this->assertSame(1, Booking::count());
+    }
 }

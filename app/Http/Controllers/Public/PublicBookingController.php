@@ -174,7 +174,8 @@ class PublicBookingController extends Controller
             'destination_address' => ['required', 'string', 'max:500'],
             'pickup_postcode' => ['required', 'string', 'max:12'],
             'destination_postcode' => ['nullable', 'string', 'max:12'],
-            'pickup_at' => ['required', 'date', 'after_or_equal:'.$minPickup->format('Y-m-d H:i:s')],
+            // Short notice is saved as a request (directors, 18 Dec 2026); only a past time is sent back.
+            'pickup_at' => ['required', 'date', 'after:'.now()->format('Y-m-d H:i:s')],
             'vehicle_type_id' => ['required', Rule::exists('vehicle_types', 'id')],
             'passengers' => ['required', 'integer', 'min:1', 'max:60'],
             'suitcases' => ['nullable', 'integer', 'min:0', 'max:30'],
@@ -195,12 +196,13 @@ class PublicBookingController extends Controller
             'infant_seats' => ['nullable', 'integer', 'min:0', 'max:20'],
             'stopovers' => ['nullable', 'integer', 'min:0', 'max:20'],
         ], [
-            'pickup_at.after_or_equal' => "We need at least {$minLeadHours} hours’ notice to book online — please call the office for anything sooner.",
+            'pickup_at.after' => 'That pickup time has already passed. Please check the date and the time (hour and minutes) and try again.',
         ], ['customer_phone' => 'phone', 'customer_email' => 'email', 'pickup_postcode' => 'pick-up postcode',
             'customer_surname.required_with' => 'Please enter your surname.']);
 
         $vehicleType = VehicleType::findOrFail($data['vehicle_type_id']);
         $pickupAt = $this->parsePickup($data['pickup_at']);
+        $shortNotice = $pickupAt && $pickupAt->lt($minPickup);
         $needsInvoice = (bool) ($data['vat_invoice'] ?? false);
 
         // Full addresses always carry the postcode (used for zone-accurate pricing
@@ -258,6 +260,7 @@ class PublicBookingController extends Controller
             'quoted_price' => $charge,
             'meta' => array_filter([
                 'web_booking' => true,
+                'short_notice' => $shortNotice ?: null,
                 'passed_through' => $passNotes ?: null,
                 'contact_override' => $customer->typedPhoneIfDifferent($data['customer_phone'] ?? null),
                 'lead_name' => $data['customer_name'],
@@ -279,13 +282,13 @@ class PublicBookingController extends Controller
         ]);
 
         // Alert the office (a paid one will alert again on payment).
-        \App\Models\WatchdogEvent::log('web_booking', 'New web booking — '.$customer->name, 'info', $booking);
+        \App\Models\WatchdogEvent::log('web_booking', ($shortNotice ? '⏱ SHORT NOTICE — call them now: ' : 'New web booking — ').$customer->name, $shortNotice ? 'critical' : 'info', $booking);
         $this->adminAlerts->notify('web_booking',
-            '🌐 New web booking — '.$customer->name,
+            ($shortNotice ? '⏱ SHORT NOTICE — call them now: ' : '🌐 New web booking — ').$customer->name,
             $customer->name.' — '.$pickupAt->format('D d M, H:i').', '.Str::limit($data['pickup_address'], 24)
                 .' → '.Str::limit($data['destination_address'], 24)
                 .($charge !== null ? '. £'.number_format($charge, 2).' to pay.' : '. Price on request.'),
-            'info', $booking);
+            $shortNotice ? 'critical' : 'info', $booking);
 
         // Email the office too (mirrors ETO's "New booking" notification).
         if ($ops = $booking->officeInbox()) {
@@ -298,6 +301,10 @@ class PublicBookingController extends Controller
 
         // Firm price + Square live → straight to pay (the paid receipt email is
         // sent by the webhook once payment succeeds).
+        // Short notice: no card payment now; the office calls to confirm the driver first.
+        if ($shortNotice) {
+            return redirect()->route('public.book.thanks')->with('enquiry', true)->with('short_notice', true);
+        }
         if ($charge !== null && $charge > 0 && $this->payments->enabled()) {
             $url = $this->payments->createCheckoutUrl($booking, $charge, route('public.book.thanks'));
             if ($url) {
@@ -325,7 +332,8 @@ class PublicBookingController extends Controller
     /** Post-payment / enquiry landing. Payment is confirmed by the webhook. */
     public function thanks(Request $request): \Illuminate\View\View
     {
-        return view('public.thanks', ['enquiry' => (bool) $request->session()->get('enquiry', false)]);
+        return view('public.thanks', ['enquiry' => (bool) $request->session()->get('enquiry', false),
+            'shortNotice' => (bool) $request->session()->get('short_notice', false)]);
     }
 
     /** Parse the datetime-local pickup value in the app timezone. */
