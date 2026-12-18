@@ -90,6 +90,7 @@
 
     function onFix(pos) {
         lastPos = pos;
+        if (window.CETreportLoc) { window.CETreportLoc('granted'); } // a fix means location works
         window.CETgps = {
             pos: { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy },
             ok: true, sharing: sharing, at: Date.now()
@@ -99,8 +100,16 @@
     }
     function onErr(err) {
         window.CETgps = { pos: null, ok: false, sharing: sharing, at: Date.now() };
-        if (window.CETreportLoc && err) {
-            if (err.code === 1) { window.CETreportLoc('denied'); }
+        // A permission error while the page is in the background (screen off, another app
+        // open) is not a decline: only report one the phone itself confirms (18 Dec 2026).
+        if (window.CETreportLoc && err && !document.hidden) {
+            if (err.code === 1) {
+                if (navigator.permissions && navigator.permissions.query) {
+                    navigator.permissions.query({ name: 'geolocation' }).then(function (p) {
+                        if (p.state === 'denied') { window.CETreportLoc('denied'); }
+                    }).catch(function () {});
+                } else { window.CETreportLoc('denied'); }
+            }
             else if (err.code === 2) { window.CETreportLoc('off'); }
         }
         setState('🔴', 'Location permission needed', 'Allow location for this site, then tap “Send my location now”.');
