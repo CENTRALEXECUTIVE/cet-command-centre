@@ -16,11 +16,14 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
             @if($account->is_active)
+                <form method="POST" action="{{ route('accounts.welcome', $account) }}" onsubmit="return confirm('Email the welcome pack (account number, how to book on account, billing, terms) to the main contact?')">
+                    @csrf<button class="btn btn-primary" style="padding:8px 14px">📧 Send welcome email</button>
+                </form>
                 <form method="POST" action="{{ route('accounts.suspend', $account) }}" onsubmit="return confirm('Suspend {{ addslashes($account->name) }}? Book on account will switch off.')">
                     @csrf<button class="btn btn-ghost" style="padding:8px 14px">Suspend</button>
                 </form>
             @else
-                <form method="POST" action="{{ route('accounts.approve', $account) }}" onsubmit="return confirm('Approve {{ addslashes($account->name) }}? Book on account switches on and the main contact is emailed.')">
+                <form method="POST" action="{{ route('accounts.approve', $account) }}" onsubmit="return confirm('Approve {{ addslashes($account->name) }}? Book on account switches on and the main contact gets the welcome email.')">
                     @csrf<button class="btn btn-primary" style="padding:8px 14px">✅ Approve account</button>
                 </form>
             @endif
