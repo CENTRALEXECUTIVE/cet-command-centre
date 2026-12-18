@@ -488,7 +488,9 @@ class BookingWidgetController extends Controller
             'pickup_postcode' => ['nullable', 'string', 'max:12'],
             'destination_address' => ['required_unless:journey_type,hourly', 'nullable', 'string', 'max:500'],
             'destination_postcode' => ['nullable', 'string', 'max:12'],
-            'pickup_at' => ['required', 'date', 'after_or_equal:'.$minPickup->format('Y-m-d H:i:s')],
+            // Short notice is no longer refused (directors, 18 Dec 2026: "take all details, then
+            // say we'll contact them"): only a time that's already passed is sent back.
+            'pickup_at' => ['required', 'date', 'after:'.now()->format('Y-m-d H:i:s')],
             'return_pickup_at' => ['nullable', 'required_if:journey_type,return', 'date', 'after:pickup_at'],
             'return_pickup_address' => ['nullable', 'string', 'max:500'],
             'return_destination_address' => ['nullable', 'string', 'max:500'],
@@ -558,7 +560,7 @@ class BookingWidgetController extends Controller
             'msclkid' => ['nullable', 'string', 'max:300'],
             'ref_page' => ['nullable', 'string', 'max:300'],
         ], [
-            'pickup_at.after_or_equal' => "We need at least {$minLeadHours} hours’ notice to book online. For anything sooner, WhatsApp or call us on +44 7405 172435, or email admin@centralexecutivetransfers.co.uk.",
+            'pickup_at.after' => 'That pickup time has already passed. Please check the date and the time (hour and minutes) and try again.',
             'return_pickup_at.after' => 'Your return pickup must be after your outbound pickup. Please check the return date and time.',
             'return_pickup_at.required_if' => 'Please choose the date and time for your return journey.',
             'pickup_postcode.max' => 'Please check the pickup postcode — it looks too long.',
@@ -704,6 +706,9 @@ class BookingWidgetController extends Controller
         );
         $pickupAt = Carbon::createFromFormat('Y-m-d\TH:i', $data['pickup_at'], config('app.timezone'))
             ?: Carbon::parse($data['pickup_at']);
+        // Inside the online notice window: saved as a REQUEST the office confirms by phone.
+        // No card payment now (we may not have a driver); an urgent alert goes to the office.
+        $shortNotice = $pickupAt->lt($minPickup);
         // Collecting FROM the airport: the pickup time IS the flight's landing time
         // (UK-local, never converted). The flight is tracked, so the driver adjusts
         // to delays; the customer never has to guess a separate pickup time.
@@ -891,7 +896,7 @@ class BookingWidgetController extends Controller
         // nothing, and markFarePaid() settles it when they pay. Account is invoiced monthly.
         $chosenCard = ! $isAccount && (($data['payment_method'] ?? 'cash') === 'card');
         $effectiveMethod = $isAccount ? 'account' : (($isReturn || $needsInvoice || $chosenCard) ? 'card' : 'cash');
-        $wantsCard = $effectiveMethod === 'card';
+        $wantsCard = $effectiveMethod === 'card' && ! $shortNotice;
         // A discount code is recorded for the office even when we can't validate it
         // (they apply it on confirm); a valid one is already reflected in $charge.
         if (filled($data['voucher'] ?? null)) {
@@ -981,6 +986,7 @@ class BookingWidgetController extends Controller
                 // Flag an on-request (Rolls Royce / POA) enquiry so the office knows
                 // to email a price rather than treat it as a priced booking.
                 'quote_request' => $isQuoteRequest ?: null,
+                'short_notice' => $shortNotice ?: null,
                 'possible_duplicate_of' => $possibleDupe?->reference,
                 'passed_through' => $passNotes ?: null,
                 'office_quote_guide' => $officeGuide,
@@ -1096,14 +1102,14 @@ class BookingWidgetController extends Controller
             // warning until someone acknowledges it (26 Nov 2026: a JELD-WEN request was missed).
             // CRITICAL (directors, 27 Nov 2026: "I didn't get notified"): a new website booking
             // must never be muted by the "critical only" switch, and stays sticky until Done.
-            \App\Models\WatchdogEvent::log('web_booking', ($isQuoteRequest ? '💬 Quote request — price needed — ' : '🔔 New web booking — ').$name, 'critical', $booking);
+            \App\Models\WatchdogEvent::log('web_booking', ($shortNotice ? '⏱ SHORT NOTICE — call them now: ' : '').($isQuoteRequest ? '💬 Quote request — price needed — ' : '🔔 New web booking — ').$name, 'critical', $booking);
             $typeLabel = $isQuoteRequest ? ' ('.$vehicleType->name.' — quote request)'
                 : ($isHourly ? ' (hourly hire)' : ($isReturn ? ' (return)' : ''));
             $action = $isQuoteRequest
                 ? ($officeQuote && $officeGuide ? 'Far from home at both ends: guide £'.number_format((float) $officeGuide, 2).'. Email them a price.' : 'Email them a price.')
                 : 'Confirm it.';
             $this->adminAlerts->notify('web_booking',
-                ($isQuoteRequest ? '💬 New quote request — '
+                ($shortNotice ? '⏱ SHORT NOTICE — call them now: ' : '').($isQuoteRequest ? '💬 New quote request — '
                     : ($booking->payment_method === 'cash' ? '✅ New CASH booking — '
                     : ($booking->payment_method === 'account' ? '✅ New ACCOUNT booking — ' : '🕓 New booking, awaiting payment — '))).$name.$typeLabel
                     .($possibleDupe ? ' ⚠ possible duplicate of '.$possibleDupe->reference : ''),
@@ -1148,7 +1154,7 @@ class BookingWidgetController extends Controller
         // says "pay now". The office still confirms before anyone is charged a GUESS:
         // a price-on-request vehicle has $charge === null and is excluded here.
         $payUrl = null;
-        if (! $isAccount && ($charge ?? 0) > 0 && $this->payments->enabledForBooking($booking)) {
+        if (! $isAccount && ! $shortNotice && ($charge ?? 0) > 0 && $this->payments->enabledForBooking($booking)) {
             $payUrl = URL::temporarySignedRoute('widget.pay', now()->addHours(6), ['booking' => $booking->id]);
         }
 
@@ -1182,6 +1188,7 @@ class BookingWidgetController extends Controller
                 'payWanted' => $wantsCard,
                 'payAmount' => $payAmount,
                 'quoteRequest' => $isQuoteRequest,
+                'shortNotice' => $shortNotice,
                 'conversionValue' => $conversionValue,
                 'conversionEvent' => $conversionEvent,
                 'creditUsed' => $creditUsed,

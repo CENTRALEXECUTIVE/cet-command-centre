@@ -58,8 +58,8 @@ class PhoneNeverBlocksBookingTest extends TestCase
     public function test_every_other_check_is_unchanged_even_for_a_business(): void
     {
         $this->seed(VehicleTypeSeeder::class);
-        // Short notice is still refused.
-        $this->post(route('widget.book.store'), $this->base(['customer_phone' => '07700900123', 'pickup_at' => now()->addHours(2)->format('Y-m-d\TH:i')]))
+        // A time that has already passed is still refused (short notice is now saved as a request: 18 Dec 2026).
+        $this->post(route('widget.book.store'), $this->base(['customer_phone' => '07700900123', 'pickup_at' => now()->subHour()->format('Y-m-d\TH:i')]))
             ->assertSessionHasErrors('pickup_at');
         // VAT ticked with no company details is still refused.
         $this->post(route('widget.book.store'), $this->base(['customer_phone' => '07700900123', 'vat_invoice' => 1]))
