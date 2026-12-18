@@ -34,14 +34,15 @@ class CorporateAccount extends Model
     }
 
     /**
-     * A professional account number: the prefix "MP" followed by a random 5-digit
-     * number (e.g. "MP40318") — short, clean and easy to read on an invoice or
-     * over the phone. Guaranteed unique across all accounts.
+     * A professional account number: "ACC" followed by a random 5-digit number (e.g.
+     * "ACC40318"). Directors, 18 Dec 2026: ACC so it can't be mistaken for a booking
+     * (CET-01949A) or an invoice (CET-2026-0001); random so it never reveals how many
+     * accounts we have. Existing accounts keep their numbers. Unique across all accounts.
      */
     public static function generateAccountCode(): string
     {
         do {
-            $code = 'MP'.random_int(10000, 99999);
+            $code = 'ACC'.random_int(10000, 99999);
         } while (static::withTrashed()->where('account_code', $code)->exists());
 
         return $code;

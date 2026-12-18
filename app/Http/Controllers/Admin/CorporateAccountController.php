@@ -131,7 +131,7 @@ class CorporateAccountController extends Controller
         } else {
             $account = new CorporateAccount([
                 'name' => (string) $request->query('name', '') ?: 'Your company',
-                'account_code' => 'MP·····',
+                'account_code' => self::usableCode($request->query('account_code')) ?? 'ACC·····',
                 'billing_email' => (string) ($request->query('billing_email') ?: $request->query('contact_email', '')),
                 'payment_terms_days' => (int) ($request->query('payment_terms_days') ?: 30),
             ]);
@@ -175,7 +175,11 @@ class CorporateAccountController extends Controller
             $contact = ['name' => $customer->name, 'email' => $customer->email, 'phone' => $customer->phone];
         }
 
-        return view('admin.accounts.create', ['account' => $prefill, 'contact' => $contact, 'fromCustomer' => $customer]);
+        // The number is chosen now and carried to Create, so "Preview email" shows the
+        // exact number the customer will get (18 Dec 2026).
+        $code = old('account_code') ?: CorporateAccount::generateAccountCode();
+
+        return view('admin.accounts.create', ['account' => $prefill, 'contact' => $contact, 'fromCustomer' => $customer, 'code' => $code]);
     }
 
     /**
@@ -225,7 +229,7 @@ class CorporateAccountController extends Controller
             }
             $account = CorporateAccount::create(self::accountFields($data) + [
                 'slug' => $slug,
-                'account_code' => CorporateAccount::generateAccountCode(),
+                'account_code' => self::usableCode($request->input('account_code')) ?? CorporateAccount::generateAccountCode(),
                 'billing_email' => ($data['billing_email'] ?? null) ?: strtolower(trim($data['contact_email'])),
                 'is_active' => false,
                 'notes' => trim('Created by '.$request->user()->name.' (office) '.now()->format('D d M Y, H:i')
@@ -296,6 +300,14 @@ class CorporateAccountController extends Controller
         }
 
         return back()->with('status', $contact->name.' removed from '.$account->name.'.');
+    }
+
+    /** The number reserved on the form, if it's a well-formed ACC number nobody has taken. */
+    private static function usableCode(mixed $code): ?string
+    {
+        $code = strtoupper(trim((string) $code));
+
+        return preg_match('/^ACC\d{5}$/', $code) && ! CorporateAccount::withTrashed()->where('account_code', $code)->exists() ? $code : null;
     }
 
     private static function accountRules(): array

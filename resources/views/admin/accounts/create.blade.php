@@ -7,6 +7,8 @@
 
     <form method="POST" action="{{ route('accounts.store') }}" class="card" style="max-width:820px">
         @csrf
+        <input type="hidden" name="account_code" value="{{ $code }}">
+        <p style="margin:0 0 12px">Account number: <strong>{{ $code }}</strong> <span class="muted" style="font-size:13px">(kept for this account when you press Create)</span></p>
         <h2 style="margin:0 0 10px;font-size:17px">Company</h2>
         @if($fromCustomer)
             <div class="alert alert-success" style="margin-bottom:12px">Filled in from <a href="{{ route('customers.show', $fromCustomer) }}">{{ $fromCustomer->name }}</a>’s details and past bookings — check the company name and billing address, then press Create.</div>
@@ -40,7 +42,7 @@
     // Opens the welcome email as it would be sent, filled from the boxes above. Sends nothing.
     document.getElementById('preview-welcome').addEventListener('click', function () {
         var f = this.form, q = new URLSearchParams();
-        ['name', 'billing_email', 'payment_terms_days', 'contact_name', 'contact_email'].forEach(function (k) {
+        ['name', 'billing_email', 'payment_terms_days', 'contact_name', 'contact_email', 'account_code'].forEach(function (k) {
             var el = f.querySelector('[name="' + k + '"]'); if (el && el.value) q.set(k, el.value);
         });
         window.open('{{ route('accounts.welcome-preview.new') }}?' + q.toString(), '_blank');
