@@ -49,6 +49,14 @@
             <a href="{{ route('reports.business', $account) }}" class="btn btn-ghost" style="padding:8px 14px">📊 Account report</a>
             <a href="{{ route('invoices.index') }}" class="btn btn-ghost" style="padding:8px 14px">🧾 Invoices</a>
         </div>
+        <details style="margin-top:14px" @if($errors->any() && ! old('email')) open @endif>
+            <summary style="cursor:pointer;font-weight:600">✏️ Edit details</summary>
+            <form method="POST" action="{{ route('accounts.update', $account) }}" style="margin-top:10px">
+                @csrf @method('PUT')
+                @include('admin.accounts._fields', ['account' => $account])
+                <button class="btn btn-primary" style="padding:8px 14px">Save details</button>
+            </form>
+        </details>
     </div>
 
     <div class="card" style="margin-bottom:14px">
@@ -57,7 +65,7 @@
             <p class="muted mb-0">No contacts on this account.</p>
         @else
             <table>
-                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Online login</th></tr></thead>
+                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Online login</th><th></th></tr></thead>
                 <tbody>
                     @foreach($account->contacts->sortByDesc('is_primary') as $c)
                         <tr>
@@ -73,11 +81,28 @@
                                     <span class="muted">Not yet — “Forgot password” on My account</span>
                                 @endif
                             </td>
+                            <td class="right">
+                                <form method="POST" action="{{ route('accounts.contacts.destroy', [$account, $c]) }}" onsubmit="return confirm('Remove {{ addslashes($c->name) }}? They can no longer book on this account.')">
+                                    @csrf @method('DELETE')<button class="btn btn-ghost" style="padding:4px 10px;font-size:12px">Remove</button>
+                                </form>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
             </table>
         @endif
+        <details style="margin-top:12px" @if(old('email')) open @endif>
+            <summary style="cursor:pointer;font-weight:600">＋ Add a booker</summary>
+            <form method="POST" action="{{ route('accounts.contacts.store', $account) }}" class="grid grid-2" style="margin-top:10px">
+                @csrf
+                <div class="field"><label>Name <span class="req">*</span></label><input name="name" required value="{{ old('name') }}"></div>
+                <div class="field"><label>Email <span class="req">*</span></label><input name="email" type="email" required value="{{ old('email') }}">@error('email')<div class="error">{{ $message }}</div>@enderror</div>
+                <div class="field"><label>Mobile</label><input name="phone" value="{{ old('phone') }}"></div>
+                <div class="field"><label>Job title</label><input name="job_title" value="{{ old('job_title') }}"></div>
+                <div><button class="btn btn-primary" style="padding:8px 14px">Add booker</button>
+                    <span class="muted" style="font-size:12px;margin-left:8px">Their email unlocks “Account” when they book online. Nobody is emailed.</span></div>
+            </form>
+        </details>
     </div>
 
     <div class="card">

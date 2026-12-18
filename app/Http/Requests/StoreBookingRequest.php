@@ -27,8 +27,34 @@ class StoreBookingRequest extends FormRequest
      * Put the contact number into ETO's international format (+447…, +1…),
      * read in the country picked beside the box (default UK).
      */
+    /**
+     * "Account" as the payment needs a business account to invoice, or the job is never
+     * billed (the monthly invoice only picks up bookings tied to an account). If the
+     * office left the Corporate account box blank, use the account the customer's email
+     * belongs to (directors, 18 Dec 2026).
+     */
+    private function fillAccountFromCustomer(): void
+    {
+        if ($this->input('payment_method') !== 'account' || filled($this->input('corporate_account_id'))) {
+            return;
+        }
+        $email = strtolower(trim((string) $this->input('customer_email')));
+        if ($email === '') {
+            return;
+        }
+        $id = \App\Models\CorporateContact::whereRaw('LOWER(email) = ?', [$email])
+            ->whereHas('corporateAccount', fn ($q) => $q->where('is_active', true))->value('corporate_account_id')
+            ?? \App\Models\CorporateAccount::where('is_active', true)->whereRaw('LOWER(billing_email) = ?', [$email])->value('id')
+            ?? \App\Models\Customer::whereRaw('LOWER(email) = ?', [$email])->whereNotNull('corporate_account_id')
+                ->whereHas('corporateAccount', fn ($q) => $q->where('is_active', true))->value('corporate_account_id');
+        if ($id) {
+            $this->merge(['corporate_account_id' => $id]);
+        }
+    }
+
     protected function prepareForValidation(): void
     {
+        $this->fillAccountFromCustomer();
         // A company client always books on THEIR OWN account (never private, never
         // someone else's) — or the booking vanished from their list (QA 25 Nov 2026).
         $user = $this->user();
@@ -189,6 +215,11 @@ class StoreBookingRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
+            if ($this->input('payment_method') === 'account' && blank($this->input('corporate_account_id'))
+                && true) {
+                $validator->errors()->add('payment_method',
+                    'Choose which business account to invoice in the "Corporate account" box (or create one under Business accounts), or pick Card or Cash.');
+            }
             // Passenger count must fit the selected vehicle type.
             // Several vehicles of the same type seat that many times more.
             $vehicleType = VehicleType::find($this->input('vehicle_type_id'));
