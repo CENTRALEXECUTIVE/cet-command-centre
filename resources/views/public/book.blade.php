@@ -167,7 +167,7 @@
         <div class="grid three" style="margin-top:14px">
             <div><label class="f">Date &amp; time <span class="req">*</span></label>
                 <input type="datetime-local" name="pickup_at" id="pickup_at" value="{{ old('pickup_at') }}" required>
-                <div class="note" style="margin-top:6px">Minimum {{ (int) config('cet.public_min_lead_hours', 8) }} hours’ notice — for sooner, please call the office.</div></div>
+                <div class="note" style="margin-top:6px">Less than {{ (int) config('cet.public_min_lead_hours', 8) }} hours away? You can still send it: our office will contact you to confirm.</div></div>
             <div><label class="f">Passengers <span class="req">*</span></label>
                 <input type="number" name="passengers" min="1" max="60" value="{{ old('passengers', 1) }}" required></div>
             <div><label class="f">Flight no. <small style="color:var(--muted)">(optional)</small></label>
@@ -296,12 +296,14 @@
     function fmtLocal(d){return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes());}
     var pt=document.getElementById('pickup_at');
     var earliest=new Date(Date.now()+MIN_LEAD_H*3600*1000);earliest.setMinutes(Math.ceil(earliest.getMinutes()/15)*15,0,0);
-    pt.min=fmtLocal(earliest);
+    var nowQ=new Date();nowQ.setMinutes(Math.ceil(nowQ.getMinutes()/15)*15,0,0);
+    pt.min=fmtLocal(nowQ); // only past times are stopped; short notice is sent as a request
     if(!pt.value){pt.value=fmtLocal(earliest);}
     pt.addEventListener('change',function(){
         var picked=new Date(pt.value);
-        if(pt.value && picked<earliest){ pt.value=fmtLocal(earliest);
-            note.textContent='We need at least '+MIN_LEAD_H+' hours’ notice — call the office for anything sooner.'; }
+        if(pt.value && picked<=new Date()){ note.textContent='That pickup time has already passed. Please check the date and time.'; }
+        else if(pt.value && picked<earliest){ note.textContent='Less than '+MIN_LEAD_H+' hours away: you can still send it and our office will contact you shortly to confirm.'; }
+        else { note.textContent=''; }
     });
 
     document.getElementById('getPrices').addEventListener('click',function(){

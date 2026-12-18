@@ -85,7 +85,11 @@
                 <div class="tick">✉</div>
                 <h1>Request received</h1>
                 <p>Thanks — we’ve got your journey details.</p>
+                @if(!empty($shortNotice))
+                <p>As your journey is coming up soon, our office will <strong>contact you shortly</strong> to confirm your driver and the price. No payment has been taken. Need us sooner? Call or WhatsApp +44 7405 172435.</p>
+                @else
                 <p>Our office will <strong>confirm the price</strong> and get back to you shortly to take payment and lock it in.</p>
+                @endif
             @else
                 <div class="tick">✓</div>
                 <h1>Booking confirmed</h1>

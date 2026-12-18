@@ -150,13 +150,19 @@ class PublicBookingTest extends TestCase
         $this->assertTrue((bool) (Booking::latest('id')->first()->meta['possible_spam'] ?? false));
     }
 
-    public function test_a_booking_within_the_minimum_notice_is_rejected(): void
+    public function test_a_booking_within_the_minimum_notice_is_saved_as_a_request(): void
     {
         $exec = VehicleType::where('slug', 'executive')->firstOrFail();
 
-        // 3 hours away — inside the 8-hour minimum, must be blocked.
+        // 3 hours away: inside the 8-hour window, now SAVED as a request (directors, 18 Dec 2026).
         $this->post(route('public.book.store'), $this->payload($exec->id, [
             'pickup_at' => Carbon::now()->addHours(3)->format('Y-m-d\TH:i'),
+        ]))->assertSessionHasNoErrors()->assertRedirect(route('public.book.thanks'));
+        $this->assertTrue((bool) (Booking::latest('id')->first()->meta['short_notice'] ?? false));
+
+        // A time already passed is still sent back.
+        $this->post(route('public.book.store'), $this->payload($exec->id, [
+            'pickup_at' => Carbon::now()->subHour()->format('Y-m-d\TH:i'),
         ]))->assertSessionHasErrors('pickup_at');
     }
 
