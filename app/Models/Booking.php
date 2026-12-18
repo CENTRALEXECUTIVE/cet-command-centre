@@ -581,6 +581,16 @@ class Booking extends Model
         if ($state === $was || ! in_array($state, ['denied', 'off', 'unsupported'], true) || $this->status->isTerminal()) {
             return;
         }
+        // Location is plainly working if this phone sent a GPS fix in the last 10 minutes
+        // (directors, 18 Dec 2026: Tayyab set off, then got 'declined location'). A phone
+        // reports a permission error when the page goes into the background; that's not
+        // a decline, so no alert.
+        $recentFix = \App\Models\DriverLocation::query()
+            ->where(fn ($q) => $q->where('booking_id', $this->id)->when($this->driver_id, fn ($w) => $w->orWhere('driver_id', $this->driver_id)))
+            ->where('captured_at', '>=', now()->subMinutes(10))->exists();
+        if ($recentFix && $state === 'denied') {
+            return;
+        }
         $driver = $this->driver?->name ?? ($this->meta['driver_details']['name'] ?? 'The driver');
         [$title, $body] = match ($state) {
             'denied' => ['🚫 '.$driver.' has declined location for this job',

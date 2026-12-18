@@ -724,7 +724,7 @@
 </script>
 @endverbatim
 <script src="{{ asset('js/cet-flight.js') }}"></script>
-<script src="{{ asset('js/cet-track.js') }}?v=20261217"></script>
+<script src="{{ asset('js/cet-track.js') }}?v=20261218"></script>
 
 {{-- Meet & greet name board — a full-screen welcome sign the driver holds up at
      arrivals. White card, CENTRAL logo, the passenger name(s) in big black type.

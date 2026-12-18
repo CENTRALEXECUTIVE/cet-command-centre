@@ -90,4 +90,28 @@ class DriverLocationStateTest extends TestCase
             ->assertSee('CETreportLoc', false)
             ->assertSee(json_encode(route('driver.link.loc-state', $b->driverLinkToken())), false);
     }
+
+    public function test_no_declined_alert_when_the_phone_has_just_sent_a_gps_fix(): void
+    {
+        // Directors, 18 Dec 2026: Tayyab set off, then got 'declined location'.
+        $b = $this->job();
+        $b->forceFill(['status' => BookingStatus::EnRoute->value])->save();
+        \App\Models\DriverLocation::create(['driver_id' => $b->driver_id, 'booking_id' => $b->id,
+            'latitude' => 53.38, 'longitude' => -1.47, 'captured_at' => now()->subMinutes(2)]);
+
+        $this->postJson(route('driver.link.loc-state', $b->driverLinkToken()), ['state' => 'denied'])->assertOk();
+        $this->assertSame(0, WatchdogEvent::where('booking_id', $b->id)->where('event_type', 'location_blocked')->count());
+
+        // Phone location switched off is still reported.
+        $this->postJson(route('driver.link.loc-state', $b->driverLinkToken()), ['state' => 'off'])->assertOk();
+        $this->assertSame(1, WatchdogEvent::where('booking_id', $b->id)->where('event_type', 'location_blocked')->count());
+    }
+
+    public function test_the_tracker_only_reports_a_decline_the_phone_confirms_and_reports_allowed_on_a_fix(): void
+    {
+        $js = file_get_contents(public_path('js/cet-track.js'));
+        $this->assertStringContainsString("!document.hidden", $js);
+        $this->assertStringContainsString("p.state === 'denied'", $js);
+        $this->assertStringContainsString("window.CETreportLoc('granted')", $js);
+    }
 }
