@@ -74,6 +74,12 @@ class AdminAlerts
         $this->broadcast($prefType, $title, $body, $severity, $booking);
     }
 
+    /** As notify(), for an alert about a page rather than a job: tapping the push opens $url. */
+    public function notifyLink(string $prefType, string $title, string $body, string $severity, string $url): void
+    {
+        $this->broadcast($prefType, $title, $body, $severity, null, $url);
+    }
+
     /**
      * Like notify(), but ONLY to the directors (super-admins) — used for things
      * only they may see, e.g. activity on the masked line. Logs one feed row so
@@ -100,9 +106,9 @@ class AdminAlerts
             ]));
     }
 
-    private function broadcast(string $prefType, string $title, string $body, string $severity, ?Booking $booking): void
+    private function broadcast(string $prefType, string $title, string $body, string $severity, ?Booking $booking, ?string $url = null): void
     {
-        $url = $booking ? route('bookings.show', $booking) : route('dashboard');
+        $url = $booking ? route('bookings.show', $booking) : ($url ?? route('dashboard'));
 
         User::where('role', UserRole::Admin->value)->where('is_active', true)->get()
             ->filter(fn (User $admin) => $admin->wantsAlert($prefType, $severity))

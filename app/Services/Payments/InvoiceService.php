@@ -38,8 +38,13 @@ class InvoiceService
     {
         $bookings = Booking::where('corporate_account_id', $account->id)
             ->where('payment_method', PaymentMethod::Account->value)
-            ->where('status', BookingStatus::Complete->value)
-            ->where('payment_status', '!=', 'invoiced')
+            // Every account journey in the month (directors, 18 Dec 2026), not only ones a
+            // driver tapped Complete on: a job left open still happened and must be billed.
+            // Cancelled jobs are left off. No-shows stay on (chargeable under our terms).
+            ->where('status', '!=', BookingStatus::Cancelled->value)
+            // Never bill a job twice: not already on an invoice (marked paid included).
+            ->whereNotIn('payment_status', ['invoiced', 'paid'])
+            ->whereNotIn('id', \App\Models\InvoiceItem::query()->select('booking_id'))
             ->whereBetween('pickup_at', [$start, $end])
             ->get();
 

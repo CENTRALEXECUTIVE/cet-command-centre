@@ -29,7 +29,7 @@ class InvoicesOverdue extends Command
             $body = $inv->invoice_number.' · £'.number_format((float) $inv->total, 2).' was due '.$inv->due_at->format('D j M')
                 .'. Chase it, then tap Mark paid when it arrives.';
             WatchdogEvent::log('invoice_overdue', $title, 'warning', null, null, $body);
-            $alerts->notify('invoice_overdue', $title, $body, 'warning');
+            $alerts->notifyLink('invoice_overdue', $title, $body, 'warning', route('invoices.index', ['show' => 'overdue']));
         }
 
         $summary = 0;
@@ -41,7 +41,7 @@ class InvoicesOverdue extends Command
                 $body = $open->take(5)->map(fn ($i) => ($i->corporateAccount?->name ?? '?').' '.$i->invoice_number.' £'.number_format((float) $i->total, 2)
                     .' ('.$i->daysOverdue().' days)')->implode('; ').($summary > 5 ? '; …' : '');
                 WatchdogEvent::log('invoice_overdue', $title, 'warning', null, null, $body);
-                $alerts->notify('invoice_overdue', $title, $body, 'warning');
+                $alerts->notifyLink('invoice_overdue', $title, $body, 'warning', route('invoices.index', ['show' => 'overdue']));
             }
         }
 

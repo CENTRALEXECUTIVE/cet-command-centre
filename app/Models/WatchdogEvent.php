@@ -78,4 +78,28 @@ class WatchdogEvent extends Model
     {
         return $this->belongsTo(User::class, 'driver_id');
     }
+
+    /**
+     * Where tapping this alert goes (directors, 18 Dec 2026: an "Invoice overdue" alert
+     * wasn't clickable). A job's page when there is one, else the page the alert is about.
+     */
+    public function url(): ?string
+    {
+        if ($this->booking_id && $this->booking) {
+            return route('bookings.show', $this->booking);
+        }
+
+        try {
+            return match (true) {
+                $this->event_type === 'invoice_overdue' => route('invoices.index', ['show' => 'overdue']),
+                $this->event_type === 'account_request' => route('accounts.index'),
+                $this->event_type === 'outreach_reply' => route('outreach.index'),
+                str_starts_with((string) $this->event_type, 'web_booking'),
+                in_array($this->event_type, ['web_rejected', 'price_on_request'], true) => route('booking-log.index'),
+                default => null,
+            };
+        } catch (\Throwable) {
+            return null;
+        }
+    }
 }

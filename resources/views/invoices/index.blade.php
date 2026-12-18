@@ -11,7 +11,7 @@
     @if(auth()->user()->isAdmin())
         <div class="card" style="margin-bottom:16px">
             <strong>Generate a month's invoices</strong>
-            <p class="hint" style="margin:6px 0 10px">Rolls every completed corporate-account booking in the month into one invoice per company. Runs automatically each month — use this to create or re-create a month on demand.</p>
+            <p class="hint" style="margin:6px 0 10px">Rolls every account journey in the month (any status except cancelled; no-shows included) into one invoice per company. Jobs already invoiced are never added again. Runs automatically on the 1st — use this to invoice a month on demand.</p>
             <form method="POST" action="{{ route('invoices.generate') }}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0">
                 @csrf
                 <input type="month" name="month" value="{{ now()->subMonthNoOverflow()->format('Y-m') }}" style="padding:8px 10px;border:1px solid var(--line);border-radius:8px">

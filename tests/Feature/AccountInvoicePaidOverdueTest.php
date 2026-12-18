@@ -117,4 +117,29 @@ class AccountInvoicePaidOverdueTest extends TestCase
         $this->actingAs($admin)->get(route('bookings.create'))->assertOk()
             ->assertSee('pm-account-hint', false)->assertSee('data-emails="steve@example.com"', false);
     }
+
+    public function test_the_monthly_invoice_takes_every_journey_except_cancelled_and_never_bills_twice(): void
+    {
+        Mail::fake();
+        $this->travelTo(Carbon::parse('2026-12-01 06:00'));
+        $cust = Customer::create(['name' => 'Steve', 'email' => 's2@example.com']);
+        $mk = fn (string $ref, string $status) => Booking::create(['reference' => $ref, 'customer_id' => $cust->id,
+            'corporate_account_id' => $this->acc->id, 'vehicle_type_id' => VehicleType::first()->id, 'pickup_address' => 'A',
+            'destination_address' => 'B', 'pickup_at' => '2026-11-15 09:00', 'passengers' => 1, 'status' => $status,
+            'payment_method' => 'account', 'payment_status' => 'pending', 'quoted_price' => 100]);
+        $done = $mk('CET-I1', 'complete');
+        $leftOpen = $mk('CET-I2', 'accepted');
+        $noShow = $mk('CET-I3', 'no_show');
+        $cancelled = $mk('CET-I4', 'cancelled');
+
+        $svc = app(\App\Services\Payments\InvoiceService::class);
+        $inv = $svc->generateForAccount($this->acc, Carbon::parse('2026-11-01'), Carbon::parse('2026-11-30 23:59:59'));
+        $ids = $inv->items()->pluck('booking_id')->all();
+        $this->assertEqualsCanonicalizing([$done->id, $leftOpen->id, $noShow->id], $ids);
+        $this->assertNotContains($cancelled->id, $ids);
+
+        // Paid, then the month is run again: nothing is billed twice.
+        $this->actingAs(User::factory()->admin()->create())->post(route('invoices.mark-paid', $inv));
+        $this->assertNull($svc->generateForAccount($this->acc, Carbon::parse('2026-11-01'), Carbon::parse('2026-11-30 23:59:59')));
+    }
 }
