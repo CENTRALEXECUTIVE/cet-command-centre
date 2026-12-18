@@ -68,7 +68,7 @@ class OfficeCreatesBusinessAccountTest extends TestCase
         Mail::fake();
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin)->post(route('accounts.store'), $this->account(['approve_now' => '1', 'email_contact' => '1']));
-        Mail::assertSent(\App\Mail\CustomerNoticeMail::class, 1);
+        Mail::assertSent(\App\Mail\AccountWelcomeMail::class, 1);
 
         $this->actingAs($admin)->post(route('accounts.store'), $this->account(['name' => 'Pending Co', 'contact_email' => 'p@example.com', 'approve_now' => '0']));
         $this->assertFalse(CorporateAccount::firstWhere('name', 'Pending Co')->is_active);

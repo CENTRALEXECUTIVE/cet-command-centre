@@ -58,7 +58,7 @@ class CustomerAccountController extends Controller
     {
         $customer = $this->signedIn($request);
         $bookings = $customer
-            ? Booking::where('customer_id', $customer->id)->with(['vehicleType', 'driver'])->orderByDesc('pickup_at')->get()
+            ? Booking::where('customer_id', $customer->id)->with(['vehicleType', 'driver', 'payments'])->orderByDesc('pickup_at')->get()
             : collect();
 
         return response()
@@ -68,8 +68,37 @@ class CustomerAccountController extends Controller
                 'bookings' => $bookings,
                 'passwordLogin' => Customer::passwordLoginAvailable(),
                 'hasPassword' => (bool) $customer?->hasPassword(),
+                'bizAccount' => $biz = $this->businessAccountFor($customer),
+                'invoices' => $biz ? $biz->invoices()->whereIn('status', ['issued', 'overdue', 'paid'])->orderByDesc('issued_at')->limit(24)->get() : collect(),
+                'owed' => $biz ? (float) $biz->invoices()->outstanding()->sum('total') : 0.0,
             ])
             ->header('Content-Security-Policy', $this->frameAncestors());
+    }
+
+    /** The active business account this signed-in customer books for (linked, or a booker by email). */
+    private function businessAccountFor(?Customer $customer): ?\App\Models\CorporateAccount
+    {
+        if (! $customer) {
+            return null;
+        }
+        $acc = $customer->corporate_account_id ? \App\Models\CorporateAccount::find($customer->corporate_account_id) : null;
+        if (! $acc && filled($customer->email)) {
+            $acc = \App\Models\CorporateContact::whereRaw('LOWER(email) = ?', [strtolower(trim($customer->email))])->first()?->corporateAccount;
+        }
+
+        return $acc && $acc->is_active ? $acc : null;
+    }
+
+    /** Download one of the account's invoices (only the signed-in booker's own account). */
+    public function invoicePdf(Request $request, \App\Models\Invoice $invoice, \App\Services\Payments\InvoicePdf $pdf): \Illuminate\Http\Response
+    {
+        $acc = $this->businessAccountFor($this->signedIn($request));
+        abort_unless($acc && $invoice->corporate_account_id === $acc->id && $invoice->status !== 'void', 404);
+
+        return response($pdf->render($invoice), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename=Invoice-'.$invoice->invoice_number.'.pdf',
+        ]);
     }
 
     /** Verify ownership: a booking reference + the phone/email held on it. */

@@ -79,16 +79,7 @@ class CorporateAccountController extends Controller
             $to = $contact?->email ?: $account->billing_email;
             if (filled($to)) {
                 try {
-                    \Illuminate\Support\Facades\Mail::to($to)->send(new \App\Mail\CustomerNoticeMail(
-                        'Your business account with Central Executive Transfers is approved',
-                        'Account approved',
-                        'Good news'.($contact?->name ? ', '.$contact->name : '').': your business account for '.$account->name.' is now active (account no. '.$account->account_code.').',
-                        [
-                            'When you book online and sign in with your email and password, choose "Account" as the payment — no card needed.',
-                            'Journeys are invoiced monthly with VAT, on '.$account->payment_terms_days.'-day terms.',
-                            'Book here: '.url('/widget/book').' · Manage your bookings: '.url('/my-account'),
-                        ],
-                    ));
+                    \Illuminate\Support\Facades\Mail::to($to)->send(new \App\Mail\AccountWelcomeMail($account, $contact?->name));
                     $emailed = $to;
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning('[accounts] approval email failed: '.$e->getMessage());
@@ -97,6 +88,35 @@ class CorporateAccountController extends Controller
         }
 
         return back()->with('status', $account->name.' approved — "Book on account" is on.'.($emailed ? ' Approval emailed to '.$emailed.'.' : ''));
+    }
+
+    /**
+     * "📧 Send welcome email" (directors, 18 Dec 2026): the full welcome (account number,
+     * how to book on account, billing, My account, terms) to the main contact. Office button
+     * only; can be re-sent.
+     */
+    public function sendWelcome(Request $request, CorporateAccount $account): \Illuminate\Http\RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        if (! $account->is_active) {
+            return back()->with('status', 'Approve the account first: until then they can\'t book on account.');
+        }
+        $contact = $account->contacts()->orderByDesc('is_primary')->first();
+        $to = $contact?->email ?: $account->billing_email;
+        if (blank($to)) {
+            return back()->with('status', 'No email on this account: add a booker first.');
+        }
+        try {
+            \Illuminate\Support\Facades\Mail::to($to)->send(new \App\Mail\AccountWelcomeMail($account, $contact?->name));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[accounts] welcome email failed: '.$e->getMessage());
+
+            return back()->with('status', 'The welcome email couldn\'t be sent ('.$e->getMessage().').');
+        }
+        $account->forceFill(['notes' => trim(($account->notes ? $account->notes."\n" : '')
+            .'Welcome email sent to '.$to.' by '.$request->user()->name.' '.now()->format('D d M Y, H:i'))])->save();
+
+        return back()->with('status', 'Welcome email sent to '.$to.'.');
     }
 
     /** Suspend a business account: "Book on account" switches off. Nobody is emailed. */
