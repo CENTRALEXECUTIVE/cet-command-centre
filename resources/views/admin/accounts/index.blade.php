@@ -2,7 +2,10 @@
 @section('title', 'Business accounts')
 
 @section('content')
-    <h1 class="page-title">Business accounts</h1>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <h1 class="page-title" style="margin:0">Business accounts</h1>
+        <a href="{{ route('accounts.create') }}" class="btn btn-primary" style="padding:9px 16px">＋ New business account</a>
+    </div>
     <p class="page-sub">Monthly-invoice company accounts — find by name or account number, see contacts and bookings.</p>
 
     <form method="GET" action="{{ route('accounts.index') }}" class="toolbar" style="margin-bottom:16px">

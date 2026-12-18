@@ -1,0 +1,34 @@
+@extends('layouts.app')
+@section('title', 'New business account')
+
+@section('content')
+    <h1 class="page-title">New business account</h1>
+    <p class="page-sub">For a company that books with us and pays by monthly VAT invoice. Nobody is emailed unless you tick the box at the bottom.</p>
+
+    <form method="POST" action="{{ route('accounts.store') }}" class="card" style="max-width:820px">
+        @csrf
+        <h2 style="margin:0 0 10px;font-size:17px">Company</h2>
+        @include('admin.accounts._fields')
+
+        <h2 style="margin:18px 0 10px;font-size:17px">Main contact (the booker)</h2>
+        <div class="grid grid-2">
+            <div class="field"><label for="contact_name">Name <span class="req">*</span></label>
+                <input id="contact_name" name="contact_name" required value="{{ old('contact_name') }}">@error('contact_name')<div class="error">{{ $message }}</div>@enderror</div>
+            <div class="field"><label for="contact_email">Email <span class="req">*</span></label>
+                <input id="contact_email" name="contact_email" type="email" required value="{{ old('contact_email') }}">@error('contact_email')<div class="error">{{ $message }}</div>@enderror</div>
+            <div class="field"><label for="contact_phone">Mobile</label>
+                <input id="contact_phone" name="contact_phone" value="{{ old('contact_phone') }}"></div>
+            <div class="field"><label for="contact_job_title">Job title</label>
+                <input id="contact_job_title" name="contact_job_title" value="{{ old('contact_job_title') }}"></div>
+        </div>
+        <p class="muted" style="font-size:13px;margin:0 0 12px">Their email is what unlocks “Account” as a payment when they book on the website. Add more bookers on the account page afterwards.</p>
+
+        <div class="field"><label><input type="hidden" name="approve_now" value="0"><input type="checkbox" name="approve_now" value="1" @checked(old('approve_now', true))> Approve now (Book on account switches on straight away)</label></div>
+        <div class="field"><label><input type="hidden" name="email_contact" value="0"><input type="checkbox" name="email_contact" value="1" @checked(old('email_contact'))> Email the main contact that their account is ready (account number, how to book on account, payment terms)</label></div>
+
+        <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn btn-primary">Create account</button>
+            <a href="{{ route('accounts.index') }}" class="btn btn-ghost">Cancel</a>
+        </div>
+    </form>
+@endsection
