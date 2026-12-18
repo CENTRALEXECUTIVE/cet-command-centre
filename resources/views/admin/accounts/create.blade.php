@@ -8,16 +8,20 @@
     <form method="POST" action="{{ route('accounts.store') }}" class="card" style="max-width:820px">
         @csrf
         <h2 style="margin:0 0 10px;font-size:17px">Company</h2>
-        @include('admin.accounts._fields')
+        @if($fromCustomer)
+            <div class="alert alert-success" style="margin-bottom:12px">Filled in from <a href="{{ route('customers.show', $fromCustomer) }}">{{ $fromCustomer->name }}</a>’s details and past bookings — check the company name and billing address, then press Create.</div>
+            <input type="hidden" name="from_customer" value="{{ $fromCustomer->id }}">
+        @endif
+        @include('admin.accounts._fields', ['account' => $account])
 
         <h2 style="margin:18px 0 10px;font-size:17px">Main contact (the booker)</h2>
         <div class="grid grid-2">
             <div class="field"><label for="contact_name">Name <span class="req">*</span></label>
-                <input id="contact_name" name="contact_name" required value="{{ old('contact_name') }}">@error('contact_name')<div class="error">{{ $message }}</div>@enderror</div>
+                <input id="contact_name" name="contact_name" required value="{{ old('contact_name', $contact['name'] ?? '') }}">@error('contact_name')<div class="error">{{ $message }}</div>@enderror</div>
             <div class="field"><label for="contact_email">Email <span class="req">*</span></label>
-                <input id="contact_email" name="contact_email" type="email" required value="{{ old('contact_email') }}">@error('contact_email')<div class="error">{{ $message }}</div>@enderror</div>
+                <input id="contact_email" name="contact_email" type="email" required value="{{ old('contact_email', $contact['email'] ?? '') }}">@error('contact_email')<div class="error">{{ $message }}</div>@enderror</div>
             <div class="field"><label for="contact_phone">Mobile</label>
-                <input id="contact_phone" name="contact_phone" value="{{ old('contact_phone') }}"></div>
+                <input id="contact_phone" name="contact_phone" value="{{ old('contact_phone', $contact['phone'] ?? '') }}"></div>
             <div class="field"><label for="contact_job_title">Job title</label>
                 <input id="contact_job_title" name="contact_job_title" value="{{ old('contact_job_title') }}"></div>
         </div>

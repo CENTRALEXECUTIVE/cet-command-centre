@@ -543,6 +543,7 @@
                                 @foreach($corporateAccounts as $acc)
                                     <option value="{{ $acc->id }}"
                                         data-cost-code-required="{{ $acc->cost_code_required ? '1' : '0' }}"
+                                        data-emails="{{ collect([$acc->billing_email])->merge($acc->relationLoaded('contacts') ? $acc->contacts->pluck('email') : [])->filter()->map(fn ($e) => strtolower(trim($e)))->unique()->implode(' ') }}"
                                         data-vat-name="{{ $acc->name }}"
                                         data-vat-number="{{ $acc->vat_number }}"
                                         data-vat-address="{{ preg_replace('/\s*\R\s*/', ', ', trim((string) $acc->billing_address)) }}"
@@ -626,6 +627,36 @@
                             <option value="account" @selected(old('payment_method')==='account')>Account (invoiced)</option>
                         </select>
                         @error('payment_method') <div class="error">{{ $message }}</div> @enderror
+                        <div class="hint" id="pm-account-hint" hidden>“Account” appears once a business account is chosen above (picked for you when the customer’s email is one of its bookers). No account yet? Create one under Business accounts.</div>
+                        <script>
+                        // Account (invoiced) only for a business account (directors, 18 Dec 2026): hidden until
+                        // the Corporate account box has one, which is filled from the customer's email when it
+                        // belongs to an account. An existing account job keeps its option so an edit never breaks.
+                        document.addEventListener('DOMContentLoaded', function () {
+                            var pm = document.getElementById('payment_method'), acc = document.getElementById('corporate_account_id'),
+                                em = document.getElementById('customer_email'), hint = document.getElementById('pm-account-hint');
+                            if (!pm) return;
+                            var opt = pm.querySelector('option[value="account"]'), keep = pm.value === 'account';
+                            function matchEmail() {
+                                if (!acc || !em || acc.value) return;
+                                var e = (em.value || '').trim().toLowerCase();
+                                if (!e) return;
+                                for (var i = 0; i < acc.options.length; i++) {
+                                    var list = (acc.options[i].dataset.emails || '').split(' ');
+                                    if (list.indexOf(e) !== -1) { acc.value = acc.options[i].value; acc.dispatchEvent(new Event('change')); return; }
+                                }
+                            }
+                            function sync() {
+                                var ok = keep || !!(acc && acc.value);
+                                if (opt) { opt.hidden = !ok; opt.disabled = !ok; }
+                                if (!ok && pm.value === 'account') pm.value = 'card';
+                                if (hint) hint.hidden = ok;
+                            }
+                            if (em) { em.addEventListener('change', function () { matchEmail(); sync(); }); em.addEventListener('blur', function () { matchEmail(); sync(); }); }
+                            if (acc) acc.addEventListener('change', sync);
+                            matchEmail(); sync();
+                        });
+                        </script>
                     </div>
                     <div class="field">
                         <label for="quoted_price">Quoted price (£)</label>

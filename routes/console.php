@@ -67,6 +67,8 @@ Schedule::command('cet:check-compliance')->dailyAt('08:00');
 
 // Monthly corporate VAT invoices (1st of the month, for the previous month).
 Schedule::command('cet:generate-invoices')->monthlyOn(1, '06:00');
+// Overdue account invoices: flag + alert the office (never the customer); Monday reminder.
+Schedule::command('cet:invoices-overdue')->dailyAt('09:10')->withoutOverlapping(10);
 
 // Standing/recurring bookings — create upcoming occurrences a few days ahead.
 Schedule::command('cet:generate-recurring')->dailyAt('04:30')->withoutOverlapping(30);

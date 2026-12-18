@@ -125,6 +125,7 @@ class User extends Authenticatable
         'price_watch' => 'Website prices wrong (24/7 price watch)',
         'price_on_request' => 'A website customer is seeing "On request" (live)',
         'account_request' => 'New account sign-up (business or personal)',
+        'invoice_overdue' => 'A business account invoice is overdue',
     ];
 
     /** Preference defaults: every alert on, critical-only off, chime/alarm off. */
