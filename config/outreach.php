@@ -36,6 +36,10 @@ return [
         // day to partners (chauffeur / transfer / taxi firms, travel-management and
         // DMC agencies, marketplaces). Their follow-ups still go out when due.
         'max_new_partners' => (int) env('OUTREACH_MAX_NEW_PARTNERS', 1),
+        // Directors (18 Dec 2026): "not had any success at all" with partner firms. At most
+        // this many NEW partner emails a WEEK, never a top-up when businesses run out, and
+        // partners get ONE follow-up (not two) before they're offered to close as no reply.
+        'partner_weekly_limit' => (int) env('OUTREACH_PARTNER_WEEKLY_LIMIT', 2),
         'from_name' => 'Matthew Green | Central Executive Transfers',
         'signature' => [
             'name' => 'Matthew Green',
