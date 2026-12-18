@@ -99,4 +99,16 @@ class AccountWelcomeAndMyAccountTest extends TestCase
         $this->get(route('widget.account.invoice', $inv))->assertNotFound();
         $this->withSession(['widget_customer_id' => $stranger->id])->get(route('widget.account'))->assertDontSee('INV-W2');
     }
+
+    public function test_preview_shows_the_email_and_sends_nothing(): void
+    {
+        Mail::fake();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get(route('accounts.welcome-preview', $this->acc))->assertOk()->assertSee('Welcome, Steve')->assertSee('MP44444');
+        $this->actingAs($admin)->get(route('accounts.welcome-preview.new', ['name' => 'Acme Ltd', 'contact_name' => 'Pat Jones', 'payment_terms_days' => 14]))
+            ->assertOk()->assertSee('Welcome, Pat')->assertSee('Acme Ltd')->assertSee('within 14 days');
+        $this->actingAs($admin)->get(route('accounts.create'))->assertSee('Preview email');
+        Mail::assertNothingSent();
+        $this->actingAs(User::factory()->create(['role' => 'driver']))->get(route('accounts.welcome-preview', $this->acc))->assertForbidden();
+    }
 }

@@ -290,6 +290,8 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         // Business (corporate) accounts — monthly-invoice companies like MEPS.
         Route::get('accounts', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'index'])->name('accounts.index');
         Route::get('accounts/create', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'create'])->name('accounts.create');
+        Route::get('accounts/welcome-preview', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'previewWelcome'])->name('accounts.welcome-preview.new');
+        Route::get('accounts/{account}/welcome-preview', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'previewWelcome'])->name('accounts.welcome-preview');
         Route::post('accounts', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'store'])->middleware('throttle:30,1')->name('accounts.store');
         Route::get('accounts/{account}', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'show'])->name('accounts.show');
         Route::put('accounts/{account}', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'update'])->name('accounts.update');
