@@ -57,7 +57,7 @@ class AccountWelcomeAndMyAccountTest extends TestCase
                 && str_contains($html, 'Welcome, Steve')
                 && str_contains($html, 'MP44444')
                 && str_contains($html, 'within 30 days')
-                && str_contains($html, 'get it booked in for you')
+                && str_contains($html, 'get it booked in and send you a confirmation')
                 && str_contains($html, 'mailto:')
                 && str_contains($html, config('cet.links.terms'))
                 && str_contains($html, config('cet.links.cancellation'))

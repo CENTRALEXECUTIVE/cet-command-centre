@@ -40,12 +40,15 @@
   .pname { font-weight:600; font-size:12px; color:#111; margin-bottom:2px; }
   .parties div { color:#333; }
 
-  table.items { width:100%; margin-top:22px; font-size:10px; }
+  table.items { width:100%; margin-top:22px; font-size:11px; }
+  table.items tr { page-break-inside:avoid; }
+  table.items td { padding:6px 11px; }
+  table.items .title { margin-bottom:2px; }
   table.items th { text-align:left; padding:0 11px 9px; font-size:7.5px; text-transform:uppercase; letter-spacing:.14em; color:#9a9a9a; border-bottom:1px solid #161616; font-weight:600; }
   table.items th.num, table.items td.num { text-align:right; white-space:nowrap; }
   table.items td { padding:10px 11px; border-bottom:1px solid #eeeeee; vertical-align:top; color:#333; }
-  table.items .title { font-weight:600; font-size:11px; color:#111; margin-bottom:4px; }
-  table.items .det { color:#555; font-size:9px; line-height:1.6; }
+  table.items .title { font-weight:600; font-size:11.5px; color:#111; margin-bottom:4px; }
+  table.items .det { color:#444; font-size:10px; line-height:1.45; }
   table.items .num { color:#161616; font-weight:400; }
 
   .summary { width:100%; margin-top:18px; }
@@ -81,7 +84,7 @@
   body.cover .foot { margin-top:14px; padding-top:9px; }
 </style>
 </head>
-<body class="{{ $invoice->items->count() > 2 ? 'cover' : '' }}">
+<body>
   @php
       $acct = $invoice->corporateAccount;
       $rate = (int) round((float) config('cet.vat_rate') * 100);
@@ -149,7 +152,7 @@
               @if($b?->vehicleType) · {{ $b->vehicleType->name }}@endif
               @if($b?->passengers) · {{ $b->passengers }} {{ $b->passengers === 1 ? 'passenger' : 'passengers' }}@endif
               @if($b && filled($b->meta['lead_name'] ?? null)) · {{ $b->meta['lead_name'] }}@elseif($b?->customer?->name) · {{ $b->customer->name }}@endif
-              @if($item->cost_code)<br>Cost code / PO: {{ $item->cost_code }}@endif
+              @if($item->cost_code) · PO {{ $item->cost_code }}@endif
             </div>
           </td>
           <td class="num">£{{ number_format($net, 2) }}</td>
@@ -185,7 +188,7 @@
   @unless($paid)
     <table style="width:100%;margin-top:18px;page-break-inside:avoid;border-top:1px solid #eee" class="payblock">
       <tr>
-        <td style="width:50%;vertical-align:top;padding:12px 22px 0 0;font-size:9.5px;color:#333">
+        <td style="width:50%;vertical-align:top;padding:12px 22px 0 0;font-size:10.5px;color:#333">
           <div style="font-weight:600;color:#111;margin-bottom:4px">Pay by bank transfer</div>
           Due by <b>{{ $invoice->due_at?->format('d M Y') }}</b> · reference <b>{{ $invoice->invoice_number }}</b>
           @if(!empty($bank))
@@ -196,7 +199,7 @@
             </table>
           @endif
         </td>
-        <td style="width:50%;vertical-align:top;padding:12px 0 0;font-size:9.5px;color:#333">
+        <td style="width:50%;vertical-align:top;padding:12px 0 0;font-size:10.5px;color:#333">
           @if($invoice->payment_link)
             <div style="font-weight:600;color:#111;margin-bottom:4px">Or pay online by card</div>
             Invoice {{ $invoice->invoice_number }}@if($acct?->account_code) · Account {{ $acct->account_code }}@endif · {{ $invoice->issued_at?->format('d M Y') }}<br>
