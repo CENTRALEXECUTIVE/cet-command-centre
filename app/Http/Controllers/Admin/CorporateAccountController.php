@@ -57,6 +57,8 @@ class CorporateAccountController extends Controller
             'account' => $account,
             'bookings' => $bookings,
             'lifetimeValue' => $lifetimeValue,
+            'owed' => (float) $account->invoices()->outstanding()->sum('total'),
+            'overdue' => (float) $account->invoices()->overdue()->sum('total'),
         ]);
     }
 
@@ -112,7 +114,47 @@ class CorporateAccountController extends Controller
     {
         abort_unless($request->user()->isAdmin(), 403);
 
-        return view('admin.accounts.create');
+        // "Make this into an account" from a customer's page: everything we already
+        // know is filled in, so the office only checks it and presses Create.
+        $customer = $request->filled('customer') ? Customer::find($request->integer('customer')) : null;
+        $prefill = null;
+        $contact = [];
+        if ($customer) {
+            $vat = \App\Support\LastVatDetails::forEmail($customer->email);
+            $guess = self::companyFromBookings($customer);
+            $prefill = new CorporateAccount([
+                'name' => $vat['name'] ?? $guess['name'] ?? '',
+                'billing_address' => $vat['address'] ?? $guess['address'] ?? '',
+                'vat_number' => $vat['vat_number'] ?? null,
+                'billing_email' => $customer->email,
+                'payment_terms_days' => 30,
+            ]);
+            $contact = ['name' => $customer->name, 'email' => $customer->email, 'phone' => $customer->phone];
+        }
+
+        return view('admin.accounts.create', ['account' => $prefill, 'contact' => $contact, 'fromCustomer' => $customer]);
+    }
+
+    /**
+     * A company name + address from the customer's own bookings: the most recent pickup or
+     * drop-off that names a company ("Accent Wire Ltd, Sheffield Road, Oxspring…").
+     *
+     * @return array{name?: string, address?: string}
+     */
+    private static function companyFromBookings(Customer $customer): array
+    {
+        $bookings = \App\Models\Booking::where('customer_id', $customer->id)->latest('pickup_at')->limit(20)
+            ->get(['pickup_address', 'destination_address']);
+        foreach ($bookings as $b) {
+            foreach ([$b->destination_address, $b->pickup_address] as $addr) {
+                $parts = array_map('trim', explode(',', (string) $addr));
+                if (isset($parts[0]) && preg_match('/\b(ltd|limited|plc|llp|group|inc)\b\.?$/i', $parts[0])) {
+                    return ['name' => $parts[0], 'address' => implode("\n", array_slice($parts, 1))];
+                }
+            }
+        }
+
+        return [];
     }
 
     /**

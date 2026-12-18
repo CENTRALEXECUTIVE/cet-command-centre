@@ -39,6 +39,7 @@
                 <tr><th style="text-align:left">Billing address</th><td>{!! $account->billing_address ? nl2br(e($account->billing_address)) : '—' !!}</td></tr>
                 <tr><th style="text-align:left">Payment terms</th><td>{{ $account->payment_terms_days }} days · invoiced monthly</td></tr>
                 <tr><th style="text-align:left">Cost code required</th><td>{{ $account->cost_code_required ? 'Yes' : 'No' }}</td></tr>
+                <tr><th style="text-align:left">Invoices unpaid</th><td>£{{ number_format($owed, 2) }}@if($overdue > 0) · <strong style="color:#b32020">£{{ number_format($overdue, 2) }} overdue</strong>@endif</td></tr>
                 <tr><th style="text-align:left">Lifetime value</th><td>£{{ number_format($lifetimeValue, 2) }}</td></tr>
             </tbody>
         </table>
