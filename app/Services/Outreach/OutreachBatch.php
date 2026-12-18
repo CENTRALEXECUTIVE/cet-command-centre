@@ -40,6 +40,26 @@ class OutreachBatch
         return max(0, (int) config('outreach.batch.max_new_partners', 1));
     }
 
+    /** New partner emails allowed per week (Mon-Sun, UK). Directors, 18 Dec 2026: no wins from partners. */
+    public static function partnerWeeklyLimit(): int
+    {
+        return max(0, (int) config('outreach.batch.partner_weekly_limit', 2));
+    }
+
+    /** How many NEW (first) emails have gone to partner firms this UK week. */
+    public function newPartnersSentThisWeek(): int
+    {
+        $start = Carbon::now(config('app.timezone', 'Europe/London'))->startOfWeek()->utc();
+
+        $ids = ProspectActivity::where('type', 'emailed')
+            ->where('body', 'like', self::SENT_PREFIX.'%')
+            ->where('body', 'not like', '%follow-up, approved by%')
+            ->where('created_at', '>=', $start)
+            ->pluck('prospect_id')->unique();
+
+        return Prospect::whereIn('id', $ids)->get()->filter->isPartner()->count();
+    }
+
     public static function maxFollowUps(): int
     {
         return max(0, (int) config('outreach.batch.max_follow_ups', 3));
@@ -94,8 +114,11 @@ class OutreachBatch
             ->whereNotNull('next_action_at')
             ->whereDate('next_action_at', '<=', Carbon::today()->toDateString())
             ->orderBy('next_action_at')->orderByDesc('fit_score')->orderBy('id')
-            ->limit(min($limit, max(0, self::maxFollowUps() - $this->followUpsSentToday()
-                - count(array_filter($this->queued(), fn ($q) => ($q['status'] ?? '') !== 'new')))))->get();
+            ->get()
+            // Partners get ONE follow-up only, then are offered to close (18 Dec 2026).
+            ->reject(fn (Prospect $p) => $p->status === 'follow_up_1' && $p->isPartner())
+            ->take(min($limit, max(0, self::maxFollowUps() - $this->followUpsSentToday()
+                - count(array_filter($this->queued(), fn ($q) => ($q['status'] ?? '') !== 'new')))))->values();
 
         // New emails: BUSINESSES first, then at most max_new_partners partner firms
         // (directors, 12 Nov 2026). Partners already queued today count to that cap.
@@ -104,17 +127,15 @@ class OutreachBatch
         if ($slots > 0) {
             $queuedPartners = Prospect::whereIn('id', array_column(array_filter($this->queued(), fn ($q) => ($q['status'] ?? '') === 'new'), 'id'))
                 ->get()->filter->isPartner()->count();
-            $partnerCap = max(0, self::maxNewPartners() - $queuedPartners);
+            $partnerCap = max(0, min(self::maxNewPartners(), self::partnerWeeklyLimit() - $this->newPartnersSentThisWeek()) - $queuedPartners);
             $fresh = fn () => Prospect::query()->where($hasEmail)->whereNotIn('id', $queuedIds)->where('status', 'new')
                 ->orderByDesc('fit_score')->orderBy('id');
             $partners = $partnerCap > 0 ? $fresh()->partners()->limit(min($partnerCap, $slots))->get() : collect();
             $businesses = $fresh()->businesses()->limit($slots)->get();
             // Businesses fill the batch; a partner takes the LAST slot only within the cap.
+            // No topping up with more partners when businesses run out: a shorter batch
+            // is better than more emails to chauffeur firms (directors, 18 Dec 2026).
             $new = $businesses->take(max(0, $slots - $partners->count()))->concat($partners);
-            if ($new->count() < $slots) { // not enough businesses left: top up with partners
-                $more = $fresh()->partners()->whereNotIn('id', $new->pluck('id'))->limit($slots - $new->count())->get();
-                $new = $new->concat($more);
-            }
         }
 
         // Councils / public passenger transport are never our market (3 Dec 2026).
@@ -202,7 +223,7 @@ class OutreachBatch
             'owner_id' => $p->owner_id ?? $approver->id,
         ])->save();
         $p->log('emailed', self::SENT_PREFIX.' ('.$mail['stage'].', approved by '.$approver->name.'). '
-            .($to === 'follow_up_2' ? 'Close as no reply if quiet by ' : 'Next follow-up due ').$nextDate->format('D j M').'.', $approver->id);
+            .($to === 'follow_up_2' || ($to === 'follow_up_1' && $p->isPartner()) ? 'Close as no reply if quiet by ' : 'Next follow-up due ').$nextDate->format('D j M').'.', $approver->id);
 
         return null;
     }
