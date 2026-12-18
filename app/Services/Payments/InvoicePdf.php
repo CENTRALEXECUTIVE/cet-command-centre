@@ -64,6 +64,12 @@ class InvoicePdf
             'footerNote' => \App\Support\InvoiceProfile::footerNote(),
         ])->render());
         $dompdf->render();
+        // Page numbers on a multi-page invoice, so a long month reads in order.
+        $canvas = $dompdf->getCanvas();
+        if ($canvas->get_page_count() > 1) {
+            $font = $dompdf->getFontMetrics()->getFont('Helvetica');
+            $canvas->page_text($canvas->get_width() - 110, $canvas->get_height() - 28, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 8, [0.45, 0.45, 0.45]);
+        }
 
         return $dompdf->output();
     }

@@ -22,12 +22,12 @@
         </table>
 
         <h2 style="font-size:16px;margin:0 0 6px">Booking on your account</h2>
-        <ol style="margin:0 0 14px;padding-left:20px;font-size:14px;color:#333">
-            <li style="margin-bottom:4px">Start a booking at <a href="{{ $bookUrl }}" style="color:#111">our booking page</a>.</li>
-            <li style="margin-bottom:4px">Sign in with this email address. First time? Open <a href="{{ $accountUrl }}" style="color:#111">My account</a> and choose “Forgot password” to set one.</li>
-            <li style="margin-bottom:4px">At payment, choose <strong>Account</strong>. No card is needed.</li>
-        </ol>
-        <p style="margin:0 0 14px;font-size:14px;color:#333">Or simply email us at <a href="mailto:{{ $email }}" style="color:#111">{{ $email }}</a>, call <a href="tel:+441143998242" style="color:#111">{{ $phone }}</a> or WhatsApp <a href="https://wa.me/447405172435" style="color:#111">+44 7405 172435</a> with the journey details and your account number, and we'll get it booked in for you.</p>
+        <p style="margin:0 0 10px;font-size:14px;color:#333">The easiest way is to <strong>email us</strong> at <a href="mailto:{{ $email }}" style="color:#111">{{ $email }}</a> with the journey details (date, time, pickup, destination, passenger name and mobile, and flight number for airport pickups) and your account number. We'll get it booked in and send you a confirmation.</p>
+        <p style="margin:0 0 6px;font-size:14px;color:#333">Or, whichever suits you best:</p>
+        <ul style="margin:0 0 14px;padding-left:20px;font-size:14px;color:#333">
+            <li style="margin-bottom:4px"><strong>Book online:</strong> start a booking at <a href="{{ $bookUrl }}" style="color:#111">our booking page</a>, sign in with this email address (first time? open <a href="{{ $accountUrl }}" style="color:#111">My account</a> and choose “Forgot password” to set one) and choose <strong>Account</strong> at payment. No card is needed.</li>
+            <li style="margin-bottom:4px"><strong>Call</strong> <a href="tel:+441143998242" style="color:#111">{{ $phone }}</a> or <strong>WhatsApp</strong> <a href="https://wa.me/447405172435" style="color:#111">+44 7405 172435</a> and quote your account number.</li>
+        </ul>
 
         <h2 style="font-size:16px;margin:0 0 6px">How billing works</h2>
         <p style="margin:0 0 14px;font-size:14px;color:#333">At the start of each month we email one VAT invoice listing every journey on your account from the month before, with any cost codes or PO numbers you gave us. Journeys already paid by card are never invoiced again.</p>
