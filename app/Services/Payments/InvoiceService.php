@@ -98,10 +98,37 @@ class InvoiceService
                 $booking->update(['payment_status' => 'invoiced']);
             }
 
+            $this->ensurePaymentLink($invoice);
             $this->email($invoice->load(['corporateAccount', 'items']));
 
             return $invoice;
         });
+    }
+
+    /**
+     * The invoice's card payment link, made once: titled "Invoice CET-2027-0001 ·
+     * Account ACC59582 · 01 Feb 2027". Only for an unpaid invoice; silent when Square
+     * isn't connected (the invoice still shows bank details).
+     */
+    public function ensurePaymentLink(Invoice $invoice): ?string
+    {
+        if (filled($invoice->payment_link ?? null) || ! $invoice->isOutstanding() || (float) $invoice->total <= 0) {
+            return $invoice->payment_link ?? null;
+        }
+        $invoice->loadMissing('corporateAccount');
+        $title = 'Invoice '.$invoice->invoice_number
+            .($invoice->corporateAccount?->account_code ? ' · Account '.$invoice->corporateAccount->account_code : '')
+            .' · '.($invoice->issued_at ?? now())->format('d M Y');
+        try {
+            $url = app(SquareBookingPaymentService::class)->createAccountInvoiceUrl((float) $invoice->total, $invoice->invoice_number, $title);
+            if ($url) {
+                $invoice->forceFill(['payment_link' => $url])->save();
+            }
+
+            return $url;
+        } catch (\Throwable) {
+            return null; // never block an invoice over the card link
+        }
     }
 
     /** Auto-email the VAT invoice (with PDF attached) to the account. */

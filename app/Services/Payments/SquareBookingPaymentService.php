@@ -147,6 +147,49 @@ class SquareBookingPaymentService
         }
     }
 
+    /** Order reference prefix for a monthly account invoice paid by card (18 Dec 2026). */
+    public const ACCOUNT_INVOICE_PREFIX = 'COVER-ACCINV-';
+
+    /**
+     * A card payment link for a monthly account invoice, titled with the invoice number,
+     * account number and date (directors, 18 Dec 2026). Paid → the webhook marks the
+     * invoice paid. Null when Square isn't connected or it fails (the invoice still
+     * shows bank details).
+     */
+    public function createAccountInvoiceUrl(float $amount, string $invoiceNumber, string $title): ?string
+    {
+        if (! $this->enabled('transfers') || $amount <= 0) {
+            return null;
+        }
+
+        try {
+            $res = $this->http('transfers')->post($this->baseUrl('transfers').'/v2/online-checkout/payment-links', [
+                'idempotency_key' => (string) Str::uuid(),
+                'order' => [
+                    'location_id' => $this->account('transfers')['location_id'],
+                    'reference_id' => substr(self::ACCOUNT_INVOICE_PREFIX.$invoiceNumber, 0, 40),
+                    'line_items' => [[
+                        'name' => $title,
+                        'quantity' => '1',
+                        'base_price_money' => ['amount' => (int) round($amount * 100), 'currency' => 'GBP'],
+                    ]],
+                ],
+                'checkout_options' => ['ask_for_shipping_address' => false],
+            ]);
+            if ($res->failed()) {
+                Log::warning('[Square] account invoice link failed', ['status' => $res->status(), 'body' => $res->body()]);
+
+                return null;
+            }
+
+            return $res->json('payment_link.url');
+        } catch (\Throwable $e) {
+            Log::warning('[Square] account invoice link error: '.$e->getMessage());
+
+            return null;
+        }
+    }
+
     /**
      * A throwaway £-value test checkout to prove the card flow works end to end,
      * WITHOUT touching any booking: the reference carries a TEST- prefix, so the

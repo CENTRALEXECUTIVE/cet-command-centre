@@ -43,6 +43,14 @@ return [
 
     // Bank details printed on account (BACS) invoices. Set in Settings → Company
     // & invoice details, or via .env. Shown only when a sort code + account are set.
+    // Where business accounts pay their monthly invoice (directors, 18 Dec 2026).
+    // Printed on every account invoice; not a secret (it's on every invoice sent).
+    'account_bank' => [
+        'name' => env('CET_ACCOUNT_BANK_NAME', 'Central Executive Transfers LTD'),
+        'sort_code' => env('CET_ACCOUNT_BANK_SORT', '04-06-05'),
+        'account_number' => env('CET_ACCOUNT_BANK_ACCOUNT', '25560929'),
+    ],
+
     'bank' => [
         'name' => env('CET_BANK_NAME', ''),
         'sort_code' => env('CET_BANK_SORT', ''),
