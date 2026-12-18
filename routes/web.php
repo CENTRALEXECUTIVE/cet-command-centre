@@ -289,7 +289,12 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
 
         // Business (corporate) accounts — monthly-invoice companies like MEPS.
         Route::get('accounts', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'index'])->name('accounts.index');
+        Route::get('accounts/create', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'create'])->name('accounts.create');
+        Route::post('accounts', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'store'])->middleware('throttle:30,1')->name('accounts.store');
         Route::get('accounts/{account}', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'show'])->name('accounts.show');
+        Route::put('accounts/{account}', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'update'])->name('accounts.update');
+        Route::post('accounts/{account}/contacts', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'addContact'])->name('accounts.contacts.store');
+        Route::delete('accounts/{account}/contacts/{contact}', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'removeContact'])->name('accounts.contacts.destroy');
         Route::post('accounts/{account}/approve', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'approve'])->name('accounts.approve');
         Route::post('accounts/{account}/suspend', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'suspend'])->name('accounts.suspend');
 
