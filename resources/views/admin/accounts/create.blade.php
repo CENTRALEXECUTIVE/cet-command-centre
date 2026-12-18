@@ -30,9 +30,20 @@
         <div class="field"><label><input type="hidden" name="approve_now" value="0"><input type="checkbox" name="approve_now" value="1" @checked(old('approve_now', true))> Approve now (Book on account switches on straight away)</label></div>
         <div class="field"><label><input type="hidden" name="email_contact" value="0"><input type="checkbox" name="email_contact" value="1" @checked(old('email_contact'))> Send the main contact the welcome email (account number, how to book on account, how billing works, My account, our terms and cancellation policy)</label></div>
 
-        <div style="display:flex;gap:10px;margin-top:8px">
+        <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
             <button class="btn btn-primary">Create account</button>
+            <button type="button" class="btn btn-light" id="preview-welcome">👁 Preview email</button>
             <a href="{{ route('accounts.index') }}" class="btn btn-ghost">Cancel</a>
         </div>
     </form>
+    <script>
+    // Opens the welcome email as it would be sent, filled from the boxes above. Sends nothing.
+    document.getElementById('preview-welcome').addEventListener('click', function () {
+        var f = this.form, q = new URLSearchParams();
+        ['name', 'billing_email', 'payment_terms_days', 'contact_name', 'contact_email'].forEach(function (k) {
+            var el = f.querySelector('[name="' + k + '"]'); if (el && el.value) q.set(k, el.value);
+        });
+        window.open('{{ route('accounts.welcome-preview.new') }}?' + q.toString(), '_blank');
+    });
+    </script>
 @endsection

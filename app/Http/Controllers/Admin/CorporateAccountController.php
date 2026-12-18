@@ -119,6 +119,29 @@ class CorporateAccountController extends Controller
         return back()->with('status', 'Welcome email sent to '.$to.'.');
     }
 
+    /**
+     * "👁 Preview email": the welcome email exactly as it would be sent, without sending.
+     * From the New account form (its current boxes) or an existing account.
+     */
+    public function previewWelcome(Request $request, ?CorporateAccount $account = null): \Illuminate\Http\Response
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        if ($account?->exists) {
+            $name = $account->contacts()->orderByDesc('is_primary')->value('name');
+        } else {
+            $account = new CorporateAccount([
+                'name' => (string) $request->query('name', '') ?: 'Your company',
+                'account_code' => 'MP·····',
+                'billing_email' => (string) ($request->query('billing_email') ?: $request->query('contact_email', '')),
+                'payment_terms_days' => (int) ($request->query('payment_terms_days') ?: 30),
+            ]);
+            $name = (string) $request->query('contact_name', '');
+        }
+
+        return response((new \App\Mail\AccountWelcomeMail($account, $name))->render())
+            ->header('X-Robots-Tag', 'noindex');
+    }
+
     /** Suspend a business account: "Book on account" switches off. Nobody is emailed. */
     public function suspend(Request $request, CorporateAccount $account): \Illuminate\Http\RedirectResponse
     {
