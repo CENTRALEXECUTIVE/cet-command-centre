@@ -275,6 +275,25 @@ class WebhookController extends Controller
             return false;
         }
 
+        // A monthly ACCOUNT invoice paid by its card link (18 Dec 2026): mark it paid.
+        if (str_starts_with($reference, 'ACCINV-')) {
+            $invoice = \App\Models\Invoice::where('invoice_number', substr($reference, 7))->first();
+            if (! $invoice || ! $invoice->isOutstanding()) {
+                return false;
+            }
+            $invoice->update(['status' => 'paid', 'paid_at' => now()->toDateString()]);
+            \App\Models\Booking::whereIn('id', $invoice->items()->pluck('booking_id'))
+                ->where('payment_status', 'invoiced')->update(['payment_status' => 'paid']);
+            $title = '💳 Invoice paid by card — '.($invoice->corporateAccount?->name ?? 'account').' £'.number_format((float) $invoice->total, 2);
+            \App\Models\WatchdogEvent::log('payment_received', $title, 'info', null, null, $invoice->invoice_number.' paid online.');
+            try {
+                app(\App\Services\Watchdog\AdminAlerts::class)->notifyLink('payment_received', $title, $invoice->invoice_number.' paid online.', 'info', route('invoices.show', $invoice));
+            } catch (\Throwable) {
+            }
+
+            return true;
+        }
+
         $anchor = \App\Models\Booking::where('meta->cover_payment_link->reference', $reference)->first();
         if (! $anchor) {
             return false;

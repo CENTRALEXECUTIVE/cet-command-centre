@@ -44,14 +44,23 @@ class InvoicePdf
 
     public function render(Invoice $invoice): string
     {
-        $invoice->loadMissing(['corporateAccount', 'items']);
+        $invoice->loadMissing(['corporateAccount', 'items.booking.vehicleType', 'items.booking.customer']);
 
         $dompdf = $this->makeDompdf();
         $dompdf->setPaper('A4');
+        // Unpaid and no card link yet (e.g. made before links existed): make one now.
+        if ($invoice->isOutstanding() && blank($invoice->payment_link)) {
+            app(InvoiceService::class)->ensurePaymentLink($invoice);
+        }
+        $acctBank = array_filter((array) config('cet.account_bank'));
+
         $dompdf->loadHtml(View::make('pdf.invoice', [
             'invoice' => $invoice,
+            'logo' => $this->logoDataUri(),
+            'fontDir' => $this->fontPath(),
             'company' => \App\Support\InvoiceProfile::company(),
-            'bank' => \App\Support\InvoiceProfile::bank(),
+            // The business-account bank the directors gave (18 Dec 2026), else Settings.
+            'bank' => (! empty($acctBank['sort_code']) && ! empty($acctBank['account_number'])) ? $acctBank : \App\Support\InvoiceProfile::bank(),
             'footerNote' => \App\Support\InvoiceProfile::footerNote(),
         ])->render());
         $dompdf->render();
