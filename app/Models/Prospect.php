@@ -204,7 +204,8 @@ class Prospect extends Model
     /** Both follow-ups sent, quiet for 8 days → suggest closing as no reply. */
     public function suggestCloseNoReply(): bool
     {
-        return $this->status === 'follow_up_2'
+        // Partner firms stop after ONE follow-up (directors, 18 Dec 2026).
+        return ($this->status === 'follow_up_2' || ($this->status === 'follow_up_1' && $this->isPartner()))
             && $this->next_action_at
             && $this->next_action_at->lte(Carbon::today());
     }
