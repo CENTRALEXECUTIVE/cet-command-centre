@@ -258,9 +258,9 @@
         .cet-agree input { width:18px; height:18px; flex:0 0 auto; accent-color:var(--gold-deep); }
         .cet-agree a { color:var(--gold-deep); font-weight:700; }
 
-        /* ETO-style notice banner (e.g. the 8-hour minimum notice). */
+        /* Short-notice note: a calm gold INFO box, not an error (directors, 18 Dec 2026). */
         .cet-banner { display:none; margin:0 0 14px; padding:12px 14px; border-radius:11px; font-size:13.5px;
-            background:#fdecec; border:1px solid #f3b7b7; color:#8f1f1f; font-weight:600; }
+            background:rgba(251,186,42,.12); border:1px solid rgba(251,186,42,.55); color:#fde7b0; font-weight:500; line-height:1.5; }
         .cet-banner.show { display:block; }
 
         .cet-actions { display:flex; gap:10px; margin-top:13px; }
@@ -452,7 +452,7 @@
                     <div class="tick">✓</div>
                     @if(!empty($shortNotice))
                         <h2>Booking request received</h2>
-                        <p style="color:var(--muted);margin:0 0 6px">Thank you. As your journey is coming up soon, our office will contact you shortly to confirm your driver and the price. No payment has been taken.</p>
+                        <p style="color:var(--muted);margin:0 0 6px">Thank you. As your journey is coming up soon, our office will contact you shortly to confirm your driver, then we’ll send your payment link. No payment has been taken yet.</p>
                     @elseif(!empty($quoteRequest))
                         <h2>Quote request received</h2>
                         <p style="color:var(--muted);margin:0 0 6px">Thank you — we’ll email you a price for your chosen vehicle shortly.</p>
