@@ -28,7 +28,7 @@
         <p class="muted" style="font-size:13px;margin:0 0 12px">Their email is what unlocks “Account” as a payment when they book on the website. Add more bookers on the account page afterwards.</p>
 
         <div class="field"><label><input type="hidden" name="approve_now" value="0"><input type="checkbox" name="approve_now" value="1" @checked(old('approve_now', true))> Approve now (Book on account switches on straight away)</label></div>
-        <div class="field"><label><input type="hidden" name="email_contact" value="0"><input type="checkbox" name="email_contact" value="1" @checked(old('email_contact'))> Email the main contact that their account is ready (account number, how to book on account, payment terms)</label></div>
+        <div class="field"><label><input type="hidden" name="email_contact" value="0"><input type="checkbox" name="email_contact" value="1" @checked(old('email_contact'))> Send the main contact the welcome email (account number, how to book on account, how billing works, My account, our terms and cancellation policy)</label></div>
 
         <div style="display:flex;gap:10px;margin-top:8px">
             <button class="btn btn-primary">Create account</button>

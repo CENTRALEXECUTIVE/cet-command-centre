@@ -64,6 +64,28 @@
                     <p class="cet-foot">Don't have a reference? <a href="{{ route('widget.book') }}" target="_top">Make a booking →</a></p>
                 </div>
             @else
+                @if($bizAccount)
+                    <div class="cet-job" style="border-color:#f0e2b8;background:#faf7ef">
+                        <div class="cet-row"><h3>🏢 {{ $bizAccount->name }}</h3><span class="cet-badge">Account {{ $bizAccount->account_code }}</span></div>
+                        <div class="cet-muted">Book online, sign in and choose <strong>Account</strong> at payment: no card needed. One VAT invoice a month, payment within {{ $bizAccount->payment_terms_days }} days.@if($owed > 0) <strong>Unpaid invoices: £{{ number_format($owed, 2) }}</strong>@endif</div>
+                        <div class="cet-muted" style="margin-top:6px;font-size:13px">
+                            <a href="{{ config('cet.links.terms') }}" target="_blank" rel="noopener">Terms and conditions</a> ·
+                            <a href="{{ config('cet.links.cancellation') }}" target="_blank" rel="noopener">Cancellation policy</a>
+                        </div>
+                        @if($invoices->isNotEmpty())
+                            <details style="margin-top:10px">
+                                <summary style="cursor:pointer;font-weight:600">🧾 Invoices ({{ $invoices->count() }})</summary>
+                                @foreach($invoices as $inv)
+                                    @php $late = $inv->isOverdue(); @endphp
+                                    <div class="cet-row" style="margin-top:8px;font-size:14px">
+                                        <span><a href="{{ route('widget.account.invoice', $inv) }}" target="_blank" rel="noopener">{{ $inv->invoice_number }}</a> · {{ $inv->period_start?->format('M Y') }} · £{{ number_format((float) $inv->total, 2) }}</span>
+                                        <span class="cet-badge">{{ $inv->status === 'paid' ? 'Paid' : ($late ? 'Overdue' : 'Due '.$inv->due_at?->format('j M')) }}</span>
+                                    </div>
+                                @endforeach
+                            </details>
+                        @endif
+                    </div>
+                @endif
                 @forelse($bookings as $b)
                     @php $upcoming = $b->pickup_at && $b->pickup_at->isFuture() && ! $b->status->isTerminal(); @endphp
                     <div class="cet-job">
@@ -78,6 +100,22 @@
                             @if($b->driverPublicName()) · Driver: {{ $b->driverPublicName() }}@endif
                             · Ref {{ $b->reference }}
                         </div>
+                        @php
+                            $pm = $b->payment_method?->value;
+                            $due = $pm === 'card' ? $b->transactionsAmountDue() : null;
+                            $payLabel = match (true) {
+                                $b->status->value === 'cancelled' => null,
+                                $pm === 'account' && $b->payment_status === 'paid' => '🏢 On account · paid',
+                                $pm === 'account' && $b->payment_status === 'invoiced' => '🏢 On account · invoiced',
+                                $pm === 'account' => '🏢 On account · on next month’s invoice',
+                                $pm === 'card' && $due === null => '💳 Card',
+                                $pm === 'card' && $due > 0.009 => '💳 Card · £'.number_format($due, 2).' to pay',
+                                $pm === 'card' => '✅ Paid by card',
+                                $pm === 'cash' => '💷 Cash to the driver',
+                                default => null,
+                            };
+                        @endphp
+                        @if($payLabel)<div class="cet-muted" style="margin-top:4px;font-size:13px">{{ $payLabel }}</div>@endif
 
                         @if($upcoming)
                             <a href="{{ route('widget.account.edit', $b) }}" class="cet-btn" style="display:block;text-align:center;text-decoration:none;margin-top:12px;font-size:14px;padding:11px">✏️ Edit this booking</a>

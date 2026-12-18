@@ -297,6 +297,7 @@ Route::middleware(['auth', \App\Http\Middleware\RequirePasswordChange::class])->
         Route::delete('accounts/{account}/contacts/{contact}', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'removeContact'])->name('accounts.contacts.destroy');
         Route::post('accounts/{account}/approve', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'approve'])->name('accounts.approve');
         Route::post('accounts/{account}/suspend', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'suspend'])->name('accounts.suspend');
+        Route::post('accounts/{account}/welcome', [\App\Http\Controllers\Admin\CorporateAccountController::class, 'sendWelcome'])->middleware('throttle:10,1')->name('accounts.welcome');
 
         // Customer CRM.
         Route::get('customers', [\App\Http\Controllers\CustomerController::class, 'index'])->name('customers.index');
@@ -842,6 +843,8 @@ Route::get('my-account/reset', [\App\Http\Controllers\Widget\CustomerPasswordCon
     ->middleware('throttle:60,1')->name('widget.account.reset.show');
 Route::post('my-account/reset', [\App\Http\Controllers\Widget\CustomerPasswordController::class, 'reset'])
     ->middleware('throttle:10,1')->name('widget.account.reset');
+Route::get('my-account/invoice/{invoice}', [\App\Http\Controllers\Widget\CustomerAccountController::class, 'invoicePdf'])
+    ->middleware('throttle:30,1')->name('widget.account.invoice');
 Route::post('my-account/logout', [\App\Http\Controllers\Widget\CustomerAccountController::class, 'logout'])
     ->middleware('throttle:30,1')->name('widget.account.logout');
 Route::get('my-account/booking/{booking}/edit', [\App\Http\Controllers\Widget\CustomerAccountController::class, 'editBooking'])

@@ -34,11 +34,11 @@ class CorporateAccountApprovalTest extends TestCase
         $this->actingAs($admin)->get(route('accounts.show', $a))->assertOk()->assertSee('Pending approval')->assertSee('Approve account');
         $this->actingAs($admin)->post(route('accounts.approve', $a))->assertRedirect()->assertSessionHas('status');
         $this->assertTrue($a->fresh()->is_active);
-        Mail::assertSent(\App\Mail\CustomerNoticeMail::class, fn ($m) => $m->hasTo('sam@example-works.co.uk'));
+        Mail::assertSent(\App\Mail\AccountWelcomeMail::class, fn ($m) => $m->hasTo('sam@example-works.co.uk'));
 
         // Pressing again doesn't email again.
         $this->actingAs($admin)->post(route('accounts.approve', $a));
-        Mail::assertSent(\App\Mail\CustomerNoticeMail::class, 1);
+        Mail::assertSent(\App\Mail\AccountWelcomeMail::class, 1);
 
         $this->actingAs($admin)->get(route('accounts.show', $a))->assertSee('Suspend');
     }
