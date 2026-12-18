@@ -25,6 +25,9 @@
             @else<span class="badge" style="background:#fbeaea;color:#b32020">Pending approval — can't book on account yet</span>@endif
         @else
             <span class="muted">none</span>
+            @if(auth()->user()->isAdmin() && filled($customer->email))
+                <a href="{{ route('accounts.create', ['customer' => $customer->id]) }}" class="btn btn-primary" style="padding:4px 10px;font-size:12px;margin-left:6px">🏢 Make this into an account</a>
+            @endif
         @endif
         · 🔑 Online login: {!! $hasLogin ? '<strong>set</strong>' : '<span class="muted">not set — they can use “Forgot password” on My account</span>' !!}
     </p>

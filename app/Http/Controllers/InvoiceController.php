@@ -28,7 +28,57 @@ class InvoiceController extends Controller
             $query->whereIn('corporate_account_id', $user->corporateAccounts->pluck('id'));
         }
 
-        return view('invoices.index', ['invoices' => $query->paginate(20)]);
+        $show = in_array($request->query('show'), ['outstanding', 'overdue', 'paid'], true) ? $request->query('show') : 'all';
+        $scoped = clone $query;
+        match ($show) {
+            'outstanding' => $query->outstanding(),
+            'overdue' => $query->overdue(),
+            'paid' => $query->where('status', 'paid'),
+            default => null,
+        };
+
+        return view('invoices.index', [
+            'invoices' => $query->paginate(20)->withQueryString(),
+            'show' => $show,
+            'outstandingTotal' => (float) (clone $scoped)->outstanding()->sum('total'),
+            'outstandingCount' => (clone $scoped)->outstanding()->count(),
+            'overdueTotal' => (float) (clone $scoped)->overdue()->sum('total'),
+            'overdueCount' => (clone $scoped)->overdue()->count(),
+        ]);
+    }
+
+    /**
+     * Mark a monthly account invoice paid (directors, 18 Dec 2026). Its jobs show as paid
+     * too. Office-only, and nobody is emailed.
+     */
+    public function markPaid(Request $request, Invoice $invoice): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate(['paid_on' => ['nullable', 'date', 'before_or_equal:today']]);
+        if (! $invoice->isOutstanding()) {
+            return back()->with('error', 'Invoice '.$invoice->invoice_number.' isn\'t outstanding.');
+        }
+        $invoice->update(['status' => 'paid', 'paid_at' => $data['paid_on'] ?? today()->toDateString()]);
+        // Query-builder update: no booking events, so no "paid" emails fire.
+        \App\Models\Booking::whereIn('id', $invoice->items()->pluck('booking_id'))
+            ->where('payment_status', 'invoiced')->update(['payment_status' => 'paid']);
+
+        return back()->with('status', 'Invoice '.$invoice->invoice_number.' marked paid (£'.number_format((float) $invoice->total, 2).').');
+    }
+
+    /** Undo a mistaken "Mark paid". */
+    public function markUnpaid(Request $request, Invoice $invoice): RedirectResponse
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        if ($invoice->status !== 'paid') {
+            return back();
+        }
+        $overdue = $invoice->due_at && $invoice->due_at->lt(today());
+        $invoice->update(['status' => $overdue ? 'overdue' : 'issued', 'paid_at' => null]);
+        \App\Models\Booking::whereIn('id', $invoice->items()->pluck('booking_id'))
+            ->where('payment_status', 'paid')->update(['payment_status' => 'invoiced']);
+
+        return back()->with('status', 'Invoice '.$invoice->invoice_number.' is unpaid again.');
     }
 
     /** Generate the monthly corporate VAT invoices for a chosen month, on demand. */

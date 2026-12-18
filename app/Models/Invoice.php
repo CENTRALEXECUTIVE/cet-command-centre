@@ -28,6 +28,33 @@ class Invoice extends Model
         ];
     }
 
+    /** Sent and not yet paid (issued or overdue). */
+    public function scopeOutstanding(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        return $q->whereIn('status', ['issued', 'overdue']);
+    }
+
+    /** Outstanding and past its due date. */
+    public function scopeOverdue(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        return $q->outstanding()->whereNotNull('due_at')->whereDate('due_at', '<', now()->toDateString());
+    }
+
+    public function isOutstanding(): bool
+    {
+        return in_array($this->status, ['issued', 'overdue'], true);
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->isOutstanding() && $this->due_at && $this->due_at->lt(today());
+    }
+
+    public function daysOverdue(): int
+    {
+        return $this->isOverdue() ? (int) $this->due_at->diffInDays(today()) : 0;
+    }
+
     public function corporateAccount(): BelongsTo
     {
         return $this->belongsTo(CorporateAccount::class);

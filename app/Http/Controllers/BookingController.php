@@ -3310,7 +3310,7 @@ class BookingController extends Controller
             'vehicleTypes' => VehicleType::forOffice($user->isAdmin())->orderBy('sort_order')->get(),
             'airports' => Airport::where('is_active', true)->orderBy('name')->get(),
             'corporateAccounts' => $user->isAdmin()
-                ? CorporateAccount::where('is_active', true)->orderBy('name')->get()
+                ? CorporateAccount::where('is_active', true)->with('contacts:id,corporate_account_id,email')->orderBy('name')->get()
                 : $user->corporateAccounts()->where('is_active', true)->get(),
         ];
     }
