@@ -139,4 +139,16 @@ class OfficeCreatesBusinessAccountTest extends TestCase
         $this->actingAs($admin)->post(route('accounts.store'), $this->account(['name' => 'Second Co', 'contact_email' => 'x@example.com', 'account_code' => $m[1]]));
         $this->assertNotSame($m[1], CorporateAccount::firstWhere('name', 'Second Co')->account_code);
     }
+
+    public function test_new_accounts_default_to_7_day_terms_and_ltd_is_written_properly(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->get(route('accounts.create'))->assertSee('name="payment_terms_days" type="number" min="0" max="120" required value="7"', false);
+        $this->actingAs($admin)->post(route('accounts.store'), $this->account(['name' => 'Accent wire ltd', 'payment_terms_days' => 7]));
+        $acc = CorporateAccount::firstWhere('name', 'Accent wire Ltd');
+        $this->assertNotNull($acc);
+        $this->assertSame(7, $acc->payment_terms_days);
+        $this->assertSame('Smith PLC', \App\Http\Controllers\Admin\CorporateAccountController::tidyCompanyName('Smith plc'));
+        $this->assertSame('Wiltshire Cars', \App\Http\Controllers\Admin\CorporateAccountController::tidyCompanyName('Wiltshire Cars'));
+    }
 }
