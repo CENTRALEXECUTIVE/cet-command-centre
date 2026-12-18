@@ -109,6 +109,7 @@ class PayrollController extends Controller
             'name' => $name, 'driver_id' => null, 'phone' => null, 'reg' => null,
             'jobs' => collect(), 'car_jobs' => collect(),
             'pay' => 0.0, 'paid' => 0.0, 'remaining' => 0.0, 'tips' => 0.0, 'card_tips_owed' => 0.0,
+            'offset_jobs' => collect(), 'offset' => 0.0, 'net' => 0.0,
         ];
 
         $rows = [];
@@ -167,6 +168,16 @@ class PayrollController extends Controller
                         ?: (strtoupper(trim((string) ($matchReg ?: ($d['reg'] ?? '')))) ?: null);
                 }
             }
+        }
+
+        // A partner company we pay (Silverline) that ALSO owes us for cover jobs: what it
+        // owes is taken off what we pay it, and listed on its statement (18 Dec 2026).
+        $openCover = self::openCoverJobs();
+        foreach ($rows as $name => $row) {
+            $owed = $openCover->filter(fn (Booking $b) => Booking::sameCompany($b->coverFor()['name'] ?? '', $name))->values();
+            $rows[$name]['offset_jobs'] = $owed;
+            $rows[$name]['offset'] = round($owed->sum(fn (Booking $b) => (float) ($b->coverForAmount() ?? 0)), 2);
+            $rows[$name]['net'] = round($rows[$name]['remaining'] - $rows[$name]['offset'], 2);
         }
 
         $drivers = collect(array_values($rows))->sortByDesc('remaining')->values();
@@ -261,6 +272,16 @@ class PayrollController extends Controller
      * click — settles each job's pay remaining + any card tip owed. Saves the office
      * clicking each booking individually.
      */
+    /** Cover jobs another company hasn't paid us for yet (every date, cancelled left out). */
+    private static function openCoverJobs(): \Illuminate\Support\Collection
+    {
+        return Booking::whereNotNull('meta->cover_for')
+            ->where('status', '!=', BookingStatus::Cancelled->value)
+            ->orderBy('pickup_at')->get()
+            ->filter(fn (Booking $b) => $b->isCoverJob() && ! $b->isCoverPaid() && (float) ($b->coverForAmount() ?? 0) > 0)
+            ->values();
+    }
+
     public function markDriverPaid(Request $request): RedirectResponse
     {
         abort_unless($request->user()->isAdmin(), 403);
@@ -300,10 +321,28 @@ class PayrollController extends Controller
             }
         }
 
+        // Settle what the company owes us against this payment: its cover jobs are marked
+        // paid by offset, oldest first, up to what we were paying it (never beyond).
+        $offsetTotal = 0.0;
+        $offsetRefs = [];
+        if ($total > 0) {
+            foreach ((self::openCoverJobs())->filter(fn (Booking $b) => Booking::sameCompany($b->coverFor()['name'] ?? '', $data['payee'])) as $cj) {
+                $amt = (float) ($cj->coverForAmount() ?? 0);
+                if ($amt <= 0 || $offsetTotal + $amt > $total + 0.001) {
+                    continue;
+                }
+                $cj->markCoverPaid(['amount' => $amt, 'provider' => 'offset',
+                    'reference' => 'Taken off '.$data['payee'].' driver pay by '.$request->user()->name]);
+                $offsetTotal += $amt;
+                $offsetRefs[] = $cj->reference;
+            }
+        }
+
         return redirect()->to(route('payroll.index', $periodParam).'#driver-'.\Illuminate\Support\Str::slug($data['payee']))
             ->with('status', $count === 0
                 ? "Nothing outstanding for {$data['payee']} in this period."
-                : 'Marked £'.number_format($total, 2)." paid across {$count} job(s) for {$data['payee']}.");
+                : 'Marked £'.number_format($total, 2)." paid across {$count} job(s) for {$data['payee']}."
+                    .($offsetTotal > 0 ? ' Less £'.number_format($offsetTotal, 2).' they owed us ('.implode(', ', $offsetRefs).'), now settled: pay them £'.number_format($total - $offsetTotal, 2).'.' : ''));
     }
 
     /**

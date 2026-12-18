@@ -25,6 +25,8 @@
                 <div class="field"><label for="phone">Contact number</label><input id="phone" name="phone" value="{{ old('phone') }}" placeholder="07…"></div>
                 <div class="field"><label for="vehicle_reg">Vehicle reg</label><input id="vehicle_reg" name="vehicle_reg" value="{{ old('vehicle_reg') }}" style="text-transform:uppercase" placeholder="AM64 FAR"></div>
                 <div class="field"><label for="vehicle">Make &amp; model</label><input id="vehicle" name="vehicle" value="{{ old('vehicle') }}" placeholder="Black Mercedes V Class"></div>
+                <div class="field"><label for="company">Works for (company)</label><input id="company" name="company" value="{{ old('company') }}" placeholder="Blank = our driver. e.g. Silverline">
+                    <div class="hint">Set it for a driver from another firm: their pay is settled with that company on payroll, less anything the company owes us.</div></div>
             </div>
             <button class="btn btn-primary">Add driver</button>
         </form>
@@ -44,6 +46,7 @@
                             <input name="phone" value="{{ $d->phone }}" placeholder="Contact">
                             <input name="vehicle_reg" value="{{ $d->vehicle_reg }}" style="text-transform:uppercase" placeholder="Reg">
                             <input name="vehicle" value="{{ $d->vehicle }}" placeholder="Make & model">
+                            <input name="company" value="{{ $d->company }}" placeholder="Works for (company) — blank = ours">
                         </div>
                         <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
                             <label class="checkbox-row" style="margin:0"><input type="checkbox" name="is_active" value="1" {{ $d->is_active ? 'checked' : '' }} style="width:auto"> Active</label>

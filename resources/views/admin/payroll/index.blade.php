@@ -108,7 +108,7 @@
                 </h2>
                 @if($d['remaining'] > 0)
                     <form method="POST" action="{{ route('payroll.mark-driver-paid') }}"
-                          onsubmit="return confirm('Mark ALL of {{ \App\Support\JsText::q($d['name']) }}\'s outstanding jobs in this period as paid (£{{ \App\Support\JsText::q(number_format($d['remaining'], 2)) }})?')" style="margin:0">
+                          onsubmit="return confirm('Mark ALL of {{ \App\Support\JsText::q($d['name']) }}\'s outstanding jobs in this period as paid (£{{ \App\Support\JsText::q(number_format($d['remaining'], 2)) }})?{{ ($d['offset'] ?? 0) > 0 ? ' Their cover jobs owed to us (£'.number_format(min($d['offset'], $d['remaining']), 2).' that fits) are marked settled too.' : '' }}')" style="margin:0">
                         @csrf
                         <input type="hidden" name="payee" value="{{ $d['name'] }}">
                         <input type="hidden" name="from" value="{{ $periodParam['from'] ?? '' }}">
@@ -121,6 +121,10 @@
                     £{{ number_format($d['pay'], 2) }} total
                     · <span style="color:#1f7a44">£{{ number_format($d['paid'], 2) }} paid</span>
                     · @if($d['remaining'] > 0)<button type="button" class="owed-jump" style="background:none;border:0;padding:0;font:inherit;color:#b8860b;font-weight:700;cursor:pointer;text-decoration:underline" title="Jump to the jobs still owed">£{{ number_format($d['remaining'], 2) }} owed ↓</button>@else<span class="badge badge-complete">Settled</span>@endif
+                    @if(($d['offset'] ?? 0) > 0)
+                        · <span style="color:#b32020" title="{{ $d['offset_jobs']->pluck('reference')->implode(', ') }}">less £{{ number_format($d['offset'], 2) }} they owe us</span>
+                        · <strong>{{ $d['net'] >= 0 ? 'pay £'.number_format($d['net'], 2) : 'they owe £'.number_format(-$d['net'], 2) }}</strong>
+                    @endif
                     @if($d['tips'] > 0) · <span style="color:#b8860b">💛 £{{ number_format($d['tips'], 2) }} tips @if($d['card_tips_owed'] > 0)(£{{ number_format($d['card_tips_owed'], 2) }} card owed)@endif</span>@endif
                 </div>
             </div>
@@ -131,7 +135,9 @@
             @php
                 $sLines = ['*Central Executive Transfers — Pay statement*', $d['name'].(($d['reg'] ?? null) ? ' ('.$d['reg'].')' : ''), $rangeLabel, ''];
                 foreach ($leadJobs as $b) {
-                    $sLines[] = $b->pickup_at->format('d/m').' · '.$b->driverJobLabel().' · £'.number_format($b->driverPay() ?? 0, 2);
+                    $sLines[] = $b->pickup_at->format('d/m').' · '.$b->driverJobLabel()
+                        .($b->payrollPayeeName() !== $b->payrollDriverName() ? ' ('.\Illuminate\Support\Str::before($b->payrollDriverName(), ' ').')' : '')
+                        .' · £'.number_format($b->driverPay() ?? 0, 2);
                 }
                 foreach ($carJobs as $r) {
                     $sLines[] = $r['booking']->pickup_at->format('d/m').' · '.$r['booking']->driverJobLabel().' (Car '.$r['car'].') · £'.number_format((float) ($r['entry']['pay'] ?? 0), 2);
@@ -140,7 +146,21 @@
                 $sLines[] = 'Total pay: £'.number_format($d['pay'], 2);
                 if ($d['card_tips_owed'] > 0) { $sLines[] = 'Card tips: £'.number_format($d['card_tips_owed'], 2); }
                 $sLines[] = 'Already paid: £'.number_format($d['paid'], 2);
-                $sLines[] = 'To pay now: £'.number_format($d['remaining'], 2);
+                if (($d['offset'] ?? 0) > 0) {
+                    $sLines[] = 'Owed: £'.number_format($d['remaining'], 2);
+                    $sLines[] = '';
+                    $sLines[] = 'Less what '.$d['name'].' owes us (cover jobs):';
+                    foreach ($d['offset_jobs'] as $cj) {
+                        $sLines[] = $cj->pickup_at?->format('d/m').' · '.$cj->reference.' · '.\Illuminate\Support\Str::limit($cj->pickup_address, 24).' → '.\Illuminate\Support\Str::limit($cj->destination_address, 24).' · -£'.number_format((float) $cj->coverForAmount(), 2);
+                    }
+                    $sLines[] = 'Total owed to us: -£'.number_format($d['offset'], 2);
+                    $sLines[] = '';
+                    $sLines[] = $d['net'] >= 0
+                        ? 'To pay now: £'.number_format($d['net'], 2)
+                        : 'Nothing to pay: '.$d['name'].' still owes us £'.number_format(-$d['net'], 2);
+                } else {
+                    $sLines[] = 'To pay now: £'.number_format($d['remaining'], 2);
+                }
                 if ($d['tips'] > 0) { $sLines[] = 'Tips total: £'.number_format($d['tips'], 2); }
                 $statement = implode("\n", $sLines);
                 $waPhone = \App\Support\Phone::wa($d['phone'] ?? null);
@@ -196,7 +216,7 @@
                         <tr class="rowlink{{ $rowOwed ? ' owed-row' : '' }}" @if($rowOwed) data-owed="1" @endif data-href="{{ route('bookings.show', $b) }}" data-airport="{{ $b->journeyFilterTag() }}">
                             <td><span class="mono">{{ $b->external_reference ?? $b->reference }}</span>@include('partials.vat-badge', ['booking' => $b])</td>
                             <td>{{ $b->pickup_at->format('d M, H:i') }}</td>
-                            <td>{{ $b->displayName() }}@if($b->payTo())<span class="badge" style="background:#5b2bc7;color:#fff;font-size:10px;margin-left:4px" title="Driven by {{ $b->driverLabel() }}, paid to {{ $b->payTo() }}">via {{ $b->driverLabel() }}</span>@endif</td>
+                            <td>{{ $b->displayName() }}@if($b->payrollPayeeName() !== $b->payrollDriverName())<span class="badge" style="background:#5b2bc7;color:#fff;font-size:10px;margin-left:4px" title="Driven by {{ $b->driverLabel() }}, paid to {{ $b->payrollPayeeName() }}">via {{ $b->driverLabel() }}</span>@endif</td>
                             <td>
                                 {{ $b->driverPay() === null ? '—' : '£'.number_format($b->driverPay(), 2) }}
                                 @if($b->cardTipsOwed() > 0)
