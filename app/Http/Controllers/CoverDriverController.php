@@ -92,6 +92,8 @@ class CoverDriverController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'vehicle_reg' => ['nullable', 'string', 'max:16'],
             'vehicle' => ['nullable', 'string', 'max:80'],
+            // Works for another company (e.g. Silverline): their pay goes to that company.
+            'company' => ['nullable', 'string', 'max:120'],
         ]);
     }
 }

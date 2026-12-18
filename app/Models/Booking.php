@@ -7781,7 +7781,49 @@ class Booking extends Model
     /** Who this job's driver fee is settled with on payroll — the payee, else the driver. */
     public function payrollPayeeName(): string
     {
-        return $this->payTo() ?? $this->payrollDriverName();
+        return $this->payTo() ?? $this->driverCompany() ?? $this->payrollDriverName();
+    }
+
+    /** Directory driver → the company they work for (cached per request). */
+    private static ?array $driverCompanies = null;
+
+    /**
+     * The company this job's driver works for, from the Drivers directory (e.g.
+     * Silverline for Naveed): their pay is settled with that company (18 Dec 2026).
+     */
+    public function driverCompany(): ?string
+    {
+        // Per app instance (a request, a queue job, a test): never stale across them.
+        if (static::$driverCompanies === null || (static::$driverCompanies['app'] ?? null) !== spl_object_id(app())) {
+            static::$driverCompanies = ['user' => [], 'name' => [], 'app' => spl_object_id(app())];
+            try {
+                foreach (\App\Models\CoverDriver::whereNotNull('company')->where('company', '!=', '')->get(['user_id', 'name', 'company']) as $d) {
+                    if ($d->user_id) {
+                        static::$driverCompanies['user'][$d->user_id] = trim($d->company);
+                    }
+                    static::$driverCompanies['name'][mb_strtolower(trim($d->name))] = trim($d->company);
+                }
+            } catch (\Throwable) {
+                // column not migrated yet: nobody has a company
+            }
+        }
+
+        return ($this->driver_id ? (static::$driverCompanies['user'][$this->driver_id] ?? null) : null)
+            ?? static::$driverCompanies['name'][mb_strtolower($this->payrollDriverName())] ?? null;
+    }
+
+    public static function forgetDriverCompanies(): void
+    {
+        static::$driverCompanies = null;
+    }
+
+    /** "Silverline Ltd" and "silverline" are the same company. */
+    public static function sameCompany(?string $a, ?string $b): bool
+    {
+        $n = fn ($v) => preg_replace('/[^a-z0-9]/', '', preg_replace('/\b(ltd|limited|plc|llp|uk|chauffeurs?|cars?|services?)\b/i', '', mb_strtolower((string) $v)));
+        [$x, $y] = [$n($a), $n($b)];
+
+        return $x !== '' && $y !== '' && ($x === $y || (min(strlen($x), strlen($y)) >= 5 && (str_contains($x, $y) || str_contains($y, $x))));
     }
 
     /**
