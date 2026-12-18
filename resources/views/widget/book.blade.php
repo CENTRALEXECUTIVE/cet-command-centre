@@ -450,7 +450,10 @@
             <div class="cet-body">
                 <div class="cet-done">
                     <div class="tick">✓</div>
-                    @if(!empty($quoteRequest))
+                    @if(!empty($shortNotice))
+                        <h2>Booking request received</h2>
+                        <p style="color:var(--muted);margin:0 0 6px">Thank you. As your journey is coming up soon, our office will contact you shortly to confirm your driver and the price. No payment has been taken.</p>
+                    @elseif(!empty($quoteRequest))
                         <h2>Quote request received</h2>
                         <p style="color:var(--muted);margin:0 0 6px">Thank you — we’ll email you a price for your chosen vehicle shortly.</p>
                     @elseif(!empty($payUrl) && !empty($payWanted))
@@ -464,7 +467,9 @@
                     @if(($creditUsed ?? 0) > 0)
                         <p style="margin:10px 0 0;color:#5fd38d;font-weight:600">£{{ number_format($creditUsed, 2) }} credit from your account has been taken off this booking.</p>
                     @endif
-                    @if(!empty($quoteRequest))
+                    @if(!empty($shortNotice))
+                        <p class="cet-foot" style="margin-top:12px">Need us sooner? Call or WhatsApp +44 7405 172435.</p>
+                    @elseif(!empty($quoteRequest))
                         <p class="cet-foot" style="margin-top:12px">No payment has been taken — this vehicle is quoted on request.</p>
                     @elseif(!empty($payUrl))
                         <a href="{{ $payUrl }}" target="_top" rel="noopener" class="cet-btn" style="display:block;margin-top:14px;text-decoration:none;text-align:center">
@@ -1191,8 +1196,11 @@
             // Minimum notice for online bookings — the date shown starts at now + N
             // hours, and anything sooner is rejected with the same message as ETO.
             var MIN_LEAD_H = {{ (int) config('cet.public_min_lead_hours', 8) }};
-            var NOTICE_MSG = 'Sorry — we need at least ' + MIN_LEAD_H + ' hours’ notice for online bookings. '
-                + 'For a journey sooner than that, WhatsApp or call us on +44 7405 172435, or email admin@centralexecutivetransfers.co.uk, and we’ll be glad to help.';
+            // Short notice no longer stops the booking (directors, 18 Dec 2026): it's sent as a
+            // request and the office contacts them. Only a time that's already passed is refused.
+            var NOTICE_MSG = 'Your journey is less than ' + MIN_LEAD_H + ' hours away. You can still send it: we’ll take your details and our office will contact you shortly to confirm. '
+                + 'For anything very urgent, call or WhatsApp +44 7405 172435.';
+            var PAST_MSG = 'That pickup time has already passed. Please check the date and the time (hour and minutes).';
             function pad2(n){ return (n < 10 ? '0' : '') + n; }
             // Every time on this form is UK time (Europe/London), whatever the customer's own
             // computer is set to — a customer in New York or Tokyo was told the wrong notice
@@ -1206,7 +1214,8 @@
             var whenEl = document.getElementById('b-when');
             var retEl = document.getElementById('b-return');
             (function () {
-                var earliest = earliestAllowed();
+                // The picker only stops times that have passed: short notice is allowed (a request).
+                var earliest = new Date(Math.ceil(Date.now() / (15*60*1000)) * 15*60*1000);
                 // No pre-filled time (27 Nov 2026): a pre-filled "earliest allowed" time (often
                 // 00:00/01:00) was easy to leave by mistake. The customer always chooses.
                 if (whenEl) { whenEl.min = fmtLocal(earliest); }
@@ -1220,7 +1229,12 @@
                 var picked = ukMs(whenEl.value);
                 return !isNaN(picked) && picked < earliestAllowed().getTime();
             }
-            if (whenEl) { whenEl.addEventListener('change', function () { showNotice(tooSoon()); }); }
+            function inPast(){
+                if (!whenEl || !whenEl.value) return false;
+                var picked = ukMs(whenEl.value);
+                return !isNaN(picked) && picked <= Date.now();
+            }
+            if (whenEl) { whenEl.addEventListener('change', function () { showNotice(tooSoon() && !inPast()); }); }
 
             var tokenEl = document.querySelector('meta[name="csrf-token"]');
             var token = tokenEl ? tokenEl.getAttribute('content') : '';
@@ -1562,14 +1576,15 @@
                     }
                     // Minimum-notice guard — same message as ETO. Show it BOTH at the top
                     // banner AND right by the Continue button so it's always on screen.
-                    if (ok && tooSoon()) {
-                        showNotice(true);
-                        showErr(1, NOTICE_MSG);
+                    if (ok && inPast()) {
+                        showNotice(false);
+                        showErr(1, PAST_MSG);
                         var w = document.getElementById('b-when'); if (w) { w.closest('.cet-field').classList.add('bad'); }
                         var eb = form.querySelector('[data-err="1"]'); if (eb) eb.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         return false;
                     }
-                    showNotice(false);
+                    // Short notice: say so, but let them carry on (it's sent as a request).
+                    showNotice(ok && tooSoon());
                     return ok;
                 }
                 if (n === 3) {

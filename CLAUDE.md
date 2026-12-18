@@ -455,8 +455,11 @@ Hard-won from live incidents. Each has a regression test; keep them green.
   a LOST booking is far worse than a duplicate. The website NEVER blocks a "repeat press":
   every press saves; a likely double click is labelled `meta['possible_duplicate_of']`.
   **A phone number never blocks a booking** (directors, 27 Nov 2026): a number that looks
-  wrong is saved and flagged in `meta['passed_through']`; EVERY other check (notice period,
-  flight details, VAT details, cash on a return, full name) stays as it was. **An email is ALWAYS required on a
+  wrong is saved and flagged in `meta['passed_through']`; EVERY other check (flight details,
+  VAT details, cash on a return, full name) stays as it was. **Short notice is never refused
+  (directors, 18 Dec 2026):** inside the 8-hour window the booking is SAVED as a request
+  (`meta['short_notice']`, no card link), the office gets a critical "⏱ SHORT NOTICE — call them
+  now" alert and the customer is told we'll contact them; only a time already passed is sent back. **An email is ALWAYS required on a
   website booking** (directors, 2 Dec 2026): it's how confirmations, prices and pay links reach
   the customer (a phone-only booking, CET-34EEF9, couldn't be sent anything). **The anti-spam trap box NEVER discards a booking** (4 Dec 2026: it was named
   "company", browsers autofilled it with JELD-WEN and real bookings vanished behind a fake

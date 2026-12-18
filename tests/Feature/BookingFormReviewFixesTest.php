@@ -89,7 +89,8 @@ class BookingFormReviewFixesTest extends TestCase
     {
         $this->seed(VehicleTypeSeeder::class);
         $html = $this->get(route('widget.book'))->getContent();
-        $this->assertStringContainsString('WhatsApp or call us on +44 7405 172435, or email admin@centralexecutivetransfers.co.uk', $html);
+        $this->assertStringContainsString('our office will contact you shortly to confirm', $html);
+        $this->assertStringContainsString('call or WhatsApp +44 7405 172435', $html);
         $this->assertStringContainsString('name="return_stops_set"', $html);
         $this->assertStringContainsString('name="po_number"', $html);
     }
