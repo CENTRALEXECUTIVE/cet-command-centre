@@ -139,4 +139,16 @@ class PassengerDriverMessagesTest extends TestCase
 
         $this->assertNull($this->actingAs($super)->getJson(route('bookings.messages', $b))->assertOk()->json('relay'));
     }
+
+    public function test_arrival_note_goes_by_the_passengers_number_not_the_bookers(): void
+    {
+        $b = $this->job();
+        $b->forceFill(['pickup_address' => 'Manchester Airport (MAN), Terminal 2', 'flight_number' => 'DL5980'])->save();
+        $n = app(BookingNotifier::class);
+        $r = new \ReflectionMethod($n, 'airportArrivalBlock');
+        $r->setAccessible(true);
+        $block = (string) $r->invoke($n, $b->fresh(['customer', 'driver']));
+        $this->assertStringContainsString('drop us a message here once you', $block, 'Bob (US) is told to message the office');
+        $this->assertStringNotContainsString('message your driver directly', $block);
+    }
 }

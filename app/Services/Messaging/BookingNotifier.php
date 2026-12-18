@@ -276,7 +276,8 @@ class BookingNotifier
         // find each other on WhatsApp — so route them through the OFFICE instead.
         // (17 Dec 2026, team review: a US visitor on a FIRST leg / one-way arrival was
         // told to "message your driver directly", but the driver can't text them back.)
-        if ($booking->customerHasForeignNumber()) {
+        // The PASSENGER's number counts, not only the booker's (Bob US, booked by Steve UK).
+        if ($booking->customerHasForeignNumber() || \App\Support\Phone::isForeign($booking->driverMessageNumber())) {
             return '✈️ Please drop us a message here once you\'ve landed, and keep us updated on your baggage, so we can arrange for your driver to meet you.';
         }
 
