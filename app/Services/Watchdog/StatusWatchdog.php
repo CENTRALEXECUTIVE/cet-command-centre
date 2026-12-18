@@ -158,7 +158,11 @@ class StatusWatchdog
             ->where('created_at', '>=', now()->subMinutes(15))
             ->where('status', '!=', BookingStatus::Cancelled->value)
             ->with('customer')->get()
-            ->filter(fn (Booking $b) => empty($b->meta['seen_at']));
+            ->filter(fn (Booking $b) => empty($b->meta['seen_at']))
+            // An unpaid card booking gets ONE urgent alert (when it's made), not three
+            // (directors, 18 Dec 2026); the unpaid reminders below follow it up.
+            ->reject(fn (Booking $b) => $b->payment_status !== 'paid' && $b->payment_method?->value === 'card'
+                && empty($b->meta['quote_request']));
 
         foreach ($new as $b) {
             $age = (int) $b->created_at->diffInMinutes(now());

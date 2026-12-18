@@ -45,7 +45,7 @@ class AlertsController extends Controller
                 'severity' => $e->severity,
                 'title' => $e->title,
                 'acknowledged' => $e->acknowledged_at !== null,
-                'url' => $e->booking ? route('bookings.show', $e->booking) : null,
+                'url' => $e->url(),
             ]);
 
         return response()->json([

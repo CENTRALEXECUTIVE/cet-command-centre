@@ -27,10 +27,10 @@
             <li style="margin-bottom:4px">Sign in with this email address. First time? Open <a href="{{ $accountUrl }}" style="color:#111">My account</a> and choose “Forgot password” to set one.</li>
             <li style="margin-bottom:4px">At payment, choose <strong>Account</strong>. No card is needed.</li>
         </ol>
-        <p style="margin:0 0 14px;font-size:14px;color:#333">Or simply call us on <a href="tel:+441143998242" style="color:#111">{{ $phone }}</a> or WhatsApp <a href="https://wa.me/447405172435" style="color:#111">+44 7405 172435</a> and quote your account number.</p>
+        <p style="margin:0 0 14px;font-size:14px;color:#333">Or simply email us at <a href="mailto:{{ $email }}" style="color:#111">{{ $email }}</a>, call <a href="tel:+441143998242" style="color:#111">{{ $phone }}</a> or WhatsApp <a href="https://wa.me/447405172435" style="color:#111">+44 7405 172435</a> with the journey details and your account number, and we'll get it booked in for you.</p>
 
         <h2 style="font-size:16px;margin:0 0 6px">How billing works</h2>
-        <p style="margin:0 0 14px;font-size:14px;color:#333">At the start of each month we email one VAT invoice listing every completed journey booked on account the month before, with any cost codes or PO numbers you gave us. Journeys already paid by card are never invoiced again.</p>
+        <p style="margin:0 0 14px;font-size:14px;color:#333">At the start of each month we email one VAT invoice listing every journey on your account from the month before, with any cost codes or PO numbers you gave us. Journeys already paid by card are never invoiced again.</p>
 
         <h2 style="font-size:16px;margin:0 0 6px">Your bookings and invoices</h2>
         <p style="margin:0 0 14px;font-size:14px;color:#333"><a href="{{ $accountUrl }}" style="color:#111">My account</a> shows all your bookings, whether paid by card, on account or already invoiced, and lets you download your invoices, change an upcoming journey or send us a request.</p>

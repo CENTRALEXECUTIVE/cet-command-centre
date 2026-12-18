@@ -35,6 +35,7 @@ class AccountWelcomeMail extends Mailable
             'terms' => config('cet.links.terms'),
             'cancellation' => config('cet.links.cancellation'),
             'phone' => config('cet.company.phone', '0114 399 8242'),
+            'email' => config('cet.company.email', 'admin@centralexecutivetransfers.co.uk'),
         ]);
     }
 }
