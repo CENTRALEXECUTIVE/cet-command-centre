@@ -54,7 +54,7 @@ class OfficeCreatesBusinessAccountTest extends TestCase
 
         $acc = CorporateAccount::firstWhere('name', 'Accent Wire Ltd');
         $this->assertTrue($acc->is_active);
-        $this->assertMatchesRegularExpression('/^MP\d{5}$/', $acc->account_code);
+        $this->assertMatchesRegularExpression('/^ACC\d{5}$/', $acc->account_code);
         $this->assertSame('steve@example.com', $acc->billing_email, 'invoices go to the contact when no billing email is given');
         $this->assertSame('steve@example.com', $acc->contacts()->first()->email);
         $this->assertTrue($acc->contacts()->first()->is_primary);
@@ -122,5 +122,21 @@ class OfficeCreatesBusinessAccountTest extends TestCase
         $driver = User::factory()->create(['role' => \App\Enums\UserRole::Driver]);
         $this->actingAs($driver)->post(route('accounts.store'), $this->account())->assertForbidden();
         $this->assertSame(0, CorporateAccount::count());
+    }
+
+    public function test_the_number_shown_on_the_form_and_preview_is_the_one_the_account_gets(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $page = $this->actingAs($admin)->get(route('accounts.create'))->assertOk()->getContent();
+        preg_match('/name="account_code" value="(ACC\d{5})"/', $page, $m);
+        $this->assertNotEmpty($m, 'the form reserves an ACC number');
+        $this->actingAs($admin)->get(route('accounts.welcome-preview.new', ['name' => 'Accent Wire Ltd', 'account_code' => $m[1]]))->assertSee($m[1]);
+
+        $this->actingAs($admin)->post(route('accounts.store'), $this->account(['account_code' => $m[1], 'approve_now' => '1']))->assertSessionHasNoErrors();
+        $this->assertSame($m[1], CorporateAccount::firstWhere('name', 'Accent Wire Ltd')->account_code);
+
+        // A taken or odd number is never reused: a fresh one is made.
+        $this->actingAs($admin)->post(route('accounts.store'), $this->account(['name' => 'Second Co', 'contact_email' => 'x@example.com', 'account_code' => $m[1]]));
+        $this->assertNotSame($m[1], CorporateAccount::firstWhere('name', 'Second Co')->account_code);
     }
 }
