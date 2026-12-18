@@ -390,7 +390,26 @@ class BookingStatusService
             $this->alertPaymentReceived($fresh->fresh());
         }
 
+        // Paid → the red "awaiting payment" alerts for this trip clear themselves
+        // (directors, 18 Dec 2026). Only the payment alerts; nothing else is touched.
+        if ($fresh->fresh()->fareIsPaid()) {
+            self::clearUnpaidAlerts($fresh->tripBookings()->pluck('id')->push($fresh->id)->unique()->all());
+        }
+
         return $fresh->fresh();
+    }
+
+    /** Acknowledge the open "new booking / awaiting payment" alerts for these bookings. */
+    public static function clearUnpaidAlerts(array $bookingIds): void
+    {
+        try {
+            \App\Models\WatchdogEvent::whereIn('booking_id', $bookingIds)->whereNull('acknowledged_at')
+                ->where(fn ($q) => $q->whereIn('event_type', ['web_booking', 'new_booking_repeat', 'awaiting_payment'])
+                    ->orWhere('event_type', 'like', 'unpaid_%'))
+                ->update(['acknowledged_at' => now()]);
+        } catch (\Throwable) {
+            // never block a payment over the alerts feed
+        }
     }
 
     /**
