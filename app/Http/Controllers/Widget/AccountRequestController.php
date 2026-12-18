@@ -65,7 +65,7 @@ class AccountRequestController extends Controller
             ]);
 
             $account = CorporateAccount::create([
-                'name' => $data['company_name'],
+                'name' => \App\Http\Controllers\Admin\CorporateAccountController::tidyCompanyName($data['company_name']),
                 'company_number' => $data['company_number'] ?? null,
                 'slug' => $this->uniqueSlug($data['company_name']),
                 'account_code' => $this->uniqueAccountCode(),
@@ -74,7 +74,7 @@ class AccountRequestController extends Controller
                 'billing_address' => $data['company_address'],
                 'vat_number' => $data['vat_number'] ?? null,
                 'cost_code_required' => false,
-                'payment_terms_days' => 30,
+                'payment_terms_days' => 7, // directors, 18 Dec 2026
                 'is_active' => false, // PENDING — office approves before credit/invoice
                 'notes' => trim("Self-registered ".now()->format('D d M Y, H:i')
                     .(filled($data['contact_address'] ?? null) ? "\nMain contact address: ".$data['contact_address'] : '')),

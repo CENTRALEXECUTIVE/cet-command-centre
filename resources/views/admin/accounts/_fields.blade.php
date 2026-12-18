@@ -12,7 +12,7 @@
     <div class="field"><label for="vat_number">VAT number</label>
         <input id="vat_number" name="vat_number" value="{{ old('vat_number', $a?->vat_number) }}"></div>
     <div class="field"><label for="payment_terms_days">Payment terms (days) <span class="req">*</span></label>
-        <input id="payment_terms_days" name="payment_terms_days" type="number" min="0" max="120" required value="{{ old('payment_terms_days', $a?->payment_terms_days ?? 30) }}"></div>
+        <input id="payment_terms_days" name="payment_terms_days" type="number" min="0" max="120" required value="{{ old('payment_terms_days', $a?->payment_terms_days ?? 7) }}"></div>
 </div>
 <div class="field"><label for="billing_address">Billing address <span class="req">*</span></label>
     <textarea id="billing_address" name="billing_address" rows="3" required>{{ old('billing_address', $a?->billing_address) }}</textarea>@error('billing_address')<div class="error">{{ $message }}</div>@enderror</div>

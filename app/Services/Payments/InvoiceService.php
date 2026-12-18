@@ -79,7 +79,8 @@ class InvoiceService
             foreach ($bookings as $booking) {
                 $invoice->items()->create([
                     'booking_id' => $booking->id,
-                    'description' => "{$booking->reference} — {$booking->pickup_at->format('d/m/Y H:i')} "
+                    // The date has its own column on the invoice: not repeated here.
+                    'description' => "{$booking->reference} — "
                         ."{$booking->pickup_address} to {$booking->destination_address}",
                     'cost_code' => $booking->cost_code,
                     'amount' => (float) ($booking->final_price ?? $booking->quoted_price ?? 0),

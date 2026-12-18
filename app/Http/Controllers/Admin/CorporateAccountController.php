@@ -170,7 +170,8 @@ class CorporateAccountController extends Controller
                 'billing_address' => $vat['address'] ?? $guess['address'] ?? '',
                 'vat_number' => $vat['vat_number'] ?? null,
                 'billing_email' => $customer->email,
-                'payment_terms_days' => 30,
+                // Directors, 18 Dec 2026: payment within 7 days of the monthly invoice.
+                'payment_terms_days' => 7,
             ]);
             $contact = ['name' => $customer->name, 'email' => $customer->email, 'phone' => $customer->phone];
         }
@@ -310,6 +311,16 @@ class CorporateAccountController extends Controller
         return preg_match('/^ACC\d{5}$/', $code) && ! CorporateAccount::withTrashed()->where('account_code', $code)->exists() ? $code : null;
     }
 
+    /** "Accent wire ltd" → "Accent wire Ltd": the legal suffix always written properly. */
+    public static function tidyCompanyName(string $name): string
+    {
+        $name = preg_replace('/\s+/', ' ', trim($name));
+
+        return preg_replace_callback('/\b(ltd|limited|plc|llp)\b\.?$/i', fn ($m) => match (strtolower($m[1])) {
+            'ltd' => 'Ltd', 'limited' => 'Limited', 'plc' => 'PLC', 'llp' => 'LLP',
+        }, $name);
+    }
+
     private static function accountRules(): array
     {
         return [
@@ -328,7 +339,7 @@ class CorporateAccountController extends Controller
     private static function accountFields(array $d): array
     {
         return [
-            'name' => trim($d['name']),
+            'name' => self::tidyCompanyName($d['name']),
             'company_number' => $d['company_number'] ?? null,
             'vat_number' => $d['vat_number'] ?? null,
             'phone' => $d['phone'] ?? null,
